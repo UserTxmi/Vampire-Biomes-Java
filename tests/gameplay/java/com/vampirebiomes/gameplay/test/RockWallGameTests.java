@@ -40,6 +40,7 @@ import net.minecraft.world.phys.Vec3;
 public final class RockWallGameTests implements ModInitializer {
     private static final Identifier WALL = id("rocks_wall");
     private static final Identifier MOSSY_WALL = id("mossy_rocks_wall");
+    private static final Identifier PLASMATIC_WALL = id("plasmatic_bricks_wall");
     private static final BlockPos POS = new BlockPos(8, 3, 8);
 
     @Override
@@ -56,6 +57,12 @@ public final class RockWallGameTests implements ModInitializer {
         register("mossy_rock_wall_recipe", test -> recipe(test, MOSSY_WALL, id("mossy_rocks"), id("rocks")));
         register("mossy_rock_wall_connections", test -> connections(test, MOSSY_WALL));
         register("mossy_rock_wall_mining", test -> mining(test, MOSSY_WALL));
+        register("plasmatic_bricks_wall_registration", test -> registration(test, PLASMATIC_WALL, Map.of(
+                "en_us", "Plasmatic Bricks Wall", "es_es", "Pared de ladrillos plasm\u00e1ticos",
+                "es_mx", "Pared de ladrillos plasm\u00e1ticos", "pt_br", "Parede de Tijolos Plasm\u00e1ticos")));
+        register("plasmatic_bricks_wall_recipe", test -> recipe(test, PLASMATIC_WALL, id("plasmatic_bricks"), id("rocks")));
+        register("plasmatic_bricks_wall_connections", test -> connections(test, PLASMATIC_WALL));
+        register("plasmatic_bricks_wall_mining", test -> mining(test, PLASMATIC_WALL));
     }
 
     private static void register(String name, Consumer<GameTestHelper> function) {

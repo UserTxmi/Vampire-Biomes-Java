@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
+from test_logs import LOG_GENERATOR, LOG_NAMES, LOG_REPORT
+
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
@@ -74,7 +76,7 @@ class JavaContentTest(unittest.TestCase):
     def test_item_assets_preserve_names_textures_and_model_references(self):
         assets = RESOURCES / 'assets' / NS
         names = load(assets / 'lang/en_us.json')
-        self.assertEqual({p.stem for p in (assets / 'items').glob('*.json')}, set(NAMES))
+        self.assertEqual({p.stem for p in (assets / 'items').glob('*.json')}, NAMES.keys() | LOG_NAMES.keys())
         for name, display_name in NAMES.items():
             with self.subTest(name=name):
                 block = name in BLOCK_RECIPES
@@ -156,7 +158,7 @@ class JavaContentTest(unittest.TestCase):
         entries = {
             'pickaxe': ['mossy_rocks', 'rocks', 'plasmatic_bricks', 'mossy_rocks_slab', 'rocks_slab', 'rocks_stair',
                         'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall', 'plasmatic_bricks_slab',
-                        'plasmatic_bricks_stair'],
+                        'plasmatic_bricks_stair', 'plasmatic_bricks_wall'],
             'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path'],
         }
         for tool, names in entries.items():
@@ -193,27 +195,41 @@ class JavaContentTest(unittest.TestCase):
 
     @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
     def test_archive_reproduces_checked_in_outputs(self):
+        def snapshot(root):
+            return {p.relative_to(root): p.read_bytes() for p in root.rglob('*') if p.is_file()}
+
+        def generate(generator, report, output):
+            result = subprocess.run([sys.executable, '-B', generator, ARCHIVE, output],
+                                    capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, report, ''), generator.name)
+            return snapshot(output)
+
         with tempfile.TemporaryDirectory() as scratch:
-            output = Path(scratch)
-            gameplay = ROOT / 'src/gameplay/resources'
-            protected = {p.relative_to(gameplay): p.read_bytes() for p in gameplay.rglob('*') if p.is_file()}
-            for path, payload in protected.items():
+            scratch = Path(scratch)
+            generators = ((GENERATOR, REPORT), (LOG_GENERATOR, LOG_REPORT))
+            generated = {}
+            for generator, report in generators:
+                files = generate(generator, report, scratch / generator.stem)
+                self.assertEqual(generated.keys() & files.keys(), set(), generator.name)
+                generated.update(files)
+
+            expected = {p.relative_to(RESOURCES) for kind in ('assets', 'data')
+                        for p in (RESOURCES / kind).rglob('*') if p.is_file()}
+            self.assertEqual(generated.keys(), expected)
+            for path, payload in generated.items():
+                self.assertEqual(payload, checked_in_bytes(RESOURCES / path), str(path))
+
+            protected = snapshot(ROOT / 'src/gameplay/resources')
+            self.assertEqual(generated.keys() & protected.keys(), set())
+            pristine = generated | protected
+            output = scratch / 'combined'
+            for path, payload in pristine.items():
                 dest = output / path
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(payload)
 
-            result = subprocess.run([sys.executable, '-B', GENERATOR, ARCHIVE, output], capture_output=True, text=True)
-            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, REPORT, ''))
-            actual = {p.relative_to(output) for p in output.rglob('*') if p.is_file()}
-            expected = {p.relative_to(RESOURCES) for kind in ('assets', 'data')
-                        for p in (RESOURCES / kind / NS).rglob('*') if p.is_file()}
-            expected.update(Path(f'data/minecraft/tags/block/mineable/{tool}.json') for tool in ('pickaxe', 'shovel'))
-            self.assertTrue(expected.isdisjoint(protected))
-            self.assertEqual(actual, expected | protected.keys())
-            for path in expected:
-                self.assertEqual((output / path).read_bytes(), checked_in_bytes(RESOURCES / path), str(path))
-            for path, payload in protected.items():
-                self.assertEqual((output / path).read_bytes(), payload, str(path))
+            for generator, report in generators:
+                self.assertEqual(generate(generator, report, output), pristine, generator.name)
 
     @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
     def test_rocks_unlock_can_be_a_non_ingredient_item(self):

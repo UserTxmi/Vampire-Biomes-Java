@@ -38,6 +38,7 @@ public final class PortContent {
                 new Item.Properties().overrideDescription(slabDescription));
         registerWall("rocks_wall");
         registerWall("mossy_rocks_wall");
+        registerWall("plasmatic_bricks_wall");
         registerBlock("skull_block", BlockBehaviour.Properties.of()
                 .strength(0.65F).sound(SoundType.GRAVEL).mapColor(MapColor.TERRACOTTA_LIGHT_GRAY));
     }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:match_tool",
+        "predicate": {
+          "items": "#minecraft:pickaxes"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bg_vampirebiome:plasmatic_bricks_wall"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bg_vampirebiome:blocks/plasmatic_bricks_wall"
+}

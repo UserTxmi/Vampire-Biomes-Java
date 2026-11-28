@@ -1,6 +1,7 @@
 {
   "block.vampirebiomes.rocks_wall": "Parede de Rochas",
   "block.vampirebiomes.mossy_rocks_wall": "Parede de Rochas com Musgo",
+  "block.vampirebiomes.plasmatic_bricks_wall": "Parede de Tijolos Plasmáticos",
   "item.vampirebiomes.plasma_drop": "Gota de Plasma",
   "item.vampirebiomes.plasmatic_beef": "Carne Plasmática"
 }

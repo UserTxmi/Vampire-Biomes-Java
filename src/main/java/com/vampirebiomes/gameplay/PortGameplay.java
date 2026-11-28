@@ -30,6 +30,16 @@ public final class PortGameplay {
                 .food(new FoodProperties.Builder().nutrition(1).build(),
                         Consumables.defaultFood().consumeSeconds(2.0F).build())
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F))));
+
+        ResourceKey<Item> plasmaticBeef = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasmatic_beef"));
+        Registry.register(BuiltInRegistries.ITEM, plasmaticBeef, new PlasmaticBeefItem(new Item.Properties()
+                .setId(plasmaticBeef)
+                .overrideDescription("item.vampirebiomes.plasmatic_beef")
+                .stacksTo(64)
+                .food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.6F).build(),
+                        Consumables.defaultFood().consumeSeconds(2.0F).build())
+                .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F))));
     }
 
     private static final class GarlicItem extends Item {
@@ -43,6 +53,22 @@ public final class PortGameplay {
             // Bedrock's garlic_effect onConsume runs only after the item is eaten.
             if (!level.isClientSide() && !eater.isRemoved() && eater.entityTags().contains("isVampire")) {
                 eater.addEffect(new MobEffectInstance(MobEffects.POISON, 15 * 20, 0));
+            }
+            return remaining;
+        }
+    }
+
+    private static final class PlasmaticBeefItem extends Item {
+        private PlasmaticBeefItem(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity eater) {
+            ItemStack remaining = super.finishUsingItem(stack, level, eater);
+            // Bedrock's plasmatic_beef_effect applies regardless of vampire status.
+            if (!level.isClientSide() && !eater.isRemoved()) {
+                eater.addEffect(new MobEffectInstance(MobEffects.HUNGER, 30 * 20, 0));
             }
             return remaining;
         }

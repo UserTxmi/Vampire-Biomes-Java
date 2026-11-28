@@ -11,7 +11,7 @@ Each segment is one **finished and verified milestone**, not an estimate of hour
 | 01 · Fabric runtime | **Verified** | Java 26.3 build, client resource load, and isolated server GameTests passed. |
 | 02 · Blocks and items | In progress | 5 blocks, 5 standalone materials, and 3 consumables registered and tested; finish the source catalog. |
 | 03 · Survival acquisition | In progress | 7 of 132 source recipes ported. Plasmatic Bone and Plasmatic Beef crafting and their ingredient unlocks passed server tests; natural Plasma Drop acquisition is pending. |
-| 04 · Structure templates | In progress | 48 of 311 templates converted, compared with source, and checked in the JAR. |
+| 04 · Structure templates | In progress | The same 48 of 311 Dead templates ship with corrected Java 26.3 palettes. All 48 match the source grids and were checked in the JAR; a server `/place template` regression verifies the placed bone and its X axis. |
 | 05 · Terrain and placement | Open | Verify the biomes and their natural feature and structure placement in generated worlds. |
 | 06 · Creatures and spawning | Open | Verify native entities, spawn rules, AI, and encounters against the source. |
 | 07 · Scripted interactions | In progress | Both `onConsume.js` effects passed GameTests; finish remaining item, block, and world interactions. |
@@ -34,6 +34,6 @@ Install the JAR from `build/libs/` with Fabric Loader **0.20.1** or newer and Fa
 
 ## Verify
 
-`build` runs the headless Fabric GameTests. To run them independently, replace `build` with `runGameTest` in the command above. Server state stays in `.local/gametest/`; the XML report is at `build/test-results/gameTest/results.xml`. The suite checks content registration, consumption of Garlic, Plasmatic Beef and Plasma Drops, and the Beef crafting recipe and its unlocks. It does not check client rendering, save/reload, or natural acquisition.
+`build` runs the headless Fabric GameTests. To run them independently, replace `build` with `runGameTest` in the command above. Server state stays in `.local/gametest/`; the XML report is at `build/test-results/gameTest/results.xml`. The suite checks content registration, consumption of Garlic, Plasmatic Beef and Plasma Drops, the Beef crafting recipe and its unlocks, and Dead bone template placement. It does not check client rendering, save/reload, or natural acquisition.
 
 Run the content resource tests with `python -B -m unittest discover -s tests/content -v`. The archive reproduction check is skipped if the local original add-on archive is absent.

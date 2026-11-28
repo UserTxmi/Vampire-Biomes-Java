@@ -85,12 +85,13 @@ def java_state(block):
     name, states = block['name'], block['states']
     if not isinstance(name, str) or not isinstance(states, dict) or type(block['version']) is not int:
         raise ValueError('invalid block palette entry')
+    # Java 26.3 reads structure palette states as id and optional properties.
     if name in STATELESS and not states:
-        return {'Name': name}
+        return {'id': name}
     if (name == 'minecraft:bone_block' and states.keys() == {'deprecated', 'pillar_axis'}
             and states['deprecated'] == 0 and states['pillar_axis'] in ('x', 'y', 'z')):
         # Bedrock's deprecated=0 carries no Java state. Pillar orientation does.
-        return {'Name': name, 'Properties': {'axis': states['pillar_axis']}}
+        return {'id': name, 'properties': {'axis': states['pillar_axis']}}
     raise ValueError(f'unsupported block state: {name} {states}')
 
 
@@ -129,7 +130,7 @@ def convert(data):
         if not 0 <= index < len(source_states):
             raise ValueError(f'primary palette index out of range at {offset}: {index}')
         state = source_states[index]
-        state_key = (state['Name'], tuple(state.get('Properties', {}).items()))
+        state_key = (state['id'], tuple(state.get('properties', {}).items()))
         if state_key not in state_indices:
             state_indices[state_key] = len(java_palette)
             java_palette.append(state)

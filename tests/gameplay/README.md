@@ -23,6 +23,8 @@ Run the Gradle wrapper's `runGameTest` task from the project root (see the [root
 
 - `vampirebiomes:slab_names` checks that each registered slab's item-stack hover name and block name use the same translation key. The server test checks component keys, not rendered strings. Separately, check `assets/vampirebiomes_slabs/lang` in the release JAR: `en_us`, `es_es`, `es_mx` and `pt_br` should each map `block.vampirebiomes_slabs.rocks_slab` and `block.vampirebiomes_slabs.mossy_rocks_slab` to the corresponding source-archive labels.
 
+- `vampirebiomes:dead_bone_placement` runs vanilla `/place template` for `bg_vampirebiome:dead/bones/3/1` and checks that the source cell becomes a bone block with `axis=x`, not air or the default Y axis.
+
 ## Client smoke check
 
 1. In a fresh cheats-enabled world with the mod, run `/gamemode survival`, `/difficulty normal`, and `/give @s bg_vampirebiome:garlic 3`. Check that the stack is named **Garlic** and renders with the garlic icon.

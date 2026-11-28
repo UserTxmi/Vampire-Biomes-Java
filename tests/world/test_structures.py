@@ -146,10 +146,10 @@ class WorldStructures(unittest.TestCase):
             self.assertEqual([], actual['entities'])
             self.assertEqual(3, len(actual['palette']))
             self.assertEqual(4, len(actual['blocks']))
-            z_bone = {'Name': 'minecraft:bone_block', 'Properties': {'axis': 'z'}}
-            x_bone = {'Name': 'minecraft:bone_block', 'Properties': {'axis': 'x'}}
+            z_bone = {'id': 'minecraft:bone_block', 'properties': {'axis': 'z'}}
+            x_bone = {'id': 'minecraft:bone_block', 'properties': {'axis': 'x'}}
             self.assertEqual({(0, 0, 3): z_bone, (0, 1, 1): x_bone,
-                              (1, 1, 2): {'Name': 'minecraft:air'}, (1, 2, 3): z_bone}, locations(actual))
+                              (1, 1, 2): {'id': 'minecraft:air'}, (1, 2, 3): z_bone}, locations(actual))
 
     def test_unsupported_content_leaves_output_unchanged(self):
         rock = ('bg_vampirebiome:rocks', {})
@@ -198,13 +198,13 @@ class WorldStructures(unittest.TestCase):
                     self.assertEqual(3, len(pos))
                     self.assertTrue(all(0 <= v < n for v, n in zip(pos, root['size'])))
                     if key.startswith('bones/'):
-                        self.assertEqual({'Name', 'Properties'}, set(state))
-                        self.assertEqual('minecraft:bone_block', state['Name'])
-                        self.assertEqual({'axis'}, set(state['Properties']))
-                        bone_axes.add(state['Properties']['axis'])
+                        self.assertEqual({'id', 'properties'}, set(state))
+                        self.assertEqual('minecraft:bone_block', state['id'])
+                        self.assertEqual({'axis'}, set(state['properties']))
+                        bone_axes.add(state['properties']['axis'])
                     else:
-                        self.assertIn(state, [{'Name': 'bg_vampirebiome:rocks'},
-                                              {'Name': 'bg_vampirebiome:mossy_rocks'}])
+                        self.assertIn(state, [{'id': 'bg_vampirebiome:rocks'},
+                                              {'id': 'bg_vampirebiome:mossy_rocks'}])
                 count += len(root['blocks'])
         self.assertEqual(1388, count)
         self.assertEqual({'x', 'y', 'z'}, bone_axes)
@@ -213,8 +213,8 @@ class WorldStructures(unittest.TestCase):
         rock = read_java(RESOURCES / STRUCTURES / 'rocks/1/1.nbt')
         self.assertEqual([8, 5, 5], bone['size'])
         self.assertEqual([6, 3, 5], rock['size'])
-        self.assertEqual({'Name': 'minecraft:bone_block', 'Properties': {'axis': 'y'}}, locations(bone)[0, 1, 2])
-        self.assertEqual({'Name': 'bg_vampirebiome:mossy_rocks'}, locations(rock)[1, 1, 1])
+        self.assertEqual({'id': 'minecraft:bone_block', 'properties': {'axis': 'y'}}, locations(bone)[0, 1, 2])
+        self.assertEqual({'id': 'bg_vampirebiome:mossy_rocks'}, locations(rock)[1, 1, 1])
 
     def test_regeneration_from_local_archive(self):
         archive = ROOT / 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
@@ -247,9 +247,9 @@ class WorldStructures(unittest.TestCase):
                             expected.append(None)
                             continue
                         entry = palette[index]
-                        state = {'Name': entry['name']}
+                        state = {'id': entry['name']}
                         if 'pillar_axis' in entry['states']:
-                            state['Properties'] = {'axis': entry['states']['pillar_axis']}
+                            state['properties'] = {'axis': entry['states']['pillar_axis']}
                         expected.append(state)
                     self.assertEqual(expected, flat)
 

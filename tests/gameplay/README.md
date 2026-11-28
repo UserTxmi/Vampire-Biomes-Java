@@ -19,6 +19,7 @@ Run the Gradle wrapper's `runGameTest` task from the project root (see the [root
 - `vampirebiomes:plasma_drop_consumption` checks full-bar and hungry use, duration, interruption, stack and food data, and plasma gain, capping and vampire eligibility through public item hooks.
 - `vampirebiomes:plasmatic_beef_crafting` uses the vanilla recipe manager to check the 3×3 ring, reject incomplete and rearranged inputs, and assemble one Beef. It fires the vanilla inventory advancement trigger to check that either ingredient independently unlocks the recipe and an unrelated item does not.
 - `vampirebiomes:content_registration` checks the material entries, block state IDs, block-to-item mappings, and loaded mining tool tags.
+- `vampirebiomes:plasmatic_bone_crafting` checks that eight Plasma Drops around a Bone produce one Plasmatic Bone, rejects incomplete and rearranged inputs, verifies that a Rotten Flesh center still matches Plasmatic Beef, and checks that either Plasmatic Bone ingredient independently unlocks the recipe.
 
 ## Client smoke check
 

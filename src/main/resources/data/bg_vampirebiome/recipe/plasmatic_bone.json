@@ -1,0 +1,17 @@
+{
+  "category": "misc",
+  "key": {
+    "A": "bg_vampirebiome:plasma_drop",
+    "B": "minecraft:bone"
+  },
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bg_vampirebiome:plasmatic_bone"
+  },
+  "type": "minecraft:crafting_shaped"
+}

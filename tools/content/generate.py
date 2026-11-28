@@ -11,6 +11,8 @@ NS = 'bg_vampirebiome'
 ITEMS = ('elder_vampire_heart', 'hunter_heart', 'plasmatic_bone', 'vampiric_heart', 'villager_heart')
 BLOCKS = {'mossy_rocks': 'pickaxe', 'rocks': 'pickaxe', 'skull_block': 'shovel'}
 VANILLA_INGREDIENTS = {'minecraft:bone', 'minecraft:cobblestone', 'minecraft:moss_block'}
+# PortGameplay registers this dependency and owns its resources; do not emit them here.
+GAMEPLAY_INGREDIENTS = {f'{NS}:plasmatic_bone': {f'{NS}:plasma_drop'}}
 ASSETS = f'assets/{NS}'
 DATA = f'data/{NS}'
 
@@ -106,26 +108,33 @@ def import_slice(archive):
             raise ValueError(f'{rid} uses an unsupported recipe type or station')
         key = {symbol: ingredient if isinstance(ingredient, str) else ingredient['item']
                for symbol, ingredient in recipe['key'].items()}
-        missing = sorted(set(key.values()) - slice_ids - VANILLA_INGREDIENTS)
+        available = slice_ids | VANILLA_INGREDIENTS | GAMEPLAY_INGREDIENTS.get(rid, set())
+        missing = sorted(set(key.values()) - available)
         if missing:
             missing_dependencies.append(f'Skipped {rid}: needs {", ".join(missing)}')
             continue
         if rid != result['item']:
             raise ValueError(f'{rid} no longer uses its result item ID as its recipe ID')
         name = rid.split(':', 1)[1]
+        category, folder = ('building', 'building_blocks') if name in BLOCKS else ('misc', 'misc')
         emit(f'{DATA}/recipe/{name}.json', {
-            'type': 'minecraft:crafting_shaped', 'category': 'building',
+            'type': 'minecraft:crafting_shaped', 'category': category,
             'pattern': recipe['pattern'], 'key': key, 'result': {'id': result['item'], 'count': result.get('count', 1)},
         })
-        unlock, = recipe['unlock']
-        emit(f'{DATA}/advancement/recipes/building_blocks/{name}.json', {
+        unlocks = recipe['unlock']
+        if not unlocks or any(set(unlock) != {'item'} or unlock['item'] not in available for unlock in unlocks):
+            raise ValueError(f'{rid} uses an unsupported unlock')
+        criteria = {
+            ('has_ingredient' if len(unlocks) == 1 else f'has_ingredient_{index}'): {
+                'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': unlock['item']}]},
+            }
+            for index, unlock in enumerate(unlocks, start=1)
+        }
+        criteria['has_the_recipe'] = {'trigger': 'minecraft:recipe_unlocked', 'conditions': {'recipes': rid}}
+        emit(f'{DATA}/advancement/recipes/{folder}/{name}.json', {
             'parent': 'minecraft:recipes/root',
-            'criteria': {
-                'has_ingredient': {'trigger': 'minecraft:inventory_changed',
-                                   'conditions': {'items': [{'items': unlock['item']}]}},
-                'has_the_recipe': {'trigger': 'minecraft:recipe_unlocked', 'conditions': {'recipes': rid}},
-            },
-            'requirements': [['has_ingredient', 'has_the_recipe']],
+            'criteria': criteria,
+            'requirements': [list(criteria)],
             'rewards': {'recipes': [rid]},
         })
         recipe_count += 1

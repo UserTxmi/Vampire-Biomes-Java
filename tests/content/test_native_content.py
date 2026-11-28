@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,14 +33,16 @@ TEXTURES = {
     'rocks': '27d6cf7f9619d01f734d76d3e4dd3b5cba17a9ec67437c0a629f6ee67d5b9bbe',
     'skull_block': '76470fffcaa5766c5a63148196c3ea84190b46a3542fe308026827a8f2716ec6',
 }
-RECIPES = {
+PLASMATIC_BONE = 'plasmatic_bone'
+BLOCK_RECIPES = {
     'mossy_rocks': ([' I ', 'IXI', ' I '], {'I': 'minecraft:cobblestone', 'X': 'minecraft:moss_block'}, 4, 'cobblestone'),
     'rocks': (['A'], {'A': 'minecraft:cobblestone'}, 4, 'cobblestone'),
     'skull_block': (['AAA', 'AAA', 'AAA'], {'A': 'minecraft:bone'}, 3, 'bone'),
 }
+BONE_PATTERN = ['AAA', 'ABA', 'AAA']
+BONE_KEY = {'A': f'{NS}:plasma_drop', 'B': 'minecraft:bone'}
 REPORT = (
-    'Imported 5 standalone items, 3 blocks with block items, 3 recipes, 3 loot tables, 8 textures.\n'
-    'Skipped bg_vampirebiome:plasmatic_bone: needs bg_vampirebiome:plasma_drop\n'
+    'Imported 5 standalone items, 3 blocks with block items, 4 recipes, 3 loot tables, 8 textures.\n'
     'Skipped bg_vampirebiome:mossy_rocks_slab: output not in slice\n'
     'Skipped bg_vampirebiome:mossy_rocks_stair: output not in slice\n'
     'Skipped bg_vampirebiome:mossy_rocks_wall: output not in slice\n'
@@ -60,7 +63,7 @@ class JavaContentTest(unittest.TestCase):
         self.assertEqual({p.stem for p in (assets / 'items').glob('*.json')}, set(NAMES))
         for name, display_name in NAMES.items():
             with self.subTest(name=name):
-                block = name in RECIPES
+                block = name in BLOCK_RECIPES
                 kind = 'block' if block else 'item'
                 ref = f'{NS}:{kind}/{name}'
                 self.assertEqual(names[f'{kind}.{NS}.{name}'], display_name)
@@ -80,8 +83,8 @@ class JavaContentTest(unittest.TestCase):
 
     def test_supported_recipes_and_unlocks(self):
         data = RESOURCES / 'data' / NS
-        self.assertEqual({p.stem for p in (data / 'recipe').glob('*.json')}, set(RECIPES))
-        for name, (pattern, key, count, trigger_item) in RECIPES.items():
+        self.assertEqual({p.stem for p in (data / 'recipe').glob('*.json')}, BLOCK_RECIPES.keys() | {PLASMATIC_BONE})
+        for name, (pattern, key, count, trigger_item) in BLOCK_RECIPES.items():
             with self.subTest(name=name):
                 item = f'{NS}:{name}'
                 self.assertEqual(load(data / f'recipe/{name}.json'), {
@@ -100,13 +103,47 @@ class JavaContentTest(unittest.TestCase):
                     'rewards': {'recipes': [item]},
                 })
 
+    def test_plasmatic_bone_recipe_and_unlocks(self):
+        data = RESOURCES / 'data' / NS
+        item = f'{NS}:{PLASMATIC_BONE}'
+        self.assertEqual(load(data / f'recipe/{PLASMATIC_BONE}.json'), {
+            'type': 'minecraft:crafting_shaped', 'category': 'misc',
+            'pattern': BONE_PATTERN, 'key': BONE_KEY, 'result': {'id': item, 'count': 1},
+        })
+        self.assertEqual(load(data / f'advancement/recipes/misc/{PLASMATIC_BONE}.json'), {
+            'parent': 'minecraft:recipes/root',
+            'criteria': {
+                'has_ingredient_1': {'trigger': 'minecraft:inventory_changed',
+                                     'conditions': {'items': [{'items': BONE_KEY['A']}]}},
+                'has_ingredient_2': {'trigger': 'minecraft:inventory_changed',
+                                     'conditions': {'items': [{'items': BONE_KEY['B']}]}},
+                'has_the_recipe': {'trigger': 'minecraft:recipe_unlocked', 'conditions': {'recipes': item}},
+            },
+            'requirements': [['has_ingredient_1', 'has_ingredient_2', 'has_the_recipe']],
+            'rewards': {'recipes': [item]},
+        })
+
+    @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
+    def test_plasmatic_bone_source_recipe(self):
+        with ZipFile(ARCHIVE) as archive:
+            path, = (path for path in archive.namelist()
+                     if path.endswith(f'/recipes/vp/blocks/{PLASMATIC_BONE}.json'))
+            source = json.loads(archive.read(path).decode('utf-8-sig'))['minecraft:recipe_shaped']
+        item = f'{NS}:{PLASMATIC_BONE}'
+        self.assertEqual(source, {
+            'description': {'identifier': item}, 'tags': ['crafting_table'],
+            'pattern': BONE_PATTERN, 'key': BONE_KEY,
+            'unlock': [{'item': BONE_KEY['A']}, {'item': BONE_KEY['B']}],
+            'result': {'item': item, 'count': 1},
+        })
+
     def test_native_block_loot_and_tool_tags(self):
         data = RESOURCES / 'data'
         for tool, names in {'pickaxe': ['mossy_rocks', 'rocks'], 'shovel': ['skull_block']}.items():
             self.assertEqual(load(data / f'minecraft/tags/block/mineable/{tool}.json'), {
                 'replace': False, 'values': [f'{NS}:{name}' for name in names],
             })
-        for name in RECIPES:
+        for name in BLOCK_RECIPES:
             with self.subTest(name=name):
                 pool = {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'{NS}:{name}'}]}
                 pool['condition'] = ({'type': 'minecraft:survives_explosion'} if name == 'skull_block' else {
@@ -120,15 +157,25 @@ class JavaContentTest(unittest.TestCase):
     def test_archive_reproduces_checked_in_outputs(self):
         with tempfile.TemporaryDirectory() as scratch:
             output = Path(scratch)
-            result = subprocess.run([sys.executable, GENERATOR, ARCHIVE, output], capture_output=True, text=True)
+            gameplay = ROOT / 'src/gameplay/resources'
+            protected = {p.relative_to(gameplay): p.read_bytes() for p in gameplay.rglob('*') if p.is_file()}
+            for path, payload in protected.items():
+                dest = output / path
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(payload)
+
+            result = subprocess.run([sys.executable, '-B', GENERATOR, ARCHIVE, output], capture_output=True, text=True)
             self.assertEqual((result.returncode, result.stdout, result.stderr), (0, REPORT, ''))
             actual = {p.relative_to(output) for p in output.rglob('*') if p.is_file()}
             expected = {p.relative_to(RESOURCES) for kind in ('assets', 'data')
                         for p in (RESOURCES / kind / NS).rglob('*') if p.is_file()}
             expected.update(Path(f'data/minecraft/tags/block/mineable/{tool}.json') for tool in ('pickaxe', 'shovel'))
-            self.assertEqual(actual, expected)
-            for path in actual:
+            self.assertTrue(expected.isdisjoint(protected))
+            self.assertEqual(actual, expected | protected.keys())
+            for path in expected:
                 self.assertEqual((output / path).read_bytes(), (RESOURCES / path).read_bytes(), str(path))
+            for path, payload in protected.items():
+                self.assertEqual((output / path).read_bytes(), payload, str(path))
 
     def test_generator_rejects_an_invalid_archive_without_outputs(self):
         with tempfile.TemporaryDirectory() as scratch:

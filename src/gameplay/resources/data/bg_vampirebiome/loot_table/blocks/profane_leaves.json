@@ -1,0 +1,21 @@
+{
+  "pools": [
+    {
+      "condition": {
+        "predicate": {
+          "items": "minecraft:shears"
+        },
+        "type": "minecraft:match_tool"
+      },
+      "entries": [
+        {
+          "name": "bg_vampirebiome:profane_leaves",
+          "type": "minecraft:item"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bg_vampirebiome:blocks/profane_leaves",
+  "type": "minecraft:block"
+}

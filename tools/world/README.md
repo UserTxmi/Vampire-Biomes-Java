@@ -1,4 +1,4 @@
-# Dead Biome structure slice
+# Structure templates
 
 Minecraft Java 26.3 can place the bundled templates in a loaded world with
 `/place template bg_vampirebiome:dead/bones/1/1 ~ ~ ~` or
@@ -17,20 +17,36 @@ selection after checking 64 Dead Grass surface positions. It also uses source
 structure placement constraints (grounded, unburied, air-only intersection).
 There is no equivalent Dead Grass terrain in this slice. Registering these in
 vanilla biomes would change where they spawn rather than porting that rule.
-Campsites and the other structure families are not converted here.
+Campsites and other unlisted structure families are not converted here.
+
+The 16 Black Roots templates use the mod's two Profane Leaves blocks. Place
+one with `/place template bg_vampirebiome:profane/black_roots/1/1 ~ ~ ~`.
+Variants and source rotations both run from 1–4. Leave the command rotation
+at its default to keep the saved orientation. Explicit air clears its cell;
+omitted cells leave existing blocks alone. Black Roots do not generate naturally.
 
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
+# Default: 48 Dead Biome templates
 python -B tools/world/convert_structures.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Black Roots only: 16 templates
+python -B tools/world/convert_structures.py --slice black-roots "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 ```
+
+Omit `--slice` to select `dead`, or specify it once to select `dead` or
+`black-roots`. Repeating `--slice`, even with the same value, is a CLI error
+(exit status 2) and leaves output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in
 palette entries. No source files are extracted or needed to use the checked-in
 templates.
-The tests verify output bounds, palette and block states, and the distinction
+
+The [server GameTests](../../tests/gameplay/README.md#gametest) check manual
+placement of one bone and one Black Roots template, not natural generation.
+The Python tests verify output bounds, palette and block states, and the distinction
 between omitted cells and explicit air. With the local archive present they
 also independently compare every generated template's reconstructed grid to
 its source. Malformed selected entries, unsupported states, entities, block

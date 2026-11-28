@@ -122,7 +122,8 @@ def import_slice(archive):
             'pattern': recipe['pattern'], 'key': key, 'result': {'id': result['item'], 'count': result.get('count', 1)},
         })
         unlocks = recipe['unlock']
-        if not unlocks or any(set(unlock) != {'item'} or unlock['item'] not in available for unlock in unlocks):
+        # Unlock triggers can reference items outside the crafting ingredient allowlist.
+        if not unlocks or any(set(unlock) != {'item'} for unlock in unlocks):
             raise ValueError(f'{rid} uses an unsupported unlock')
         criteria = {
             ('has_ingredient' if len(unlocks) == 1 else f'has_ingredient_{index}'): {

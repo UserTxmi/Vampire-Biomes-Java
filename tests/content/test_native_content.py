@@ -56,6 +56,12 @@ def load(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
+def checked_in_bytes(path):
+    payload = path.read_bytes()
+    # Compare generated JSON with its canonical LF form on CRLF checkouts too.
+    return payload.replace(b'\r\n', b'\n') if path.suffix == '.json' else payload
+
+
 class JavaContentTest(unittest.TestCase):
     def test_item_assets_preserve_names_textures_and_model_references(self):
         assets = RESOURCES / 'assets' / NS
@@ -173,9 +179,33 @@ class JavaContentTest(unittest.TestCase):
             self.assertTrue(expected.isdisjoint(protected))
             self.assertEqual(actual, expected | protected.keys())
             for path in expected:
-                self.assertEqual((output / path).read_bytes(), (RESOURCES / path).read_bytes(), str(path))
+                self.assertEqual((output / path).read_bytes(), checked_in_bytes(RESOURCES / path), str(path))
             for path, payload in protected.items():
                 self.assertEqual((output / path).read_bytes(), payload, str(path))
+
+    @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
+    def test_rocks_unlock_can_be_a_non_ingredient_item(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            alternate = Path(scratch) / 'alternate.mcaddon'
+            output = Path(scratch) / 'resources'
+            with ZipFile(ARCHIVE) as source, ZipFile(alternate, 'w') as target:
+                rocks, = (path for path in source.namelist() if path.endswith('/recipes/vp/blocks/rocks.json'))
+                for entry in source.infolist():
+                    payload = source.read(entry)
+                    if entry.filename == rocks:
+                        recipe = json.loads(payload.decode('utf-8-sig'))
+                        recipe['minecraft:recipe_shaped']['unlock'] = [{'item': 'minecraft:stone'}]
+                        payload = json.dumps(recipe).encode('utf-8')
+                    target.writestr(entry, payload)
+
+            result = subprocess.run([sys.executable, '-B', GENERATOR, alternate, output], capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, REPORT, ''))
+            recipe = Path(f'data/{NS}/recipe/rocks.json')
+            self.assertEqual((output / recipe).read_bytes(), checked_in_bytes(RESOURCES / recipe))
+            advancement = Path(f'data/{NS}/advancement/recipes/building_blocks/rocks.json')
+            expected = load(RESOURCES / advancement)
+            expected['criteria']['has_ingredient']['conditions']['items'] = [{'items': 'minecraft:stone'}]
+            self.assertEqual(load(output / advancement), expected)
 
     def test_generator_rejects_an_invalid_archive_without_outputs(self):
         with tempfile.TemporaryDirectory() as scratch:

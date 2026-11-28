@@ -238,6 +238,32 @@ class JavaContentTest(unittest.TestCase):
             expected['criteria']['has_ingredient']['conditions']['items'] = [{'items': 'minecraft:stone'}]
             self.assertEqual(load(output / advancement), expected)
 
+    @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
+    def test_plasmatic_bricks_skip_bedrock_nether_brick_block(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            alternate = Path(scratch) / 'alternate.mcaddon'
+            output = Path(scratch) / 'resources'
+            with ZipFile(ARCHIVE) as source, ZipFile(alternate, 'w') as target:
+                bricks, = (path for path in source.namelist()
+                           if path.endswith('/recipes/vp/blocks/plasmatic_bricks.json'))
+                for entry in source.infolist():
+                    payload = source.read(entry)
+                    if entry.filename == bricks:
+                        recipe = json.loads(payload.decode('utf-8-sig'))
+                        recipe['minecraft:recipe_shaped']['key']['X'] = {'item': 'minecraft:nether_brick'}
+                        payload = json.dumps(recipe).encode('utf-8')
+                    target.writestr(entry, payload)
+
+            result = subprocess.run([sys.executable, '-B', GENERATOR, alternate, output], capture_output=True, text=True)
+            expected_report = REPORT.replace(
+                '5 recipes, 4 loot tables, 9 textures.\n',
+                '4 recipes, 4 loot tables, 9 textures.\n'
+                f'Skipped {NS}:plasmatic_bricks: needs minecraft:nether_brick\n',
+            )
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, expected_report, ''))
+            self.assertFalse((output / f'data/{NS}/recipe/plasmatic_bricks.json').exists())
+            self.assertFalse((output / f'data/{NS}/advancement/recipes/building_blocks/plasmatic_bricks.json').exists())
+
     def test_generator_rejects_an_invalid_archive_without_outputs(self):
         with tempfile.TemporaryDirectory() as scratch:
             sources = Path(scratch)

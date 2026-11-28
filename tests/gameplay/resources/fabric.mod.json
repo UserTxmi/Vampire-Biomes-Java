@@ -20,7 +20,8 @@
       "com.vampirebiomes.gameplay.test.BlackRootsGameTests",
       "com.vampirebiomes.gameplay.test.ProfaneRocksGameTests",
       "com.vampirebiomes.gameplay.test.HangingMossGameTests",
-      "com.vampirebiomes.gameplay.test.ProfaneRuinsGameTests"
+      "com.vampirebiomes.gameplay.test.ProfaneRuinsGameTests",
+      "com.vampirebiomes.gameplay.test.ProfaneBushGameTests"
     ]
   },
   "depends": {

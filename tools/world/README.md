@@ -45,6 +45,13 @@ site to reproduce the tested placement; wet terrain or existing stairs can
 change the result. Bedrock visual and terrain parity and natural generation
 are not verified by this port.
 
+The 12 Profane Bushes templates contain only Profane Leaves. Place one with
+`/place template bg_vampirebiome:profane/bushes/1/1 ~ ~ ~`. Choose variant 1–3
+and saved rotation 1–4, leaving the command rotation at its default. There is
+no explicit air: omitted cells leave existing blocks alone. The converter keeps
+the saved leaf flags and uses the Java default (`false`) for `updated_bit`,
+which the source palettes omit. This slice does not add natural generation.
+
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
@@ -56,12 +63,15 @@ python -B tools/world/convert_structures.py --slice black-roots "Vampire Biomes 
 python -B tools/world/convert_structures.py --slice profane-rocks "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Ruins only: 4 templates
 python -B tools/world/convert_structures.py --slice profane-ruins "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Bushes only: 12 templates
+python -B tools/world/convert_structures.py --slice profane-bushes "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 ```
 
 Omit `--slice` to select `dead`, or specify it once to select `dead`,
-`black-roots`, `profane-rocks`, or `profane-ruins`. Repeating `--slice`, even
-with the same value, is a CLI error (exit status 2) and leaves output unchanged.
+`black-roots`, `profane-rocks`, `profane-ruins`, or `profane-bushes`. Repeating
+`--slice`, even with the same value, is a CLI error (exit status 2) and leaves
+output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in
@@ -70,7 +80,8 @@ templates.
 
 The [server GameTests](../../tests/gameplay/README.md#gametest) check manual
 placement of one template from each of the Dead Bones, Black Roots, and Profane
-Rocks families and all four Profane Ruins saves, not natural generation.
+Rocks families, all four Profane Ruins saves, and all 12 Profane Bushes saves,
+not natural generation.
 The Python tests verify output bounds, palette and block states, and the distinction
 between omitted cells and explicit air. With the local archive present they
 also independently compare every generated template's reconstructed grid to

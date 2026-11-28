@@ -269,6 +269,8 @@ class WorldStructures(unittest.TestCase):
         expected |= {ROCKS / (key + '.nbt') for key in ROCK_MEMBERS}
         expected |= {Path(f'data/bg_vampirebiome/structure/profane/ruins/1/{rotation}.nbt')
                      for rotation in range(1, 5)}
+        expected |= {Path(f'data/bg_vampirebiome/structure/profane/bushes/{variant}/{rotation}.nbt')
+                     for variant in range(1, 4) for rotation in range(1, 5)}
         self.assertEqual(expected, {p.relative_to(RESOURCES) for p in RESOURCES.rglob('*') if p.is_file()})
         count = 0
         bone_axes = set()
@@ -564,6 +566,7 @@ class WorldStructures(unittest.TestCase):
 
 
 if __name__ == '__main__':
+    from test_profane_bushes import ProfaneBushes
     from test_profane_ruins import ProfaneRuins
 
     unittest.main()

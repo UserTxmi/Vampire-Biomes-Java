@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Dead Biome, Black Roots, Profane Rocks, or Profane Ruins templates from the local add-on ZIP."""
+"""Convert Dead Biome, Black Roots, and supported Profane templates (Rocks, Ruins, Bushes) from the local add-on ZIP."""
 
 import argparse
 import gzip
@@ -23,11 +23,13 @@ SLICES = {
     'black-roots': ('profane', (('black_roots', 'or', 4),)),
     'profane-rocks': ('profane', (('rocks', 'rock', 4),)),
     'profane-ruins': ('profane', (('ruins', 'profruin', 1),)),
+    'profane-bushes': ('profane', (('bushes', 'lf', 3),)),
 }
 PROFANE_ROCKS_STATELESS = {'bg_vampirebiome:profane_dirt', 'bg_vampirebiome:profane_dirt_bones'}
 STATELESS = {'minecraft:air', 'bg_vampirebiome:rocks', 'bg_vampirebiome:mossy_rocks'}
 BLACK_ROOTS_STATELESS = {'minecraft:air', 'minecraft:blackstone', 'minecraft:obsidian', 'minecraft:crying_obsidian'}
-LEAVES = {'bg_vampirebiome:profane_leaves', 'bg_vampirebiome:scary_profane_leaves'}
+PROFANE_LEAF = 'bg_vampirebiome:profane_leaves'
+LEAVES = {PROFANE_LEAF, 'bg_vampirebiome:scary_profane_leaves'}
 LEAF_PROPERTIES = ('persistent_bit', 'placed', 'updated_bit')
 BYTE, INT, STRING, LIST, COMPOUND = 1, 3, 8, 9, 10
 
@@ -122,6 +124,9 @@ def java_state(block, slice_name):
     elif slice_name == 'profane-ruins':
         mapped = leaf_state(name, states) if name == profane_ruins.LEAF else profane_ruins.map_state(name, states)
         if mapped is not None:
+            return mapped
+    elif slice_name == 'profane-bushes':
+        if name == PROFANE_LEAF and (mapped := leaf_state(name, states)) is not None:
             return mapped
     elif name in STATELESS and not states:
         return {'id': name}

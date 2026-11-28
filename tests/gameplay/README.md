@@ -76,6 +76,12 @@ Survival mining with a pickaxe drops one stair; mining without a pickaxe drops n
 - `vampirebiomes:mossy_rock_stair_recipe` checks the mossy recipe and ingredient-only unlock; it rejects mixed and incorrect layouts.
 - `vampirebiomes:mossy_rock_stair_mining` checks the survival self-drop with a pickaxe and no drops by hand or with an axe. Python checks the mossy model references; client rendering is not checked.
 
+## Rocks Wall
+
+Two full rows of plain Rocks at a crafting table make six Rocks Walls. Only Rocks unlock the recipe; Mossy Rocks cannot substitute for them. The wall reuses the plain Rocks texture and uses Java’s native wall connections, including connections to vanilla walls. Survival mining drops one Rocks Wall with a pickaxe and nothing by hand or with an axe.
+
+The `vampirebiomes:rock_wall_*` GameTests check the recipe and unlock, block/item names in all four source locales, native connections and disconnection, and survival drops. They do not verify client rendering.
+
 ## Dead Hanging Moss
 
 `bg_vampirebiome:dead_hanging_moss` is available in Natural Blocks or via `/give @s bg_vampirebiome:dead_hanging_moss`. It hangs only from an underside, including beneath another Dead Hanging Moss segment. The original `scripts/vb/hanging_moss.js` makes the segment above a player placement `middle` if both IDs match, and restores a `tip` above a player break. The port keeps those triggers separate from template or direct state writes. Unsupported moss detaches without drops; water replaces it instead of waterlogging it. The source `main.js` adds one self-drop for survival players using shears without Silk Touch; the block has no ordinary loot.

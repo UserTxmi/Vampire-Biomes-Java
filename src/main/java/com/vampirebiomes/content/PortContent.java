@@ -1,5 +1,6 @@
 package com.vampirebiomes.content;
 
+import java.util.function.Function;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -9,6 +10,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
@@ -29,6 +31,9 @@ public final class PortContent {
 
         registerBlock("mossy_rocks", stoneProperties());
         registerBlock("rocks", stoneProperties());
+        var wallDescription = "block.vampirebiomes.rocks_wall";
+        registerBlock("rocks_wall", WallBlock::new, stoneProperties().overrideDescription(wallDescription),
+                new Item.Properties().overrideDescription(wallDescription));
         registerBlock("skull_block", BlockBehaviour.Properties.of()
                 .strength(0.65F).sound(SoundType.GRAVEL).mapColor(MapColor.TERRACOTTA_LIGHT_GRAY));
     }
@@ -45,12 +50,16 @@ public final class PortContent {
     }
 
     private static void registerBlock(String name, BlockBehaviour.Properties properties) {
+        registerBlock(name, Block::new, properties, new Item.Properties().useBlockDescriptionPrefix());
+    }
+
+    private static void registerBlock(String name, Function<BlockBehaviour.Properties, Block> factory,
+                                      BlockBehaviour.Properties properties, Item.Properties itemProperties) {
         var id = Identifier.fromNamespaceAndPath(NAMESPACE, name);
         var blockKey = ResourceKey.create(Registries.BLOCK, id);
-        var block = Registry.register(BuiltInRegistries.BLOCK, blockKey, new Block(properties.setId(blockKey)));
+        var block = Registry.register(BuiltInRegistries.BLOCK, blockKey, factory.apply(properties.setId(blockKey)));
         // Fabric Registry Sync indexes block states and tracks the matching BlockItem.
         var itemKey = ResourceKey.create(Registries.ITEM, id);
-        Registry.register(BuiltInRegistries.ITEM, itemKey,
-                new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
+        Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, itemProperties.setId(itemKey)));
     }
 }

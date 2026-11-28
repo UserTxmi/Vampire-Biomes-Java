@@ -1,6 +1,10 @@
 {
   "block.vampirebiomes_logs.dead_log": "Registro muerto",
+  "block.vampirebiomes_logs.dead_wood": "madera muerta",
   "block.vampirebiomes_logs.profane_log": "Registro profano",
+  "block.vampirebiomes_logs.profane_wood": "Madera Profana",
   "block.vampirebiomes_logs.stripped_dead_log": "Tronco muerto despojado",
-  "block.vampirebiomes_logs.stripped_profane_log": "Registro profano despojado"
+  "block.vampirebiomes_logs.stripped_dead_wood": "Madera Muerta Despojada",
+  "block.vampirebiomes_logs.stripped_profane_log": "Registro profano despojado",
+  "block.vampirebiomes_logs.stripped_profane_wood": "Madera Profana Despojada"
 }

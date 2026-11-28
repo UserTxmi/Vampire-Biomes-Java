@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from test_logs import LOG_GENERATOR, LOG_NAMES, LOG_REPORT
+from test_logs import LOG_GENERATOR, LOG_NAMES, LOG_REPORT, WOOD_NAMES
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +46,8 @@ BLOCK_RECIPES = {
                          f'{NS}:plasma_drop'),
     'skull_block': (['AAA', 'AAA', 'AAA'], {'A': 'minecraft:bone'}, 3, 'minecraft:bone'),
 }
+WOOD_RECIPES = {'dead_wood': f'{NS}:dead_log', 'profane_wood': f'{NS}:profane_log'}
+WOOD_PATTERN = ['AA', 'AA']
 BONE_PATTERN = ['AAA', 'ABA', 'AAA']
 BONE_KEY = {'A': f'{NS}:plasma_drop', 'B': 'minecraft:bone'}
 REPORT = (
@@ -76,7 +78,8 @@ class JavaContentTest(unittest.TestCase):
     def test_item_assets_preserve_names_textures_and_model_references(self):
         assets = RESOURCES / 'assets' / NS
         names = load(assets / 'lang/en_us.json')
-        self.assertEqual({p.stem for p in (assets / 'items').glob('*.json')}, NAMES.keys() | LOG_NAMES.keys())
+        self.assertEqual({p.stem for p in (assets / 'items').glob('*.json')},
+                         NAMES.keys() | LOG_NAMES.keys() | WOOD_NAMES.keys())
         for name, display_name in NAMES.items():
             with self.subTest(name=name):
                 block = name in BLOCK_RECIPES
@@ -99,7 +102,8 @@ class JavaContentTest(unittest.TestCase):
 
     def test_supported_recipes_and_unlocks(self):
         data = RESOURCES / 'data' / NS
-        self.assertEqual({p.stem for p in (data / 'recipe').glob('*.json')}, BLOCK_RECIPES.keys() | {PLASMATIC_BONE})
+        self.assertEqual({p.stem for p in (data / 'recipe').glob('*.json')},
+                         BLOCK_RECIPES.keys() | WOOD_RECIPES.keys() | {PLASMATIC_BONE})
         for name, (pattern, key, count, trigger_item) in BLOCK_RECIPES.items():
             with self.subTest(name=name):
                 item = f'{NS}:{name}'
@@ -118,6 +122,44 @@ class JavaContentTest(unittest.TestCase):
                     'requirements': [['has_ingredient', 'has_the_recipe']],
                     'rewards': {'recipes': [item]},
                 })
+
+    def test_wood_recipes_and_ingredient_only_unlocks(self):
+        data = RESOURCES / 'data' / NS
+        advancements = data / 'advancement/recipes'
+        for name, ingredient in WOOD_RECIPES.items():
+            with self.subTest(name=name):
+                item = f'{NS}:{name}'
+                self.assertEqual(load(data / f'recipe/{name}.json'), {
+                    'type': 'minecraft:crafting_shaped', 'category': 'building',
+                    'pattern': WOOD_PATTERN, 'key': {'A': ingredient}, 'result': {'id': item, 'count': 3},
+                })
+                self.assertEqual(load(advancements / f'building_blocks/{name}.json'), {
+                    'parent': 'minecraft:recipes/root',
+                    'criteria': {'has_ingredient': {'trigger': 'minecraft:inventory_changed',
+                                                    'conditions': {'items': [{'items': ingredient}]}}},
+                    'requirements': [['has_ingredient']],
+                    'rewards': {'recipes': [item]},
+                })
+        for name in WOOD_NAMES.keys() - WOOD_RECIPES.keys():
+            self.assertEqual(list(advancements.rglob(f'{name}.json')), [])
+
+    @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
+    def test_wood_source_recipes(self):
+        with ZipFile(ARCHIVE) as archive:
+            for name in WOOD_NAMES:
+                with self.subTest(name=name):
+                    path, = (path for path in archive.namelist() if path.endswith(f'/recipes/vp/blocks/{name}.json'))
+                    source = json.loads(archive.read(path).decode('utf-8-sig'))['minecraft:recipe_shaped']
+                    if name in WOOD_RECIPES:
+                        item = f'{NS}:{name}'
+                        ingredient = WOOD_RECIPES[name]
+                        self.assertEqual(source, {
+                            'description': {'identifier': item}, 'tags': ['crafting_table'],
+                            'pattern': WOOD_PATTERN, 'key': {'A': {'item': ingredient}},
+                            'unlock': [{'item': ingredient}], 'result': {'item': item, 'count': 3},
+                        })
+                    else:
+                        self.assertEqual(source['tags'], ['deprecated'])
 
     def test_plasmatic_bone_recipe_and_unlocks(self):
         data = RESOURCES / 'data' / NS
@@ -160,6 +202,7 @@ class JavaContentTest(unittest.TestCase):
                         'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall', 'plasmatic_bricks_slab',
                         'plasmatic_bricks_stair', 'plasmatic_bricks_wall'],
             'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path'],
+            'axe': [*LOG_NAMES, *WOOD_NAMES],
         }
         for tool, names in entries.items():
             self.assertEqual(load(data / f'minecraft/tags/block/mineable/{tool}.json'), {
@@ -173,6 +216,17 @@ class JavaContentTest(unittest.TestCase):
                 })
                 self.assertEqual(load(data / NS / f'loot_table/blocks/{name}.json'), {
                     'type': 'minecraft:block', 'pools': [pool], 'random_sequence': f'{NS}:blocks/{name}',
+                })
+
+        for name in LOG_NAMES.keys() | WOOD_NAMES.keys():
+            with self.subTest(name=name):
+                self.assertEqual(load(data / NS / f'loot_table/blocks/{name}.json'), {
+                    'type': 'minecraft:block',
+                    'pools': [{
+                        'rolls': 1, 'conditions': [{'condition': 'minecraft:survives_explosion'}],
+                        'entries': [{'type': 'minecraft:item', 'name': f'{NS}:{name}'}],
+                    }],
+                    'random_sequence': f'{NS}:blocks/{name}',
                 })
 
     def test_vampire_path_model_and_textures(self):

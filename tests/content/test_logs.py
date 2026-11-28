@@ -9,7 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_GENERATOR = ROOT / 'tools/content/generate_logs.py'
-LOG_REPORT = 'Imported 33 resources for 4 logs.\n'
+LOG_REPORT = 'Imported 57 resources for 4 logs and 4 wood blocks.\n'
 ASSETS = ROOT / 'src/main/resources/assets'
 NS = 'bg_vampirebiome'
 LOG_NAMES = {
@@ -17,6 +17,18 @@ LOG_NAMES = {
     'stripped_dead_log': ('Stripped Dead Log', 'Tronco muerto despojado', 'Tronco Morto Descascado'),
     'profane_log': ('Profane Log', 'Registro profano', 'Tronco Profano'),
     'stripped_profane_log': ('Stripped Profane Log', 'Registro profano despojado', 'Tronco Profano Descascado'),
+}
+WOOD_NAMES = {
+    'dead_wood': ('Dead Wood', 'madera muerta', 'Madeira Morta'),
+    'stripped_dead_wood': ('Stripped Dead Wood', 'Madera Muerta Despojada', 'Madeira Morta Descascada'),
+    'profane_wood': ('Profane Wood', 'Madera Profana', 'Madeira Profana'),
+    'stripped_profane_wood': ('Stripped Profane Wood', 'Madera Profana Despojada', 'Madeira Profana Descascada'),
+}
+WOOD_TEXTURES = {
+    'dead_wood': 'dead_log_side',
+    'stripped_dead_wood': 'stripped_dead_log_side',
+    'profane_wood': 'profane_log_side',
+    'stripped_profane_wood': 'stripped_profane_log_side',
 }
 TEXTURES = {
     'dead_log': (
@@ -43,16 +55,16 @@ def load(path):
 
 
 class LogContentTest(unittest.TestCase):
-    def test_log_names_in_all_locales(self):
+    def test_log_and_wood_names_in_all_locales(self):
         for locale, index in (('en_us', 0), ('es_es', 1), ('es_mx', 1), ('pt_br', 2)):
             with self.subTest(locale=locale):
                 self.assertEqual(load(f'vampirebiomes_logs/lang/{locale}.json'), {
                     f'block.vampirebiomes_logs.{name}': translations[index]
-                    for name, translations in LOG_NAMES.items()
+                    for name, translations in (LOG_NAMES | WOOD_NAMES).items()
                 })
 
-    def test_log_models_and_textures(self):
-        for name in LOG_NAMES:
+    def test_log_and_wood_models_and_textures(self):
+        for name in LOG_NAMES.keys() | WOOD_NAMES.keys():
             with self.subTest(name=name):
                 ref = f'{NS}:block/{name}'
                 self.assertEqual(load(f'{NS}/items/{name}.json'), {
@@ -63,12 +75,17 @@ class LogContentTest(unittest.TestCase):
                     'axis=y': {'model': ref},
                     'axis=z': {'model': f'{ref}_horizontal', 'x': 90},
                 }})
+                if name in WOOD_TEXTURES:
+                    side = f'{NS}:block/{WOOD_TEXTURES[name]}'
+                    textures = {'side': side, 'end': side}
+                else:
+                    textures = {'side': f'{ref}_side', 'end': f'{ref}_top'}
                 for suffix in ('', '_horizontal'):
                     self.assertEqual(load(f'{NS}/models/block/{name}{suffix}.json'), {
                         'parent': f'minecraft:block/cube_column{suffix}',
-                        'textures': {'side': f'{ref}_side', 'end': f'{ref}_top'},
+                        'textures': textures,
                     })
-                for face, digest in zip(('side', 'top'), TEXTURES[name]):
+                for face, digest in zip(('side', 'top'), TEXTURES.get(name, ())):
                     texture = ASSETS / NS / f'textures/block/{name}_{face}.png'
                     self.assertEqual(hashlib.sha256(texture.read_bytes()).hexdigest(), digest, texture.name)
 

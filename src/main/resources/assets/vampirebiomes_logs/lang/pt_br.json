@@ -1,6 +1,10 @@
 {
   "block.vampirebiomes_logs.dead_log": "Tronco Morto",
+  "block.vampirebiomes_logs.dead_wood": "Madeira Morta",
   "block.vampirebiomes_logs.profane_log": "Tronco Profano",
+  "block.vampirebiomes_logs.profane_wood": "Madeira Profana",
   "block.vampirebiomes_logs.stripped_dead_log": "Tronco Morto Descascado",
-  "block.vampirebiomes_logs.stripped_profane_log": "Tronco Profano Descascado"
+  "block.vampirebiomes_logs.stripped_dead_wood": "Madeira Morta Descascada",
+  "block.vampirebiomes_logs.stripped_profane_log": "Tronco Profano Descascado",
+  "block.vampirebiomes_logs.stripped_profane_wood": "Madeira Profana Descascada"
 }

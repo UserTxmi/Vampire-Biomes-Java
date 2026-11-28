@@ -1,0 +1,15 @@
+{
+  "category": "building",
+  "key": {
+    "A": "bg_vampirebiome:profane_log"
+  },
+  "pattern": [
+    "AA",
+    "AA"
+  ],
+  "result": {
+    "count": 3,
+    "id": "bg_vampirebiome:profane_wood"
+  },
+  "type": "minecraft:crafting_shaped"
+}

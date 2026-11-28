@@ -1,4 +1,4 @@
-"""Import only the Dead and Profane log resources from the local original .mcaddon."""
+"""Import only the Dead and Profane log and wood resources from the local original .mcaddon."""
 
 import argparse
 import json
@@ -9,7 +9,10 @@ from zipfile import BadZipFile, ZipFile
 
 NAMESPACE = 'bg_vampirebiome'
 ASSETS = f'assets/{NAMESPACE}'
-NAMES = ('dead_log', 'stripped_dead_log', 'profane_log', 'stripped_profane_log')
+DATA = f'data/{NAMESPACE}'
+LOG_NAMES = ('dead_log', 'stripped_dead_log', 'profane_log', 'stripped_profane_log')
+WOOD_NAMES = ('dead_wood', 'stripped_dead_wood', 'profane_wood', 'stripped_profane_wood')
+NAMES = LOG_NAMES + WOOD_NAMES
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 
 
@@ -19,23 +22,33 @@ def import_logs(archive):
     rp, = sorted(root for root in roots if root.endswith(' RP'))
     outputs = {}
 
+    def read_json(path):
+        return json.loads(archive.read(path).decode('utf-8-sig'))
+
     def emit(path, value):
         outputs[path] = (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + '\n').encode('utf-8')
 
     for name in NAMES:
-        stripped = name.startswith('stripped_')
-        family = name.removeprefix('stripped_').removesuffix('_log')
-        source_definition = f'{bp}/blocks/vb/{family}/{"stripped_log" if stripped else "log"}.json'
-        definition = json.loads(archive.read(source_definition).decode('utf-8-sig'))['minecraft:block']
+        family, kind = name.removeprefix('stripped_').split('_')
+        prefix = 'stripped_' if name.startswith('stripped_') else ''
+        source_definition = f'{bp}/blocks/vb/{family}/{prefix}{kind}.json'
+        definition = read_json(source_definition)['minecraft:block']
         block_id = f'{NAMESPACE}:{name}'
         if definition['description']['identifier'] != block_id:
             raise ValueError(f'{source_definition} does not define {block_id}')
 
         model = f'{NAMESPACE}:block/{name}'
-        textures = {'side': f'{model}_side', 'end': f'{model}_top'}
-        for face in ('side', 'top'):
-            sprite = f'{name}_{face}.png'
-            outputs[f'{ASSETS}/textures/block/{sprite}'] = archive.read(f'{rp}/textures/wypnt/vb/blocks/{sprite}')
+        if kind == 'wood':
+            side = f'{prefix}{family}_log_side'
+            materials = definition['components']['minecraft:material_instances']
+            if set(materials) != {'*'} or materials['*']['texture'] != f'{NAMESPACE}:{side}':
+                raise ValueError(f'{source_definition} does not use {NAMESPACE}:{side} on all faces')
+            textures = {'side': f'{NAMESPACE}:block/{side}', 'end': f'{NAMESPACE}:block/{side}'}
+        else:
+            textures = {'side': f'{model}_side', 'end': f'{model}_top'}
+            for face in ('side', 'top'):
+                sprite = f'{name}_{face}.png'
+                outputs[f'{ASSETS}/textures/block/{sprite}'] = archive.read(f'{rp}/textures/wypnt/vb/blocks/{sprite}')
         for suffix in ('', '_horizontal'):
             emit(f'{ASSETS}/models/block/{name}{suffix}.json', {
                 'parent': f'minecraft:block/cube_column{suffix}', 'textures': textures,
@@ -46,7 +59,7 @@ def import_logs(archive):
             'axis=z': {'model': f'{model}_horizontal', 'x': 90},
         }})
         emit(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': model}})
-        emit(f'data/{NAMESPACE}/loot_table/blocks/{name}.json', {
+        emit(f'{DATA}/loot_table/blocks/{name}.json', {
             'type': 'minecraft:block',
             'pools': [{
                 'conditions': [{'condition': 'minecraft:survives_explosion'}],
@@ -54,6 +67,31 @@ def import_logs(archive):
                 'rolls': 1,
             }],
             'random_sequence': f'{NAMESPACE}:blocks/{name}',
+        })
+
+    # Only unstripped wood has active crafting-table recipes in the source pack.
+    for name in ('dead_wood', 'profane_wood'):
+        recipe = read_json(f'{bp}/recipes/vp/blocks/{name}.json')['minecraft:recipe_shaped']
+        item = f'{NAMESPACE}:{name}'
+        result = recipe['result']
+        if recipe['description']['identifier'] != item or result['item'] != item or recipe['tags'] != ['crafting_table']:
+            raise ValueError(f'{item} is not an active crafting-table recipe for itself')
+        key = {symbol: ingredient['item'] for symbol, ingredient in recipe['key'].items()}
+        ingredient = f'{NAMESPACE}:{name.removesuffix("_wood")}_log'
+        unlock, = recipe['unlock']
+        if set(key.values()) != {ingredient} or unlock != {'item': ingredient}:
+            raise ValueError(f'{item} must use and unlock with {ingredient}')
+        emit(f'{DATA}/recipe/{name}.json', {
+            'type': 'minecraft:crafting_shaped', 'category': 'building',
+            'pattern': recipe['pattern'], 'key': key,
+            'result': {'id': result['item'], 'count': result['count']},
+        })
+        emit(f'{DATA}/advancement/recipes/building_blocks/{name}.json', {
+            'parent': 'minecraft:recipes/root',
+            'criteria': {'has_ingredient': {'trigger': 'minecraft:inventory_changed',
+                                            'conditions': {'items': [{'items': unlock['item']}]}}},
+            'requirements': [['has_ingredient']],
+            'rewards': {'recipes': [item]},
         })
 
     for locale in LOCALES:
@@ -71,7 +109,7 @@ def import_logs(archive):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path, help='local Bedrock .mcaddon archive')
-    parser.add_argument('output', type=Path, help='Java resource root; writes only log resources')
+    parser.add_argument('output', type=Path, help='Java resource root; writes only log and wood resources')
     args = parser.parse_args()
     try:
         with ZipFile(args.archive) as archive:
@@ -83,7 +121,7 @@ def main():
     except (BadZipFile, KeyError, ValueError, OSError) as error:
         print(f'Log import failed: {error}', file=sys.stderr)
         return 1
-    print(f'Imported {len(outputs)} resources for {len(NAMES)} logs.')
+    print(f'Imported {len(outputs)} resources for {len(LOG_NAMES)} logs and {len(WOOD_NAMES)} wood blocks.')
     return 0
 
 

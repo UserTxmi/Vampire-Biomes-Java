@@ -3,6 +3,7 @@ package com.vampirebiomes.content.logs;
 import java.util.function.Function;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -39,6 +40,16 @@ public final class LogContent implements ModInitializer {
         var name = family + "_log";
         var stripped = register("stripped_" + name, Blocks.STRIPPED_OAK_LOG, RotatedPillarBlock::new);
         register(name, Blocks.OAK_LOG, properties -> new StrippableLogBlock(properties, stripped));
+
+        var woodName = family + "_wood";
+        var strippedWood = register("stripped_" + woodName, Blocks.STRIPPED_OAK_WOOD,
+                properties -> new RotatedPillarBlock(properties.strength(1.975F)));
+        var wood = register(woodName, Blocks.OAK_WOOD,
+                properties -> new StrippableLogBlock(properties.strength(1.975F), strippedWood));
+        var flammability = FlammableBlockRegistry.getDefaultInstance();
+        // The source enables fire without specifying rates; use vanilla oak wood's rates.
+        flammability.add(wood, 5, 5);
+        flammability.add(strippedWood, 5, 5);
     }
 
     private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock) {

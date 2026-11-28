@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "block_bit=tip": {
+      "model": "bg_vampirebiome:block/dead_hanging_moss_tip"
+    },
+    "block_bit=middle": {
+      "model": "bg_vampirebiome:block/dead_hanging_moss_middle"
+    }
+  }
+}

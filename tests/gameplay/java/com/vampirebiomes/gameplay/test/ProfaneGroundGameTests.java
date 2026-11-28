@@ -26,6 +26,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,7 +38,6 @@ import net.minecraft.world.phys.Vec3;
 
 public final class ProfaneGroundGameTests implements ModInitializer {
     private static final List<String> BLOCKS = List.of("profane_dirt", "profane_dirt_bones");
-    private static final BlockPos POS = new BlockPos(3, 3, 3);
 
     @Override
     public void onInitialize() {
@@ -50,50 +50,23 @@ public final class ProfaneGroundGameTests implements ModInitializer {
     }
 
     private static void interactions(GameTestHelper test) {
+        var bounds = test.getBounds();
+        // Pick the first chunk boundary with a one-block margin for the drop query on either side.
+        var westInterior = BlockPos.containing(bounds.minX + 1, bounds.minY + 3, bounds.getCenter().z);
+        int boundary = ChunkPos.containing(westInterior).getMaxBlockX() + 1;
+        var sameChunk = new BlockPos(boundary - 1, westInterior.getY(), westInterior.getZ());
+        var nextChunk = sameChunk.east();
+        for (var abs : List.of(sameChunk, nextChunk)) {
+            assertMiningAreaReady(test, abs);
+        }
         var level = test.getLevel();
-        var abs = test.absolutePos(POS);
         var player = test.makeMockServerPlayerInLevel();
         try {
-            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
-            for (var name : BLOCKS) {
-                var block = block(test, name);
-                var state = block.defaultBlockState();
-                test.assertValueEqual(Block.stateById(Block.getId(state)), state, name + " synchronized state");
-                test.assertValueEqual(state.getLightDampening(), 4, name + " light dampening");
-                test.assertValueEqual(LightEngine.getLightDampeningInto(Blocks.AIR.defaultBlockState(), state,
-                        Direction.DOWN, state.getLightDampening()), 4, name + " light entering from air");
-                test.assertValueEqual(state.getMapColor(level, abs), MapColor.COLOR_GRAY, name + " nearest Java map color");
-                test.assertValueEqual(block.getExplosionResistance(), 0.65F, name + " blast resistance");
-
-                test.setBlock(POS.below(), Blocks.STONE);
-                var held = new ItemStack(block, 2);
-                player.setItemInHand(InteractionHand.MAIN_HAND, held);
-                var hit = new BlockHitResult(Vec3.atBottomCenterOf(abs), Direction.UP, abs.below(), false);
-                test.assertTrue(held.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction(),
-                        name + " could not be placed");
-                test.assertBlockState(POS, state);
-                test.assertBlockTag(BlockTags.MINEABLE_WITH_SHOVEL, POS);
-                test.assertValueEqual(held.getCount(), 1, name + " placement item count");
-                test.assertValueEqual(state.getCollisionShape(level, abs).bounds(), new AABB(0, 0, 0, 1, 1, 1),
-                        name + " full-cube collision");
-
-                player.setOnGround(true);
-                for (var tool : List.of(Items.WOODEN_SHOVEL, Items.STONE_SHOVEL, Items.IRON_SHOVEL,
-                        Items.DIAMOND_SHOVEL, Items.NETHERITE_SHOVEL, Items.GOLDEN_SHOVEL)) {
-                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
-                    float expected = tool == Items.STONE_SHOVEL ? 1 / 3F : 1 / 4F;
-                    test.assertTrue(Math.abs(state.getDestroyProgress(player, level, abs) - expected) < 0.00001F,
-                            name + " digging speed for " + tool);
-                }
-                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                test.assertTrue(Math.abs(state.getDestroyProgress(player, level, abs) - 1 / 13F) < 0.00001F,
-                        name + " digging speed by hand");
-                mine(test, player, block, ItemStack.EMPTY, 1);
-                mine(test, player, block, new ItemStack(Items.STONE_SHOVEL), 1);
-                mine(test, player, block, new ItemStack(Items.IRON_PICKAXE), 1);
-                player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
-                mine(test, player, block, ItemStack.EMPTY, 0);
-                player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(sameChunk.above(2)));
+            test.assertValueEqual(player.chunkPosition(), ChunkPos.containing(sameChunk), "same-chunk mining site");
+            test.assertTrue(!player.chunkPosition().equals(ChunkPos.containing(nextChunk)), "cross-chunk mining site");
+            for (var abs : List.of(sameChunk, nextChunk)) {
+                interactionsAt(test, player, test.relativePos(abs));
             }
         } finally {
             level.getServer().getPlayerList().remove(player);
@@ -101,16 +74,69 @@ public final class ProfaneGroundGameTests implements ModInitializer {
         test.succeed();
     }
 
-    private static void mine(GameTestHelper test, ServerPlayer player, Block block, ItemStack tool, int count) {
-        test.setBlock(POS, block);
+    private static void interactionsAt(GameTestHelper test, ServerPlayer player, BlockPos pos) {
+        var level = test.getLevel();
+        var abs = test.absolutePos(pos);
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        for (var name : BLOCKS) {
+            var block = block(test, name);
+            var state = block.defaultBlockState();
+            test.assertValueEqual(Block.stateById(Block.getId(state)), state, name + " synchronized state");
+            test.assertValueEqual(state.getLightDampening(), 4, name + " light dampening");
+            test.assertValueEqual(LightEngine.getLightDampeningInto(Blocks.AIR.defaultBlockState(), state,
+                    Direction.DOWN, state.getLightDampening()), 4, name + " light entering from air");
+            test.assertValueEqual(state.getMapColor(level, abs), MapColor.COLOR_GRAY, name + " nearest Java map color");
+            test.assertValueEqual(block.getExplosionResistance(), 0.65F, name + " blast resistance");
+
+            test.setBlock(pos.below(), Blocks.STONE);
+            var held = new ItemStack(block, 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+            var hit = new BlockHitResult(Vec3.atBottomCenterOf(abs), Direction.UP, abs.below(), false);
+            test.assertTrue(held.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction(),
+                    name + " could not be placed");
+            test.assertBlockState(pos, state);
+            test.assertBlockTag(BlockTags.MINEABLE_WITH_SHOVEL, pos);
+            test.assertValueEqual(held.getCount(), 1, name + " placement item count");
+            test.assertValueEqual(state.getCollisionShape(level, abs).bounds(), new AABB(0, 0, 0, 1, 1, 1),
+                    name + " full-cube collision");
+
+            player.setOnGround(true);
+            for (var tool : List.of(Items.WOODEN_SHOVEL, Items.STONE_SHOVEL, Items.IRON_SHOVEL,
+                    Items.DIAMOND_SHOVEL, Items.NETHERITE_SHOVEL, Items.GOLDEN_SHOVEL)) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
+                float expected = tool == Items.STONE_SHOVEL ? 1 / 3F : 1 / 4F;
+                test.assertTrue(Math.abs(state.getDestroyProgress(player, level, abs) - expected) < 0.00001F,
+                        name + " digging speed for " + tool);
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            test.assertTrue(Math.abs(state.getDestroyProgress(player, level, abs) - 1 / 13F) < 0.00001F,
+                    name + " digging speed by hand");
+            mine(test, player, pos, block, ItemStack.EMPTY, 1);
+            mine(test, player, pos, block, new ItemStack(Items.STONE_SHOVEL), 1);
+            mine(test, player, pos, block, new ItemStack(Items.IRON_PICKAXE), 1);
+            player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            mine(test, player, pos, block, ItemStack.EMPTY, 0);
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        }
+    }
+
+    private static void assertMiningAreaReady(GameTestHelper test, BlockPos absolute) {
+        var dropArea = new AABB(absolute).inflate(1);
+        test.assertValueEqual(test.getBounds().intersect(dropArea), dropArea, "drop query inside the fixture");
+        var chunk = ChunkPos.containing(absolute);
+        test.assertTrue(test.getLevel().areEntitiesActuallyLoadedAndTicking(chunk), "Mining chunk not ready: " + chunk);
+    }
+
+    private static void mine(GameTestHelper test, ServerPlayer player, BlockPos pos, Block block, ItemStack tool, int count) {
+        test.setBlock(pos, block);
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
-        var absolute = test.absolutePos(POS);
+        var absolute = test.absolutePos(pos);
         test.assertTrue(player.gameMode.destroyBlock(absolute), block + " did not break");
-        test.assertBlockPresent(Blocks.AIR, POS);
+        test.assertBlockPresent(Blocks.AIR, pos);
         var drops = test.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(absolute).inflate(1));
         test.assertValueEqual(drops.stream().map(entity -> entity.getItem().getItem()).distinct().toList(),
                 count == 0 ? List.of() : List.of(block.asItem()), block + " dropped item types");
-        test.assertItemEntityCountIs(block.asItem(), POS, 1, count);
+        test.assertItemEntityCountIs(block.asItem(), pos, 1, count);
         drops.forEach(ItemEntity::discard);
     }
 

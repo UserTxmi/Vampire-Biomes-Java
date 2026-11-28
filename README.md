@@ -9,7 +9,7 @@ Each segment is one **finished and verified milestone**, not an estimate of hour
 | Milestone | State | Evidence or finish check |
 |---|---|---|
 | 01 · Fabric runtime | **Verified** | Java 26.3 build, client resource load, and isolated server GameTests passed. |
-| 02 · Blocks and items | In progress | 9 blocks, 5 standalone materials, and 3 consumables registered and tested; finish the source catalog. |
+| 02 · Blocks and items | In progress | 10 blocks, 5 standalone materials, and 3 consumables registered and tested; finish the source catalog. |
 | 03 · Survival acquisition | In progress | 7 of 132 source recipes ported. Plasmatic Bone and Plasmatic Beef crafting and their ingredient unlocks passed server tests; natural Plasma Drop acquisition is pending. |
 | 04 · Structure templates | In progress | 80/311 source templates are ported for manual placement only: 48 Dead, 16 Black Roots, and 16 Profane Rocks. All 80 were checked against the source grids and the JAR. Server placement tests cover an oriented bone, Black Roots, and both soils in Profane Rocks. |
 | 05 · Terrain and placement | Open | Verify the biomes and their natural feature and structure placement in generated worlds. |
@@ -19,13 +19,15 @@ Each segment is one **finished and verified milestone**, not an estimate of hour
 | 09 · Client presentation | In progress | Resource loading verified; finish in-world models, animation, sound, and UI checks. |
 | 10 · End-to-end parity | Open | Play through the port in a fresh survival world and verify save/reload on the target release. |
 
-A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, nine blocks with matching items, recipes and loot, and three consumables. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. Plasmatic Beef applies Hunger I for 30 seconds to any eater. It also restores up to eight plasma to players marked as vampires in their player data; the `isVampire` entity tag alone does not qualify. The mod also includes [80 manually placeable Dead, Black Roots, and Profane Rocks templates](tools/world/README.md). Plasma Drops grant vampires one plasma even at full hunger, without restoring vanilla food points. Surround a bone with eight drops to craft Plasmatic Bone, or use rotten flesh in the center for Plasmatic Beef. Natural sources of Garlic and Plasma Drops, natural world generation, mobs, and full vampire progression are still pending. See [gameplay checks](tests/gameplay/README.md) to try the consumables in a fresh world.
+A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, ten blocks with matching items, recipes and loot, and three consumables. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. Plasmatic Beef applies Hunger I for 30 seconds to any eater. It also restores up to eight plasma to players marked as vampires in their player data; the `isVampire` entity tag alone does not qualify. The mod also includes [80 manually placeable Dead, Black Roots, and Profane Rocks templates](tools/world/README.md). Plasma Drops grant vampires one plasma even at full hunger, without restoring vanilla food points. Surround a bone with eight drops to craft Plasmatic Bone, or use rotten flesh in the center for Plasmatic Beef. Natural sources of Garlic and Plasma Drops, natural world generation, mobs, and full vampire progression are still pending. See [gameplay checks](tests/gameplay/README.md) to try the consumables in a fresh world.
 
 Craft six rock slabs from a row of three matching Rocks or Mossy Rocks. Both inventory labels use the same translation as the placed block, with English, Spanish (Spain and Mexico), and Brazilian Portuguese names.
 
 Profane Leaves and Scary Profane Leaves persist when placed by a player and drop their matching block when cut with shears. Already activated natural leaves can decay if they lack support within three face steps. Breaking logs does not yet activate leaves. Sapling drops, ambience, shade effects, and natural Black Roots generation are not part of this release.
 
 Profane Dirt and Profane Dirt with Bones drop themselves in survival and are mineable with shovels. Shovel conversion to Vampire Path, the fly particle above the bones variant, per-player fog, and custom-grass cover are pending. Neither soil generates naturally yet.
+
+Dead Hanging Moss hangs beneath supported blocks, including Profane Leaves. Extending a strand changes its former tip to a middle segment. Plain shears collect it in survival; losing support or being displaced by water drops nothing. Profane Ruins are not included yet.
 
 ## Build and install
 
@@ -38,6 +40,6 @@ Install the JAR from `build/libs/` with Fabric Loader **0.20.1** or newer and Fa
 
 ## Verify
 
-`build` runs the headless Fabric GameTests. To run them independently, replace `build` with `runGameTest` in the command above. Server state stays in `.local/gametest/`; the XML report is at `build/test-results/gameTest/results.xml`. The suite checks content registration, consumption of Garlic, Plasmatic Beef and Plasma Drops, the Beef crafting recipe and its unlocks, slab names, both Profane Leaves and both Profane Dirt variants, and manual Dead bone and Black Roots template placement. It does not check client rendering, save/reload, or natural acquisition.
+`build` runs the headless Fabric GameTests. To run them independently, replace `build` with `runGameTest` in the command above. Server state stays in `.local/gametest/`; the XML report is at `build/test-results/gameTest/results.xml`. The suite checks content registration, consumption of Garlic, Plasmatic Beef and Plasma Drops, the Beef crafting recipe and its unlocks, slab names, both Profane Leaves and both Profane Dirt variants, Dead Hanging Moss placement and drops, and manual Dead bone, Black Roots, and Profane Rocks template placement. It does not check client rendering, save/reload, or natural acquisition.
 
 Run the content resource tests with `python -B -m unittest discover -s tests/content -v`. The archive reproduction check is skipped if the local original add-on archive is absent.

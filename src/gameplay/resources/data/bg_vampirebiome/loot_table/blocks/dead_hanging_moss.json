@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bg_vampirebiome:dead_hanging_moss"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          "minecraft:tool/can_shear",
+          {
+            "type": "minecraft:inverted",
+            "term": "minecraft:tool/can_silk_touch"
+          },
+          {
+            "type": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:type_specific/player": {
+                "gamemode": ["survival"]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "random_sequence": "bg_vampirebiome:blocks/dead_hanging_moss"
+}

@@ -37,12 +37,23 @@ Both variants are available in Natural Blocks or via `/give @s bg_vampirebiome:p
 
 ## Profane ground
 
-- `vampirebiomes:profane_ground_interactions` checks full-block placement and item consumption, vanilla shovel-tag membership, light dampening, blast resistance, mining progress for hand and all six source shovels, survival self-drops with and without a shovel, and no creative drops.
+- `vampirebiomes:profane_ground_interactions` checks full-block placement and item consumption, vanilla shovel-tag membership, light dampening, blast resistance, mining progress for hand and all six source shovels, survival self-drops with and without a shovel, and no creative drops. It repeats the checks on two adjacent cells selected from world coordinates across a chunk boundary in the 20×8×20 air fixture. The player stays on one side, and both mining chunks must already be entity-ready with the drop queries inside the fixture.
 - `vampirebiomes:profane_ground_names` checks each block and its matching BlockItem in Natural Blocks, then resolves both name keys against the four packaged language resources (`en_us`, `es_es`, `es_mx`, `pt_br`). This is a server-side check, not a client render check.
 
 The two source dirt blocks have no explicit loot table or scripted loot entry; both drop themselves in survival, including the bones variant (no separate Bone drop). Java's map palette uses gray as the nearest available color for both.
 
 Remaining source behaviors require follow-up ports: main-hand shovel use on plain Profane Dirt requires `bg_vampirebiome:vampire_path`; the bones variant's random tick above air requires the Java `bg_vampirebiome:fly` particle and client renderer; Profane Dirt's `is_profane_block` marker requires the per-player fog system. The shared `custom_dirt` marker is consumed by the custom-grass cover conversion, which requires the corresponding grass blocks and update logic. Neither dirt variant is added to world generation by this change.
+
+## Dead Hanging Moss
+
+`bg_vampirebiome:dead_hanging_moss` is available in Natural Blocks or via `/give @s bg_vampirebiome:dead_hanging_moss`. It hangs only from an underside, including beneath another Dead Hanging Moss segment. The original `scripts/vb/hanging_moss.js` makes the segment above a player placement `middle` if both IDs match, and restores a `tip` above a player break. The port keeps those triggers separate from template or direct state writes. Unsupported moss detaches without drops; water replaces it instead of waterlogging it. The source `main.js` adds one self-drop for survival players using shears without Silk Touch; the block has no ordinary loot.
+
+- `vampirebiomes:hanging_moss_placement` checks the two synchronized states, source selection and collision, rejected face/support and item counts, both Profane Ruins supports (Chiseled Tuff and Profane Leaves), and segment and drop changes on player placement and mining. The 7×7×7 air fixture covers the drop queries, and mining asserts that its chunk is entity-ready. Detachment and water use the same bounded fixture for their no-drop assertions.
+- `vampirebiomes:hanging_moss_detachment` checks that direct writes do not run player placement logic and that a stack detaches without loot when its support is removed.
+- `vampirebiomes:hanging_moss_water` checks actual flowing water replacing the moss without loot.
+- `vampirebiomes:hanging_moss_names` checks block/item registration, stack size, Natural Blocks membership, and both name components against the four packaged locale tables.
+
+Both PNGs are unchanged source assets. The Java model uses the vanilla cross (double-sided in Java), a tip-texture item icon, and a fixed Java map color approximation. The other two tagged source variants (Profane and Plasmatic Hanging Moss) are not registered, so mixed-family support and break behavior are not covered. The Profane Ruins source uses this block but its templates are not converted by this change; no world-generation rule is added.
 
 ## Client smoke check
 

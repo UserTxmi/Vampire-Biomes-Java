@@ -8,7 +8,8 @@
   "entrypoints": {
     "main": [
       "com.vampirebiomes.VampireBiomes",
-      "com.vampirebiomes.content.foliage.FoliageContent"
+      "com.vampirebiomes.content.foliage.FoliageContent",
+      "com.vampirebiomes.content.moss.HangingMossContent"
     ]
   },
   "depends": {

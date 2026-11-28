@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "bg_vampirebiome:block/rocks_slab"
+    },
+    "type=top": {
+      "model": "bg_vampirebiome:block/rocks_slab_top"
+    },
+    "type=double": {
+      "model": "bg_vampirebiome:block/rocks"
+    }
+  }
+}

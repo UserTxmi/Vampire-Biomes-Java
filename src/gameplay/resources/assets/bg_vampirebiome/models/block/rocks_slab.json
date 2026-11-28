@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "bg_vampirebiome:block/rocks",
+    "top": "bg_vampirebiome:block/rocks",
+    "side": "bg_vampirebiome:block/rocks"
+  }
+}

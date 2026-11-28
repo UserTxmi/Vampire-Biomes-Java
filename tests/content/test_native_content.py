@@ -145,7 +145,8 @@ class JavaContentTest(unittest.TestCase):
 
     def test_native_block_loot_and_tool_tags(self):
         data = RESOURCES / 'data'
-        for tool, names in {'pickaxe': ['mossy_rocks', 'rocks'], 'shovel': ['skull_block']}.items():
+        entries = {'pickaxe': ['mossy_rocks', 'rocks', 'mossy_rocks_slab', 'rocks_slab'], 'shovel': ['skull_block']}
+        for tool, names in entries.items():
             self.assertEqual(load(data / f'minecraft/tags/block/mineable/{tool}.json'), {
                 'replace': False, 'values': [f'{NS}:{name}' for name in names],
             })

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "AAA"
+  ],
+  "key": {
+    "A": "bg_vampirebiome:rocks"
+  },
+  "result": {
+    "id": "bg_vampirebiome:rocks_slab",
+    "count": 6
+  }
+}

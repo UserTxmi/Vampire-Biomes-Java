@@ -10,6 +10,8 @@ from zipfile import BadZipFile, ZipFile
 NS = 'bg_vampirebiome'
 ITEMS = ('elder_vampire_heart', 'hunter_heart', 'plasmatic_bone', 'vampiric_heart', 'villager_heart')
 BLOCKS = {'mossy_rocks': 'pickaxe', 'rocks': 'pickaxe', 'skull_block': 'shovel'}
+# Slabs own their content in gameplay resources but share this generated vanilla tag.
+PICKAXE_SLABS = ('mossy_rocks_slab', 'rocks_slab')
 VANILLA_INGREDIENTS = {'minecraft:bone', 'minecraft:cobblestone', 'minecraft:moss_block'}
 # PortGameplay registers this dependency and owns its resources; do not emit them here.
 GAMEPLAY_INGREDIENTS = {f'{NS}:plasmatic_bone': {f'{NS}:plasma_drop'}}
@@ -84,8 +86,11 @@ def import_slice(archive):
             })
     emit(f'{ASSETS}/lang/en_us.json', names)
     for tool in sorted(set(BLOCKS.values())):
+        names = [name for name, use in BLOCKS.items() if use == tool]
+        if tool == 'pickaxe':
+            names.extend(PICKAXE_SLABS)
         emit(f'data/minecraft/tags/block/mineable/{tool}.json', {
-            'replace': False, 'values': [qualified(name) for name, use in BLOCKS.items() if use == tool],
+            'replace': False, 'values': [qualified(name) for name in names],
         })
 
     recipe_count = 0

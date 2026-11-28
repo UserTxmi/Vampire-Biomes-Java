@@ -76,3 +76,29 @@ between omitted cells and explicit air. With the local archive present they
 also independently compare every generated template's reconstructed grid to
 its source. Malformed selected entries, unsupported states, entities, block
 position data, and occupied secondary layers abort conversion before writes.
+
+## Audit source template dependencies
+
+From the repository root, run:
+
+```sh
+python -B tools/world/audit_dependencies.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon"
+python -B tests/world/test_audit_dependencies.py
+```
+
+The audit reads `.mcstructure` entries under `structures/bg_vb/` in the
+archive's behavior packs. It prints sorted JSON to stdout without extracting
+files or writing Java resources. Families use the first two directory names
+below `structures/bg_vb/` (or the available directory, or `.` for loose files).
+
+For each family, `custom_blocks` counts how many decoded templates reference
+each non-`minecraft` namespaced block in either layer. Repeated cells and
+palette entries count once per template; unreferenced palette entries do not
+count. This is an inventory of occupied cells, not of the whole palette and
+not a test of whether a template can be converted.
+
+Each family and the archive as a whole report `total = decoded + undecodable`.
+`undecodable_reasons` accounts for every undecodable entry, including entries
+using NBT tags the reader does not support. These entries contribute no
+block counts. A completed inventory exits 0 even when some entries are
+undecodable; failure to open or read the archive itself exits 1.

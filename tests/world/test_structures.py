@@ -171,6 +171,32 @@ class WorldStructures(unittest.TestCase):
             self.assertEqual({(0, 0, 3): z_bone, (0, 1, 1): x_bone,
                               (1, 1, 2): {'id': 'minecraft:air'}, (1, 2, 3): z_bone}, locations(actual))
 
+    def test_module_entrypoint_matches_script(self):
+        def run(entry, *args):
+            return subprocess.run([sys.executable, '-B', *entry, *args], cwd=ROOT,
+                                  capture_output=True, text=True)
+
+        module = ['-m', 'tools.world.convert_structures']
+        script = [str(TOOL)]
+        direct = run(script, '--help')
+        packaged = run(module, '--help')
+        self.assertEqual((direct.returncode, direct.stderr), (0, ''))
+        self.assertIn('--slice', direct.stdout)
+        # Python versions can show different program names for `-m` in the usage line.
+        self.assertEqual((packaged.returncode, packaged.stderr), (0, ''), packaged.stderr)
+        self.assertEqual(packaged.stdout.split('\n\n', 1)[1], direct.stdout.split('\n\n', 1)[1])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / 'source.zip'
+            self.make_archive(archive, make_bedrock((1, 1, 1), [0], [-1], [('minecraft:air', {})]))
+            outputs = []
+            for name, entry in [('module', module), ('script', script)]:
+                target = root / name
+                self.assert_success(run(entry, archive, target))
+                outputs.append({p.relative_to(target): p.read_bytes() for p in target.rglob('*.nbt')})
+            self.assertEqual(len(outputs[0]), 48)
+            self.assertEqual(outputs[0], outputs[1])
+
     def test_explicit_dead_slice_matches_default(self):
         fixture = make_bedrock((1, 1, 1), [0], [-1], [('minecraft:air', {})])
         with tempfile.TemporaryDirectory() as temp:

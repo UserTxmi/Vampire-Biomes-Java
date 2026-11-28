@@ -10,7 +10,10 @@ import struct
 import sys
 import zipfile
 
-import profane_ruins
+if __package__:
+    from . import profane_ruins
+else:  # Direct script execution adds tools/world to the module search path.
+    import profane_ruins
 
 DATA_VERSION = 5023  # Minecraft Java 26.3 version.json: world_version
 BP_STRUCTURES = 'structures/bg_vb'

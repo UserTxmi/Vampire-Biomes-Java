@@ -33,15 +33,16 @@ public final class RockSlabs {
 
     private static void register(String baseName) {
         var name = baseName + "_slab";
+        var description = "block.vampirebiomes_slabs." + name;
         var id = Identifier.fromNamespaceAndPath(NAMESPACE, name);
         var blockKey = ResourceKey.create(Registries.BLOCK, id);
         var base = BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath(NAMESPACE, baseName))
                 .orElseThrow();
         var slab = Registry.register(BuiltInRegistries.BLOCK, blockKey, new RockSlabBlock(
-                Properties.ofLegacyCopy(base).setId(blockKey).overrideDescription("block.vampirebiomes_slabs." + name)));
+                Properties.ofLegacyCopy(base).setId(blockKey).overrideDescription(description)));
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         Registry.register(BuiltInRegistries.ITEM, itemKey,
-                new BlockItem(slab, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
+                new BlockItem(slab, new Item.Properties().setId(itemKey).overrideDescription(description)));
     }
 
     private static final class RockSlabBlock extends SlabBlock {

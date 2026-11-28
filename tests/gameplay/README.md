@@ -21,6 +21,8 @@ Run the Gradle wrapper's `runGameTest` task from the project root (see the [root
 - `vampirebiomes:content_registration` checks the material entries, block state IDs, block-to-item mappings, and loaded mining tool tags.
 - `vampirebiomes:plasmatic_bone_crafting` checks that eight Plasma Drops around a Bone produce one Plasmatic Bone, rejects incomplete and rearranged inputs, verifies that a Rotten Flesh center still matches Plasmatic Beef, and checks that either Plasmatic Bone ingredient independently unlocks the recipe.
 
+- `vampirebiomes:slab_names` checks that each registered slab's item-stack hover name and block name use the same translation key. The server test checks component keys, not rendered strings. Separately, check `assets/vampirebiomes_slabs/lang` in the release JAR: `en_us`, `es_es`, `es_mx` and `pt_br` should each map `block.vampirebiomes_slabs.rocks_slab` and `block.vampirebiomes_slabs.mossy_rocks_slab` to the corresponding source-archive labels.
+
 ## Client smoke check
 
 1. In a fresh cheats-enabled world with the mod, run `/gamemode survival`, `/difficulty normal`, and `/give @s bg_vampirebiome:garlic 3`. Check that the stack is named **Garlic** and renders with the garlic icon.

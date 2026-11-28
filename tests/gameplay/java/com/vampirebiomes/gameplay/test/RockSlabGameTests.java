@@ -1,5 +1,6 @@
 package com.vampirebiomes.gameplay.test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
@@ -10,6 +11,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,10 +42,31 @@ public final class RockSlabGameTests implements ModInitializer {
         register("slab_drops", RockSlabGameTests::drops);
         register("slab_recipes", RockSlabGameTests::recipes);
         register("slab_base_preservation", RockSlabGameTests::basePreservation);
+        register("slab_names", RockSlabGameTests::names);
     }
 
     private static void register(String name, Consumer<GameTestHelper> helper) {
         Registry.register(BuiltInRegistries.TEST_FUNCTION, Identifier.fromNamespaceAndPath("vampirebiomes", name), helper);
+    }
+
+    private static void names(GameTestHelper test) {
+        var names = new ArrayList<String>();
+        var expected = new ArrayList<String>();
+        for (String name : List.of("rocks_slab", "mossy_rocks_slab")) {
+            var slab = block(test, name);
+            var stack = new ItemStack(BuiltInRegistries.ITEM.getValue(id(name)));
+            names.add(name + " item: " + translationKey(stack.getHoverName()));
+            names.add(name + " block: " + translationKey(slab.getName()));
+            var key = "block.vampirebiomes_slabs." + name;
+            expected.add(name + " item: " + key);
+            expected.add(name + " block: " + key);
+        }
+        test.assertValueEqual(names, expected, "slab item hover and block name translation keys");
+        test.succeed();
+    }
+
+    private static String translationKey(Component name) {
+        return name.getContents() instanceof TranslatableContents contents ? contents.getKey() : name.toString();
     }
 
     private static void placement(GameTestHelper test) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Dead Biome or Black Roots templates directly from the local add-on ZIP."""
+"""Convert Dead Biome, Black Roots, or Profane Rocks templates from the local add-on ZIP."""
 
 import argparse
 import gzip
@@ -16,7 +16,9 @@ JAVA_STRUCTURES = Path('data/bg_vampirebiome/structure')
 SLICES = {
     'dead': ('dead', (('bones', 'bones', 6), ('rocks', 'deadrocks', 6))),
     'black-roots': ('profane', (('black_roots', 'or', 4),)),
+    'profane-rocks': ('profane', (('rocks', 'rock', 4),)),
 }
+PROFANE_ROCKS_STATELESS = {'bg_vampirebiome:profane_dirt', 'bg_vampirebiome:profane_dirt_bones'}
 STATELESS = {'minecraft:air', 'bg_vampirebiome:rocks', 'bg_vampirebiome:mossy_rocks'}
 BLACK_ROOTS_STATELESS = {'minecraft:air', 'minecraft:blackstone', 'minecraft:obsidian', 'minecraft:crying_obsidian'}
 LEAVES = {'bg_vampirebiome:profane_leaves', 'bg_vampirebiome:scary_profane_leaves'}
@@ -92,7 +94,10 @@ def java_state(block, slice_name):
     name, states = block['name'], block['states']
     if not isinstance(name, str) or not isinstance(states, dict) or type(block['version']) is not int:
         raise ValueError('invalid block palette entry')
-    if slice_name == 'black-roots':
+    if slice_name == 'profane-rocks':
+        if name in PROFANE_ROCKS_STATELESS and not states:
+            return {'id': name}
+    elif slice_name == 'black-roots':
         if name in BLACK_ROOTS_STATELESS and not states:
             return {'id': name}
         persistent, placed, updated = (f'bg_vampirebiome:{key}' for key in LEAF_PROPERTIES)

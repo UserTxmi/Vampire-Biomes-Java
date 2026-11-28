@@ -32,6 +32,15 @@ BLACK_MEMBERS = {
 BLACK_SOURCE = '/structures/bg_vb/profane/black_roots/'
 PROFANE = 'bg_vampirebiome:profane_leaves'
 SCARY = 'bg_vampirebiome:scary_profane_leaves'
+ROCKS = Path('data/bg_vampirebiome/structure/profane/rocks')
+ROCK_SOURCE = '/structures/bg_vb/profane/rocks/'
+ROCK_MEMBERS = {
+    f'{variant}/{rotation}': f'{variant}/bg_vp_rock_{variant}_rotation_{rotation}.mcstructure'
+    for variant in range(1, 5)
+    for rotation in range(1, 5)
+}
+DIRT = 'bg_vampirebiome:profane_dirt'
+DIRT_BONES = 'bg_vampirebiome:profane_dirt_bones'
 
 
 def make_bedrock(size, primary, secondary, blocks, entities=(), positions=None):
@@ -231,6 +240,7 @@ class WorldStructures(unittest.TestCase):
     def test_packaged_templates(self):
         expected = {STRUCTURES / (key + '.nbt') for key in MEMBERS}
         expected |= {BLACK_ROOTS / (key + '.nbt') for key in BLACK_MEMBERS}
+        expected |= {ROCKS / (key + '.nbt') for key in ROCK_MEMBERS}
         self.assertEqual(expected, {p.relative_to(RESOURCES) for p in RESOURCES.rglob('*') if p.is_file()})
         count = 0
         bone_axes = set()
@@ -437,6 +447,92 @@ class WorldStructures(unittest.TestCase):
                                 'updated_bit': ('false', 'true')[source_states.get('bg_vampirebiome:updated_bit', 0)],
                             }
                         self.assertEqual(state, placed.get((x, y, z)))
+
+    def test_profane_rocks_rejects_unsupported_content_without_writing(self):
+        good = make_bedrock((2, 1, 2), [0, -1, 1, -1], [-1] * 4, [(DIRT, {}), (DIRT_BONES, {})])
+        cases = [
+            ([(DIRT, {}), ('bg_vampirebiome:rocks', {})], [-1], (), None,
+             'unsupported block state: bg_vampirebiome:rocks {}'),
+            ([(DIRT_BONES, {'unexpected': 1})], [-1], (), None,
+             f"unsupported block state: {DIRT_BONES} {{'unexpected': 1}}"),
+            ([(DIRT, {})], [0], (), None, 'secondary block layer is not empty'),
+            ([(DIRT, {})], [-1], [1], None, 'entities are not supported'),
+            ([(DIRT, {})], [-1], (), ['0'], 'block position data is not supported'),
+        ]
+        for palette, second, entities, positions, error in cases:
+            with self.subTest(error=error), tempfile.TemporaryDirectory() as temp:
+                archive, output = Path(temp) / 'source.zip', Path(temp) / 'resources'
+                target = output / ROCKS / '1/1.nbt'
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b'existing')
+                bad = make_bedrock((1, 1, 1), [0], second, palette, entities, positions)
+                with zipfile.ZipFile(archive, 'w') as source:
+                    for key, member in ROCK_MEMBERS.items():
+                        source.writestr('Synthetic BP' + ROCK_SOURCE + member, bad if key == '4/4' else good)
+                result = self.run_converter(archive, output, '--slice', 'profane-rocks')
+                self.assertEqual((1, '', f"conversion failed: rocks/{ROCK_MEMBERS['4/4']}: {error}\n"),
+                                 (result.returncode, result.stdout, result.stderr))
+                self.assertEqual([target], [p for p in output.rglob('*') if p.is_file()])
+                self.assertEqual(b'existing', target.read_bytes())
+
+    def test_packaged_profane_rocks(self):
+        sizes = [(3, 3, 3), (3, 4, 3), (4, 4, 4), (5, 4, 5)]
+        counts = [(7, 5, 15), (12, 6, 18), (17, 11, 36), (34, 11, 55)]
+        for key in ROCK_MEMBERS:
+            with self.subTest(key=key):
+                variant = int(key.split('/')[0]) - 1
+                java = read_java(RESOURCES / ROCKS / (key + '.nbt'))
+                self.assertEqual({'DataVersion', 'size', 'entities', 'palette', 'blocks'}, java.keys())
+                self.assertEqual(5023, java['DataVersion'])
+                self.assertEqual([], java['entities'])
+                self.assertEqual(sizes[variant], tuple(java['size']))
+                self.assertCountEqual([{'id': DIRT}, {'id': DIRT_BONES}], java['palette'])
+                placed = locations(java)
+                self.assertEqual(len(java['blocks']), len(placed))
+                for pos in placed:
+                    self.assertEqual(3, len(pos))
+                    self.assertTrue(all(0 <= v < n for v, n in zip(pos, java['size'])))
+                ids = Counter(state['id'] for state in placed.values())
+                self.assertEqual(counts[variant], (ids[DIRT], ids[DIRT_BONES], math.prod(java['size']) - len(placed)))
+        first = locations(read_java(RESOURCES / ROCKS / '1/1.nbt'))
+        self.assertEqual({'id': DIRT}, first[0, 0, 0])
+        self.assertEqual({'id': DIRT_BONES}, first[0, 0, 1])
+        self.assertNotIn((0, 0, 2), first)
+
+    def test_profane_rocks_regeneration_from_local_archive(self):
+        archive = ROOT / 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
+        if not archive.is_file():
+            self.skipTest('local source archive not present')
+        with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(archive) as source:
+            output = Path(temp)
+            self.assert_success(self.run_converter(archive, output, '--slice', 'profane-rocks'), count=16)
+            self.assertEqual({ROCKS / (key + '.nbt') for key in ROCK_MEMBERS},
+                             {p.relative_to(output) for p in output.rglob('*') if p.is_file()})
+            source_names = {n.split(ROCK_SOURCE, 1)[1]: n for n in source.namelist()
+                            if ROCK_SOURCE in n and n.endswith('.mcstructure')}
+            self.assertEqual(set(ROCK_MEMBERS.values()), source_names.keys())
+            for key, member in ROCK_MEMBERS.items():
+                with self.subTest(key=key):
+                    path = ROCKS / (key + '.nbt')
+                    java = read_java(output / path)
+                    self.assertEqual(read_java(RESOURCES / path), java)
+                    bedrock = read_nbt(source.read(source_names[member]), '<')
+                    self.assertEqual(1, bedrock['format_version'])
+                    self.assertEqual(bedrock['size'], java['size'])
+                    structure = bedrock['structure']
+                    self.assertEqual([], structure['entities'])
+                    primary, secondary = structure['block_indices']
+                    self.assertEqual([-1] * math.prod(java['size']), secondary)
+                    palette = structure['palette']['default']
+                    self.assertEqual({}, palette['block_position_data'])
+                    self.assertCountEqual([(DIRT, {}), (DIRT_BONES, {})],
+                                          [(b['name'], b['states']) for b in palette['block_palette']])
+                    actual = [None] * len(primary)
+                    _, height, depth = java['size']
+                    for (x, y, z), state in locations(java).items():
+                        actual[(x * height + y) * depth + z] = state
+                    self.assertEqual([None if i == -1 else {'id': palette['block_palette'][i]['name']}
+                                      for i in primary], actual)
 
 
 if __name__ == '__main__':

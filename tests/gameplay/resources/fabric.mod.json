@@ -13,7 +13,8 @@
       "com.vampirebiomes.gameplay.test.DeadBonePlacementGameTest",
       "com.vampirebiomes.gameplay.test.ProfaneGroundGameTests",
       "com.vampirebiomes.gameplay.test.FoliageGameTests",
-      "com.vampirebiomes.gameplay.test.BlackRootsGameTests"
+      "com.vampirebiomes.gameplay.test.BlackRootsGameTests",
+      "com.vampirebiomes.gameplay.test.ProfaneRocksGameTests"
     ]
   },
   "depends": {

@@ -25,6 +25,14 @@ Variants and source rotations both run from 1–4. Leave the command rotation
 at its default to keep the saved orientation. Explicit air clears its cell;
 omitted cells leave existing blocks alone. Black Roots do not generate naturally.
 
+The 16 Profane Rocks templates contain only Profane Dirt and Profane Dirt with
+Bones. Place one with `/place template bg_vampirebiome:profane/rocks/1/1 ~ ~ ~`.
+Variants and source rotations both run from 1–4; leave the command rotation at
+its default to keep the saved orientation. This family has omitted cells but
+no explicit air. The source natural placement requires a 64-position Profane
+Grass check and grounded, unburied, air-only placement. This port ships only
+templates, not the natural generation rules.
+
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
@@ -32,11 +40,13 @@ To regenerate from the local archive and validate, from the repository root:
 python -B tools/world/convert_structures.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Black Roots only: 16 templates
 python -B tools/world/convert_structures.py --slice black-roots "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Rocks only: 16 templates
+python -B tools/world/convert_structures.py --slice profane-rocks "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 ```
 
-Omit `--slice` to select `dead`, or specify it once to select `dead` or
-`black-roots`. Repeating `--slice`, even with the same value, is a CLI error
+Omit `--slice` to select `dead`, or specify it once to select `dead`,
+`black-roots`, or `profane-rocks`. Repeating `--slice`, even with the same value, is a CLI error
 (exit status 2) and leaves output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
@@ -45,7 +55,8 @@ palette entries. No source files are extracted or needed to use the checked-in
 templates.
 
 The [server GameTests](../../tests/gameplay/README.md#gametest) check manual
-placement of one bone and one Black Roots template, not natural generation.
+placement of one template from each of the Dead Bones, Black Roots, and Profane
+Rocks families, not natural generation.
 The Python tests verify output bounds, palette and block states, and the distinction
 between omitted cells and explicit air. With the local archive present they
 also independently compare every generated template's reconstructed grid to

@@ -1,0 +1,17 @@
+{
+  "category": "building",
+  "key": {
+    "I": "minecraft:cobblestone",
+    "X": "minecraft:moss_block"
+  },
+  "pattern": [
+    " I ",
+    "IXI",
+    " I "
+  ],
+  "result": {
+    "count": 4,
+    "id": "bg_vampirebiome:mossy_rocks"
+  },
+  "type": "minecraft:crafting_shaped"
+}

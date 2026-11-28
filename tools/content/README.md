@@ -1,0 +1,14 @@
+# Regenerate the native content slice
+
+From the repository root, with the original archive kept local:
+
+```sh
+python -B tools/content/generate.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/main/resources
+python -B tests/content/test_native_content.py
+```
+
+The build uses the checked-in Java resources; it does not need the `.mcaddon` or `material-data.json`. The generator writes only the selected sprites and native resource files, not either original input. The tests also work without the `.mcaddon`; only the byte-for-byte regeneration check is skipped.
+
+The slice retains `bg_vampirebiome` IDs for four heart materials, Plasmatic Bone, Rocks, Mossy Rocks, and the Skull Block. Rocks, Mossy Rocks, and the Skull Block preserve their source crafting-table layouts, yields, and unlock ingredients. The stone blocks drop themselves when mined with a pickaxe; Skull Block uses Java's normal self-drop and shovel behavior. Java approximates the Bedrock per-tool mining timings and map colors.
+
+Plasmatic Bone's recipe needs Plasma Drop, which has scripted consumption behavior and is not registered as an inert item. The hearts and bone are registered materials, but their original creature/chest acquisition and ritual uses are not implemented yet. Rocks and Mossy Rocks stairs, slabs and walls are also out of this slice, so their six recipes are not emitted. No substitute recipes or loot sources are added.

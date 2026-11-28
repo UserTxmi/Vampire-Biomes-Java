@@ -1,0 +1,19 @@
+# Local planning, tooling and verification
+/odd/
+/.atl/
+/.local/
+
+# Original Bedrock inputs
+*.mcaddon
+*.mcpack
+/material-data.json
+
+# Gradle, development runs and IDE output
+.gradle/
+.loom-cache/
+build/
+out/
+run/
+.idea/
+.vscode/
+*.iml

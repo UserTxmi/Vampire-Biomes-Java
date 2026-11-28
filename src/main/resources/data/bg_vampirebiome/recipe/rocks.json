@@ -1,0 +1,14 @@
+{
+  "category": "building",
+  "key": {
+    "A": "minecraft:cobblestone"
+  },
+  "pattern": [
+    "A"
+  ],
+  "result": {
+    "count": 4,
+    "id": "bg_vampirebiome:rocks"
+  },
+  "type": "minecraft:crafting_shaped"
+}

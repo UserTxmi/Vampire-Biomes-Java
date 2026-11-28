@@ -1,0 +1,21 @@
+{
+  "pools": [
+    {
+      "condition": {
+        "predicate": {
+          "items": "#minecraft:pickaxes"
+        },
+        "type": "minecraft:match_tool"
+      },
+      "entries": [
+        {
+          "name": "bg_vampirebiome:rocks",
+          "type": "minecraft:item"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bg_vampirebiome:blocks/rocks",
+  "type": "minecraft:block"
+}

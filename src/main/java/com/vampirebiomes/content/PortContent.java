@@ -1,0 +1,56 @@
+package com.vampirebiomes.content;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
+
+public final class PortContent {
+    private static final String NAMESPACE = "bg_vampirebiome";
+
+    private PortContent() {
+    }
+
+    /** Registers content after built-in defaults have loaded and before their registries freeze. */
+    public static void initialize() {
+        registerMaterial("elder_vampire_heart");
+        registerMaterial("hunter_heart");
+        registerMaterial("plasmatic_bone");
+        registerMaterial("vampiric_heart");
+        registerMaterial("villager_heart");
+
+        registerBlock("mossy_rocks", stoneProperties());
+        registerBlock("rocks", stoneProperties());
+        registerBlock("skull_block", BlockBehaviour.Properties.of()
+                .strength(0.65F).sound(SoundType.GRAVEL).mapColor(MapColor.TERRACOTTA_LIGHT_GRAY));
+    }
+
+    private static BlockBehaviour.Properties stoneProperties() {
+        return BlockBehaviour.Properties.of().strength(1.9F, 6.63F).sound(SoundType.STONE)
+                .mapColor(MapColor.TERRACOTTA_GRAY).instrument(NoteBlockInstrument.BASEDRUM)
+                .requiresCorrectToolForDrops();
+    }
+
+    private static void registerMaterial(String name) {
+        var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, name));
+        Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).stacksTo(64)));
+    }
+
+    private static void registerBlock(String name, BlockBehaviour.Properties properties) {
+        var id = Identifier.fromNamespaceAndPath(NAMESPACE, name);
+        var blockKey = ResourceKey.create(Registries.BLOCK, id);
+        var block = Registry.register(BuiltInRegistries.BLOCK, blockKey, new Block(properties.setId(blockKey)));
+        // Fabric Registry Sync indexes block states and tracks the matching BlockItem.
+        var itemKey = ResourceKey.create(Registries.ITEM, id);
+        Registry.register(BuiltInRegistries.ITEM, itemKey,
+                new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
+    }
+}

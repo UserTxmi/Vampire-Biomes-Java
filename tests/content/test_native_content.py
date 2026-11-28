@@ -1,0 +1,146 @@
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+ARCHIVE = ROOT / 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
+GENERATOR = ROOT / 'tools/content/generate.py'
+RESOURCES = ROOT / 'src/main/resources'
+NS = 'bg_vampirebiome'
+NAMES = {
+    'elder_vampire_heart': 'Elder Vampire Heart',
+    'hunter_heart': 'Hunter Heart',
+    'plasmatic_bone': 'Plasmatic Bone',
+    'vampiric_heart': 'Vampiric Heart',
+    'villager_heart': 'Villager Heart',
+    'mossy_rocks': 'Mossy Rocks',
+    'rocks': 'Rocks',
+    'skull_block': 'Skull Block',
+}
+TEXTURES = {
+    'elder_vampire_heart': '9e4f3b6d5178ffc3d5b31386549f223d03d95f220ceaa827bd52b7b6dd38eacb',
+    'hunter_heart': 'be4d6dccc81ea992c6a41b1198fd6f26949dc08165d14db4a867f9527ef24d0e',
+    'plasmatic_bone': 'b3af7924589bff35362ef47ea1b5cfee07e36ca29937ffdb7eb8d39863eb64d7',
+    'vampiric_heart': '807198b8d59af7a74194b0d1fe75c4bab33a16e6a41e999c0d0a49ba0cf0534e',
+    'villager_heart': '72137c076179d42971d042d380cf1efafc752f2e4950cc6dad5c81aafc3e2455',
+    'mossy_rocks': '5b07d691eb456505dcc499ceddf35ace2eb39c11c7a7f3dbe194a547040e3a15',
+    'rocks': '27d6cf7f9619d01f734d76d3e4dd3b5cba17a9ec67437c0a629f6ee67d5b9bbe',
+    'skull_block': '76470fffcaa5766c5a63148196c3ea84190b46a3542fe308026827a8f2716ec6',
+}
+RECIPES = {
+    'mossy_rocks': ([' I ', 'IXI', ' I '], {'I': 'minecraft:cobblestone', 'X': 'minecraft:moss_block'}, 4, 'cobblestone'),
+    'rocks': (['A'], {'A': 'minecraft:cobblestone'}, 4, 'cobblestone'),
+    'skull_block': (['AAA', 'AAA', 'AAA'], {'A': 'minecraft:bone'}, 3, 'bone'),
+}
+REPORT = (
+    'Imported 5 standalone items, 3 blocks with block items, 3 recipes, 3 loot tables, 8 textures.\n'
+    'Skipped bg_vampirebiome:plasmatic_bone: needs bg_vampirebiome:plasma_drop\n'
+    'Skipped bg_vampirebiome:mossy_rocks_slab: output not in slice\n'
+    'Skipped bg_vampirebiome:mossy_rocks_stair: output not in slice\n'
+    'Skipped bg_vampirebiome:mossy_rocks_wall: output not in slice\n'
+    'Skipped bg_vampirebiome:rocks_slab: output not in slice\n'
+    'Skipped bg_vampirebiome:rocks_stair: output not in slice\n'
+    'Skipped bg_vampirebiome:rocks_wall: output not in slice\n'
+)
+
+
+def load(path):
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+class JavaContentTest(unittest.TestCase):
+    def test_item_assets_preserve_names_textures_and_model_references(self):
+        assets = RESOURCES / 'assets' / NS
+        names = load(assets / 'lang/en_us.json')
+        self.assertEqual({p.stem for p in (assets / 'items').glob('*.json')}, set(NAMES))
+        for name, display_name in NAMES.items():
+            with self.subTest(name=name):
+                block = name in RECIPES
+                kind = 'block' if block else 'item'
+                ref = f'{NS}:{kind}/{name}'
+                self.assertEqual(names[f'{kind}.{NS}.{name}'], display_name)
+                self.assertEqual(load(assets / f'items/{name}.json'), {
+                    'model': {'type': 'minecraft:model', 'model': ref}
+                })
+                self.assertEqual(load(assets / f'models/{kind}/{name}.json'), {
+                    'parent': 'minecraft:block/cube_all' if block else 'minecraft:item/generated',
+                    'textures': {'all' if block else 'layer0': ref},
+                })
+                if block:
+                    self.assertEqual(load(assets / f'blockstates/{name}.json'), {
+                        'variants': {'': {'model': ref}}
+                    })
+                texture = assets / f'textures/{kind}/{name}.png'
+                self.assertEqual(hashlib.sha256(texture.read_bytes()).hexdigest(), TEXTURES[name])
+
+    def test_supported_recipes_and_unlocks(self):
+        data = RESOURCES / 'data' / NS
+        self.assertEqual({p.stem for p in (data / 'recipe').glob('*.json')}, set(RECIPES))
+        for name, (pattern, key, count, trigger_item) in RECIPES.items():
+            with self.subTest(name=name):
+                item = f'{NS}:{name}'
+                self.assertEqual(load(data / f'recipe/{name}.json'), {
+                    'type': 'minecraft:crafting_shaped', 'category': 'building',
+                    'pattern': pattern, 'key': key, 'result': {'id': item, 'count': count},
+                })
+                advancement = load(data / f'advancement/recipes/building_blocks/{name}.json')
+                self.assertEqual(advancement, {
+                    'parent': 'minecraft:recipes/root',
+                    'criteria': {
+                        'has_ingredient': {'trigger': 'minecraft:inventory_changed',
+                                           'conditions': {'items': [{'items': f'minecraft:{trigger_item}'}]}},
+                        'has_the_recipe': {'trigger': 'minecraft:recipe_unlocked', 'conditions': {'recipes': item}},
+                    },
+                    'requirements': [['has_ingredient', 'has_the_recipe']],
+                    'rewards': {'recipes': [item]},
+                })
+
+    def test_native_block_loot_and_tool_tags(self):
+        data = RESOURCES / 'data'
+        for tool, names in {'pickaxe': ['mossy_rocks', 'rocks'], 'shovel': ['skull_block']}.items():
+            self.assertEqual(load(data / f'minecraft/tags/block/mineable/{tool}.json'), {
+                'replace': False, 'values': [f'{NS}:{name}' for name in names],
+            })
+        for name in RECIPES:
+            with self.subTest(name=name):
+                pool = {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'{NS}:{name}'}]}
+                pool['condition'] = ({'type': 'minecraft:survives_explosion'} if name == 'skull_block' else {
+                    'type': 'minecraft:match_tool', 'predicate': {'items': '#minecraft:pickaxes'},
+                })
+                self.assertEqual(load(data / NS / f'loot_table/blocks/{name}.json'), {
+                    'type': 'minecraft:block', 'pools': [pool], 'random_sequence': f'{NS}:blocks/{name}',
+                })
+
+    @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
+    def test_archive_reproduces_checked_in_outputs(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch)
+            result = subprocess.run([sys.executable, GENERATOR, ARCHIVE, output], capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stdout, result.stderr), (0, REPORT, ''))
+            actual = {p.relative_to(output) for p in output.rglob('*') if p.is_file()}
+            expected = {p.relative_to(RESOURCES) for kind in ('assets', 'data')
+                        for p in (RESOURCES / kind / NS).rglob('*') if p.is_file()}
+            expected.update(Path(f'data/minecraft/tags/block/mineable/{tool}.json') for tool in ('pickaxe', 'shovel'))
+            self.assertEqual(actual, expected)
+            for path in actual:
+                self.assertEqual((output / path).read_bytes(), (RESOURCES / path).read_bytes(), str(path))
+
+    def test_generator_rejects_an_invalid_archive_without_outputs(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            sources = Path(scratch)
+            invalid = sources / 'invalid.mcaddon'
+            invalid.write_bytes(b'not a ZIP')
+            output = sources / 'resources'
+            result = subprocess.run([sys.executable, GENERATOR, invalid, output], capture_output=True, text=True)
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (1, '', 'Import failed: File is not a zip file\n'))
+            self.assertEqual(list(sources.iterdir()), [invalid])
+
+
+if __name__ == '__main__':
+    unittest.main()

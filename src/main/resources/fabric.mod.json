@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "vampirebiomes",
+  "version": "${version}",
+  "name": "Vampire Biomes",
+  "description": "Native Java port of the Vampire Biomes Bedrock add-on.",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.vampirebiomes.VampireBiomes"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": ">=${fabric_api_version}",
+    "minecraft": "=${minecraft_version}",
+    "java": ">=25"
+  }
+}

@@ -17,7 +17,7 @@ fabricApi.configureTests {
 }
 
 sourceSets {
-    main.resources.srcDir 'src/gameplay/resources'
+    main.resources.srcDirs 'src/gameplay/resources', 'src/world/resources'
     gametest {
         java.setSrcDirs(['tests/gameplay/java'])
         resources.setSrcDirs(['tests/gameplay/resources'])

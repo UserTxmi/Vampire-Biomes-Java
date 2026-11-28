@@ -1,6 +1,6 @@
 # Vampire Biomes Java
 
-A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, three blocks with matching items, recipes and loot, and edible garlic. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. World generation, mobs, vampire progression and natural garlic acquisition are not ported. See [gameplay checks](tests/gameplay/README.md) for commands to try garlic in a fresh world.
+A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, three blocks with matching items, recipes and loot, and edible garlic. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. The mod also includes [48 manually placeable bone and rock templates](tools/world/README.md). Natural world generation, mobs, vampire progression and natural garlic acquisition are not ported. See [gameplay checks](tests/gameplay/README.md) for commands to try garlic in a fresh world.
 
 ## Build and install
 

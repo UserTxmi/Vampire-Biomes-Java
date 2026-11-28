@@ -25,6 +25,15 @@ Run the Gradle wrapper's `runGameTest` task from the project root (see the [root
 
 - `vampirebiomes:dead_bone_placement` runs vanilla `/place template` for `bg_vampirebiome:dead/bones/3/1` and checks that the source cell becomes a bone block with `axis=x`, not air or the default Y axis.
 
+## Profane ground
+
+- `vampirebiomes:profane_ground_interactions` checks full-block placement and item consumption, vanilla shovel-tag membership, light dampening, blast resistance, mining progress for hand and all six source shovels, survival self-drops with and without a shovel, and no creative drops.
+- `vampirebiomes:profane_ground_names` checks each block and its matching BlockItem in Natural Blocks, then resolves both name keys against the four packaged language resources (`en_us`, `es_es`, `es_mx`, `pt_br`). This is a server-side check, not a client render check.
+
+The two source dirt blocks have no explicit loot table or scripted loot entry; both drop themselves in survival, including the bones variant (no separate Bone drop). Java's map palette uses gray as the nearest available color for both.
+
+Remaining source behaviors require follow-up ports: main-hand shovel use on plain Profane Dirt requires `bg_vampirebiome:vampire_path`; the bones variant's random tick above air requires the Java `bg_vampirebiome:fly` particle and client renderer; Profane Dirt's `is_profane_block` marker requires the per-player fog system. The shared `custom_dirt` marker is consumed by the custom-grass cover conversion, which requires the corresponding grass blocks and update logic. Neither dirt variant is added to world generation by this change.
+
 ## Client smoke check
 
 1. In a fresh cheats-enabled world with the mod, run `/gamemode survival`, `/difficulty normal`, and `/give @s bg_vampirebiome:garlic 3`. Check that the stack is named **Garlic** and renders with the garlic icon.

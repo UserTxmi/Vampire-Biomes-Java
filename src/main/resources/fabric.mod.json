@@ -6,7 +6,10 @@
   "description": "Native Java port of the Vampire Biomes Bedrock add-on.",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.vampirebiomes.VampireBiomes"]
+    "main": [
+      "com.vampirebiomes.VampireBiomes",
+      "com.vampirebiomes.content.foliage.FoliageContent"
+    ]
   },
   "depends": {
     "fabricloader": ">=${loader_version}",

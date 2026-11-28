@@ -9,7 +9,7 @@ Each segment is one **finished and verified milestone**, not an estimate of hour
 | Milestone | State | Evidence or finish check |
 |---|---|---|
 | 01 · Fabric runtime | **Verified** | Java 26.3 build, client resource load, and isolated server GameTests passed. |
-| 02 · Blocks and items | In progress | 5 blocks, 5 standalone materials, and 3 consumables registered and tested; finish the source catalog. |
+| 02 · Blocks and items | In progress | 7 blocks, 5 standalone materials, and 3 consumables registered and tested; finish the source catalog. |
 | 03 · Survival acquisition | In progress | 7 of 132 source recipes ported. Plasmatic Bone and Plasmatic Beef crafting and their ingredient unlocks passed server tests; natural Plasma Drop acquisition is pending. |
 | 04 · Structure templates | In progress | The same 48 of 311 Dead templates ship with corrected Java 26.3 palettes. All 48 match the source grids and were checked in the JAR; a server `/place template` regression verifies the placed bone and its X axis. |
 | 05 · Terrain and placement | Open | Verify the biomes and their natural feature and structure placement in generated worlds. |
@@ -19,9 +19,11 @@ Each segment is one **finished and verified milestone**, not an estimate of hour
 | 09 · Client presentation | In progress | Resource loading verified; finish in-world models, animation, sound, and UI checks. |
 | 10 · End-to-end parity | Open | Play through the port in a fresh survival world and verify save/reload on the target release. |
 
-A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, five blocks with matching items, recipes and loot, and three consumables. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. Plasmatic Beef applies Hunger I for 30 seconds to any eater. It also restores up to eight plasma to players marked as vampires in their player data; the `isVampire` entity tag alone does not qualify. The mod also includes [48 manually placeable bone and rock templates](tools/world/README.md). Plasma Drops grant vampires one plasma even at full hunger, without restoring vanilla food points. Surround a bone with eight drops to craft Plasmatic Bone, or use rotten flesh in the center for Plasmatic Beef. Natural sources of Garlic and Plasma Drops, natural world generation, mobs, and full vampire progression are still pending. See [gameplay checks](tests/gameplay/README.md) to try the consumables in a fresh world.
+A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, seven blocks with matching items, recipes and loot, and three consumables. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. Plasmatic Beef applies Hunger I for 30 seconds to any eater. It also restores up to eight plasma to players marked as vampires in their player data; the `isVampire` entity tag alone does not qualify. The mod also includes [48 manually placeable bone and rock templates](tools/world/README.md). Plasma Drops grant vampires one plasma even at full hunger, without restoring vanilla food points. Surround a bone with eight drops to craft Plasmatic Bone, or use rotten flesh in the center for Plasmatic Beef. Natural sources of Garlic and Plasma Drops, natural world generation, mobs, and full vampire progression are still pending. See [gameplay checks](tests/gameplay/README.md) to try the consumables in a fresh world.
 
 Craft six rock slabs from a row of three matching Rocks or Mossy Rocks. Both inventory labels use the same translation as the placed block, with English, Spanish (Spain and Mexico), and Brazilian Portuguese names.
+
+Profane Leaves and Scary Profane Leaves persist when placed by a player and drop their matching block when cut with shears. Already activated natural leaves can decay if they lack support within three face steps. Breaking logs does not yet activate leaves. Sapling drops, ambience, shade effects and Black Roots placement are not part of this release.
 
 ## Build and install
 

@@ -25,6 +25,12 @@ Run the Gradle wrapper's `runGameTest` task from the project root (see the [root
 
 - `vampirebiomes:dead_bone_placement` runs vanilla `/place template` for `bg_vampirebiome:dead/bones/3/1` and checks that the source cell becomes a bone block with `axis=x`, not air or the default Y axis.
 
+- `vampirebiomes:foliage_profane` and `vampirebiomes:foliage_scary_profane` check registered states and block/item name keys, survival placement and persistence, shears loot, and gated decay without drops. Activated leaves can find support through either Profane Leaves variant at three face steps, not four; vanilla leaves do not bridge the search. A real vanilla oak-log break does not activate default foliage. Check `assets/vampirebiomes_foliage/lang` in the release JAR for both shared block/item keys in `en_us`, `es_es`, `es_mx` and `pt_br`.
+
+### Foliage limits
+
+Both variants are available in Natural Blocks or via `/give @s bg_vampirebiome:profane_leaves` and `/give @s bg_vampirebiome:scary_profane_leaves`. Decay only runs for nonpersistent leaves with `updated_bit=true`. Bedrock's `shouldDecay` in `scripts/vb/main.js` sets `DECAY_MAX_DISTANCE = 4` and excludes distance four, so the Java tick checks at most three face steps, without loading chunks. Bedrock's separate `setPersistence` walk after breaking a custom log or wood has no distance cap. The Java release does not register a block-break listener or automatically set `updated_bit` on log breaks: custom logs and wood have not shipped, and vanilla logs provide support but never trigger activation. Sapling drops, ambience, vampire-mob shade behavior, and natural Black Roots generation are not ported here.
+
 ## Client smoke check
 
 1. In a fresh cheats-enabled world with the mod, run `/gamemode survival`, `/difficulty normal`, and `/give @s bg_vampirebiome:garlic 3`. Check that the stack is named **Garlic** and renders with the garlic icon.

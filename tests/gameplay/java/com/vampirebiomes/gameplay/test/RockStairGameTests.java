@@ -38,12 +38,20 @@ import net.minecraft.world.phys.Vec3;
 
 public final class RockStairGameTests implements ModInitializer {
     private static final Identifier STAIR = id("rocks_stair");
+    private static final Identifier MOSSY_STAIR = id("mossy_rocks_stair");
 
     @Override
     public void onInitialize() {
-        register("rock_stair_registration", RockStairGameTests::registration);
-        register("rock_stair_recipe", RockStairGameTests::recipe);
-        register("rock_stair_mining", RockStairGameTests::mining);
+        register("rock_stair_registration", test -> registration(test, STAIR, Map.of(
+                "en_us", "Rocks Stairs", "es_es", "Escaleras de rocas", "es_mx", "Escaleras de rocas",
+                "pt_br", "Escadas de Rochas")));
+        register("rock_stair_recipe", test -> recipe(test, STAIR, id("rocks"), id("mossy_rocks")));
+        register("rock_stair_mining", test -> mining(test, STAIR));
+        register("mossy_rock_stair_registration", test -> registration(test, MOSSY_STAIR, Map.of(
+                "en_us", "Mossy Rocks Stairs", "es_es", "Escaleras de rocas cubiertas de musgo",
+                "es_mx", "Escaleras de rocas cubiertas de musgo", "pt_br", "Escadas de Rochas com Musgo")));
+        register("mossy_rock_stair_recipe", test -> recipe(test, MOSSY_STAIR, id("mossy_rocks"), id("rocks")));
+        register("mossy_rock_stair_mining", test -> mining(test, MOSSY_STAIR));
     }
 
     private static void register(String name, Consumer<GameTestHelper> helper) {
@@ -51,15 +59,18 @@ public final class RockStairGameTests implements ModInitializer {
                 Identifier.fromNamespaceAndPath("vampirebiomes", name), helper);
     }
 
-    private static void registration(GameTestHelper test) {
-        var stair = BuiltInRegistries.BLOCK.getOptional(STAIR)
-                .orElseThrow(() -> test.assertionException(STAIR + " block not registered"));
-        var item = BuiltInRegistries.ITEM.getOptional(STAIR)
-                .orElseThrow(() -> test.assertionException(STAIR + " item not registered"));
+    private static void registration(GameTestHelper test, Identifier stairId, Map<String, String> labels) {
+        var stair = BuiltInRegistries.BLOCK.getOptional(stairId)
+                .orElseThrow(() -> test.assertionException(stairId + " block not registered"));
+        var item = BuiltInRegistries.ITEM.getOptional(stairId)
+                .orElseThrow(() -> test.assertionException(stairId + " item not registered"));
+        test.assertTrue(stair instanceof StairBlock, stairId + " is not a native stair");
         test.assertTrue(item instanceof BlockItem blockItem && blockItem.getBlock() == stair,
                 "stair item does not place the registered block");
         test.assertValueEqual(stair.asItem(), item, "stair block-to-item mapping");
-        test.assertValueEqual(stair.getExplosionResistance(), 6.63F, "stair blast resistance");
+        if (stairId.equals(STAIR)) {
+            test.assertValueEqual(stair.getExplosionResistance(), 6.63F, "stair blast resistance");
+        }
         var pos = new BlockPos(2, 2, 2);
         for (var half : Half.values()) {
             var state = stair.defaultBlockState().setValue(StairBlock.HALF, half);
@@ -67,28 +78,29 @@ public final class RockStairGameTests implements ModInitializer {
             test.assertBlockState(pos, state);
             test.assertBlockTag(BlockTags.MINEABLE_WITH_PICKAXE, pos);
             test.assertValueEqual(Block.stateById(Block.getId(state)), state, "synchronized stair state");
-            var bottom = half == Half.BOTTOM;
-            var collision = state.getCollisionShape(test.getLevel(), test.absolutePos(pos));
-            test.assertValueEqual(collision.toAabbs(), List.of(new AABB(0, bottom ? 0 : 0.5, 0,
-                    1, bottom ? 0.5 : 1, 1)), "source " + half + " collision box");
+            if (stairId.equals(STAIR)) {
+                var bottom = half == Half.BOTTOM;
+                var collision = state.getCollisionShape(test.getLevel(), test.absolutePos(pos));
+                test.assertValueEqual(collision.toAabbs(), List.of(new AABB(0, bottom ? 0 : 0.5, 0,
+                        1, bottom ? 0.5 : 1, 1)), "source " + half + " collision box");
+            }
         }
         var stack = new ItemStack(item);
         var level = test.getLevel();
         CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), false, level.registryAccess());
         var building = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(Identifier.withDefaultNamespace("building_blocks"));
-        test.assertTrue(building.contains(stack), "Rocks Stairs missing from Building Blocks");
-        checkNames(test, stair, stack);
+        test.assertTrue(building.contains(stack), stairId + " missing from Building Blocks");
+        checkNames(test, stair, stack, "block.vampirebiomes_stairs." + stairId.getPath(), labels);
         test.succeed();
     }
 
-    private static void checkNames(GameTestHelper test, Block stair, ItemStack stack) {
-        var key = "block.vampirebiomes_stairs.rocks_stair";
+    private static void checkNames(GameTestHelper test, Block stair, ItemStack stack, String key,
+                                   Map<String, String> labels) {
         for (var name : List.of(stair.getName(), stack.getHoverName())) {
             test.assertTrue(name.getContents() instanceof TranslatableContents translated
                     && translated.getKey().equals(key), "Unexpected stair name key: " + name.getContents());
         }
-        Map.of("en_us", "Rocks Stairs", "es_es", "Escaleras de rocas", "es_mx", "Escaleras de rocas",
-                "pt_br", "Escadas de Rochas").forEach((locale, label) -> {
+        labels.forEach((locale, label) -> {
             var resource = "/assets/vampirebiomes_stairs/lang/" + locale + ".json";
             try (var input = RockStairGameTests.class.getResourceAsStream(resource)) {
                 if (input == null) throw test.assertionException("Missing " + resource);
@@ -101,50 +113,50 @@ public final class RockStairGameTests implements ModInitializer {
         });
     }
 
-    private static void recipe(GameTestHelper test) {
+    private static void recipe(GameTestHelper test, Identifier stairId, Identifier ingredient, Identifier otherRocks) {
         var level = test.getLevel();
         var manager = level.getServer().getRecipeManager();
-        var rocks = new ItemStack(BuiltInRegistries.ITEM.getValue(id("rocks")));
-        var mossy = new ItemStack(BuiltInRegistries.ITEM.getValue(id("mossy_rocks")));
+        var rocks = new ItemStack(BuiltInRegistries.ITEM.getValue(ingredient));
+        var other = new ItemStack(BuiltInRegistries.ITEM.getValue(otherRocks));
         var empty = ItemStack.EMPTY;
         var stairs = CraftingInput.of(3, 3, List.of(rocks, empty, empty, rocks, rocks, empty, rocks, rocks, rocks));
         var match = manager.getRecipeFor(RecipeType.CRAFTING, stairs, level)
-                .orElseThrow(() -> test.assertionException(STAIR + " recipe not found"));
-        test.assertValueEqual(match.id().identifier(), STAIR, "stair recipe ID");
+                .orElseThrow(() -> test.assertionException(stairId + " recipe not found"));
+        test.assertValueEqual(match.id().identifier(), stairId, "stair recipe ID");
         var result = match.value().assemble(stairs);
-        test.assertValueEqual(BuiltInRegistries.ITEM.getKey(result.getItem()), STAIR, "stair result item");
+        test.assertValueEqual(BuiltInRegistries.ITEM.getKey(result.getItem()), stairId, "stair result item");
         test.assertValueEqual(result.getCount(), 4, "stair result count");
         for (var invalid : List.of(
                 CraftingInput.of(3, 3, List.of(rocks, empty, empty, rocks, rocks, empty, rocks, empty, rocks)),
                 CraftingInput.of(3, 2, List.of(rocks, rocks, rocks, rocks, rocks, rocks)),
-                CraftingInput.of(3, 3, List.of(rocks, empty, empty, rocks, rocks, empty, rocks, mossy, rocks)))) {
+                CraftingInput.of(3, 3, List.of(rocks, empty, empty, rocks, rocks, empty, rocks, other, rocks)))) {
             test.assertFalse(manager.getRecipeFor(RecipeType.CRAFTING, invalid, level)
-                    .filter(recipe -> recipe.id().identifier().equals(STAIR)).isPresent(),
+                    .filter(recipe -> recipe.id().identifier().equals(stairId)).isPresent(),
                     "stair recipe accepted an invalid layout or mixed rocks");
         }
 
         var player = test.makeMockServerPlayerInLevel();
         try {
-            var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, STAIR);
+            var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, stairId);
             var inventory = player.getInventory();
             test.assertFalse(player.getRecipeBook().contains(key), "stair recipe already unlocked");
-            for (var rejected : List.of(new ItemStack(Items.COBBLESTONE), mossy)) {
+            for (var rejected : List.of(new ItemStack(Items.COBBLESTONE), other)) {
                 inventory.setItem(0, rejected);
                 CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, rejected);
                 test.assertFalse(player.getRecipeBook().contains(key), "stair recipe unlocked by " + rejected);
             }
             inventory.setItem(0, rocks);
             CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, rocks);
-            test.assertTrue(player.getRecipeBook().contains(key), "stair recipe did not unlock on rocks");
+            test.assertTrue(player.getRecipeBook().contains(key), "stair recipe did not unlock on " + ingredient);
         } finally {
             level.getServer().getPlayerList().remove(player);
         }
         test.succeed();
     }
 
-    private static void mining(GameTestHelper test) {
-        var stair = BuiltInRegistries.BLOCK.getOptional(STAIR)
-                .orElseThrow(() -> test.assertionException(STAIR + " block not registered"));
+    private static void mining(GameTestHelper test, Identifier stairId) {
+        var stair = BuiltInRegistries.BLOCK.getOptional(stairId)
+                .orElseThrow(() -> test.assertionException(stairId + " block not registered"));
         var level = test.getLevel();
         var pos = new BlockPos(8, 3, 8);
         var abs = test.absolutePos(pos);
@@ -158,14 +170,16 @@ public final class RockStairGameTests implements ModInitializer {
             player.setPos(Vec3.atBottomCenterOf(test.absolutePos(pos.west(2))));
             player.setOnGround(true);
             var state = stair.defaultBlockState();
-            Map.of(Items.AIR, 133, Items.WOODEN_PICKAXE, 39, Items.STONE_PICKAXE, 38, Items.IRON_PICKAXE, 37,
-                    Items.DIAMOND_PICKAXE, 38, Items.NETHERITE_PICKAXE, 38, Items.GOLDEN_PICKAXE, 38)
-                    .forEach((tool, ticks) -> {
-                        test.setBlock(pos, state);
-                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
-                        test.assertTrue(Math.abs(state.getDestroyProgress(player, level, abs) - 1F / ticks) < 0.00001F,
-                                "unexpected stair mining speed with " + tool);
-                    });
+            if (stairId.equals(STAIR)) {
+                Map.of(Items.AIR, 133, Items.WOODEN_PICKAXE, 39, Items.STONE_PICKAXE, 38, Items.IRON_PICKAXE, 37,
+                        Items.DIAMOND_PICKAXE, 38, Items.NETHERITE_PICKAXE, 38, Items.GOLDEN_PICKAXE, 38)
+                        .forEach((tool, ticks) -> {
+                            test.setBlock(pos, state);
+                            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
+                            test.assertTrue(Math.abs(state.getDestroyProgress(player, level, abs) - 1F / ticks) < 0.00001F,
+                                    "unexpected stair mining speed with " + tool);
+                        });
+            }
             for (Item tool : List.of(Items.AIR, Items.IRON_AXE, Items.WOODEN_PICKAXE)) {
                 test.setBlock(pos, state);
                 var stack = new ItemStack(tool);

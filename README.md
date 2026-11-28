@@ -6,21 +6,21 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 13%](https://progress-bar.xyz/13/)
 
-**13% estimated overall completion** · **112 of 807 catalog entries ported (13.88%)**. Catalog coverage counts entries, not gameplay parity.
+**13% estimated overall completion** · **114 of 807 catalog entries ported (14.13%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
-| Blocks | **12 / 145** | Includes Vampire Path and Rocks Stairs. Block-item forms are counted here only. |
+| Blocks | **13 / 145** | Includes Vampire Path and Rocks Stairs. Block-item forms are counted here only. |
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
 | [Structure templates](tools/world/README.md) | **84 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, and 4 Profane Ruins. Counts are template files, including saved variants and rotations. |
-| Recipes | **8 / 132** | Includes Rocks Stairs, Plasmatic Bone, and Plasmatic Beef. |
+| Recipes | **9 / 132** | Includes Rocks Stairs, Plasmatic Bone, and Plasmatic Beef. |
 
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **112 / 807** from the inventory above. |
+| Catalog | 25% | **114 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion), consumables (Garlic and Beef effects), survival acquisition (crafting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |

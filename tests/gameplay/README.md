@@ -68,6 +68,14 @@ Survival mining with a pickaxe drops one stair; mining without a pickaxe drops n
 - `vampirebiomes:rock_stair_recipe` checks the recipe result, rejects wrong layouts and mixed Rocks, and verifies the recipe book unlocks on plain Rocks and not on Cobblestone or Mossy Rocks.
 - `vampirebiomes:rock_stair_mining` checks ordinary mining progress by hand and with all six source pickaxes, then breaks the stair with the server player in Survival to check the pickaxe drop and no drop by hand or with an axe. The drop query stays inside the existing Profane Ground fixture and the mining chunk must be entity-ready.
 
+### Mossy Rocks Stairs
+
+`bg_vampirebiome:mossy_rocks_stair` is also in Building Blocks. Use six Mossy Rocks (not plain Rocks) in the same layout to craft four Mossy Rocks Stairs. Obtaining Mossy Rocks unlocks the recipe. The stair reuses the Mossy Rocks texture and the Java behavior of the plain variant. In survival it drops one Mossy Rocks Stair with a pickaxe, and none by hand or with an axe. The Bedrock evidence confirms the recipe, unlock, four names, and pickaxe self-drop; it does not establish separate mossy collision or mining timings.
+
+- `vampirebiomes:mossy_rock_stair_registration` checks the native stair, its block item, Building Blocks membership, pickaxe tag, and block and item names in four locales.
+- `vampirebiomes:mossy_rock_stair_recipe` checks the mossy recipe and ingredient-only unlock; it rejects mixed and incorrect layouts.
+- `vampirebiomes:mossy_rock_stair_mining` checks the survival self-drop with a pickaxe and no drops by hand or with an axe. Python checks the mossy model references; client rendering is not checked.
+
 ## Dead Hanging Moss
 
 `bg_vampirebiome:dead_hanging_moss` is available in Natural Blocks or via `/give @s bg_vampirebiome:dead_hanging_moss`. It hangs only from an underside, including beneath another Dead Hanging Moss segment. The original `scripts/vb/hanging_moss.js` makes the segment above a player placement `middle` if both IDs match, and restores a `tip` above a player break. The port keeps those triggers separate from template or direct state writes. Unsupported moss detaches without drops; water replaces it instead of waterlogging it. The source `main.js` adds one self-drop for survival players using shears without Silk Touch; the block has no ordinary loot.

@@ -146,7 +146,8 @@ class JavaContentTest(unittest.TestCase):
     def test_native_block_loot_and_tool_tags(self):
         data = RESOURCES / 'data'
         entries = {
-            'pickaxe': ['mossy_rocks', 'rocks', 'mossy_rocks_slab', 'rocks_slab', 'rocks_stair'],
+            'pickaxe': ['mossy_rocks', 'rocks', 'mossy_rocks_slab', 'rocks_slab', 'rocks_stair',
+                        'mossy_rocks_stair'],
             'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path'],
         }
         for tool, names in entries.items():

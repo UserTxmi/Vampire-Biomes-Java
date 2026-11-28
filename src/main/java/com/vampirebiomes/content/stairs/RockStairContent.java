@@ -24,9 +24,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class RockStairContent implements ModInitializer {
     @Override
     public void onInitialize() {
-        var id = Identifier.fromNamespaceAndPath("bg_vampirebiome", "rocks_stair");
-        var description = "block.vampirebiomes_stairs.rocks_stair";
-        var base = BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("bg_vampirebiome", "rocks"))
+        register("rocks");
+        register("mossy_rocks");
+    }
+
+    private static void register(String baseName) {
+        var name = baseName + "_stair";
+        var id = Identifier.fromNamespaceAndPath("bg_vampirebiome", name);
+        var description = "block.vampirebiomes_stairs." + name;
+        var base = BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("bg_vampirebiome", baseName))
                 .orElseThrow();
         var blockKey = ResourceKey.create(Registries.BLOCK, id);
         var properties = Block.Properties.ofLegacyCopy(base).strength(RockStairBlock.HARDNESS, 6.63F)

@@ -14,10 +14,16 @@ def load(path):
 
 class RockStairModelTest(unittest.TestCase):
     def test_block_and_item_models_use_plain_rocks(self):
-        item = load(ASSETS / 'items/rocks_stair.json')['model']
+        self.assert_stair_models('rocks_stair', 'rocks')
+
+    def test_block_and_item_models_use_mossy_rocks(self):
+        self.assert_stair_models('mossy_rocks_stair', 'mossy_rocks')
+
+    def assert_stair_models(self, stair, texture):
+        item = load(ASSETS / f'items/{stair}.json')['model']
         self.assertEqual(item['type'], 'minecraft:model')
-        self.assertEqual(item['model'], f'{NAMESPACE}:block/rocks_stair')
-        state = load(ASSETS / 'blockstates/rocks_stair.json')
+        self.assertEqual(item['model'], f'{NAMESPACE}:block/{stair}')
+        state = load(ASSETS / f'blockstates/{stair}.json')
         refs = {variant['model'] for variant in state['variants'].values()}
         self.assertIn(item['model'], refs)
         parents = set()
@@ -28,6 +34,6 @@ class RockStairModelTest(unittest.TestCase):
                 model = load(ASSETS / f'models/{path}.json')
                 parents.add(model['parent'])
                 self.assertEqual(model['textures'], dict.fromkeys(
-                    ('bottom', 'side', 'top'), f'{NAMESPACE}:block/rocks'))
+                    ('bottom', 'side', 'top'), f'{NAMESPACE}:block/{texture}'))
         self.assertEqual(parents, {'minecraft:block/stairs', 'minecraft:block/inner_stairs',
                                   'minecraft:block/outer_stairs'})

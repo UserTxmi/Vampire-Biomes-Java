@@ -44,7 +44,19 @@ Both variants are available in Natural Blocks or via `/give @s bg_vampirebiome:p
 
 The two source dirt blocks have no explicit loot table or scripted loot entry; both drop themselves in survival, including the bones variant (no separate Bone drop). Java's map palette uses gray as the nearest available color for both.
 
-Remaining source behaviors require follow-up ports: main-hand shovel use on plain Profane Dirt requires `bg_vampirebiome:vampire_path`; the bones variant's random tick above air requires the Java `bg_vampirebiome:fly` particle and client renderer; Profane Dirt's `is_profane_block` marker requires the per-player fog system. The shared `custom_dirt` marker is consumed by the custom-grass cover conversion, which requires the corresponding grass blocks and update logic. Neither dirt variant is added to world generation by this change.
+Remaining source behaviors require follow-up ports: the bones variant's random tick above air requires the Java `bg_vampirebiome:fly` particle and client renderer; Profane Dirt's `is_profane_block` marker requires the per-player fog system. Custom-grass cover conversion requires the corresponding grass blocks and update logic. Neither dirt variant is added to world generation by this change.
+
+## Vampire Path
+
+Use a main-hand shovel on plain Profane Dirt, or find `bg_vampirebiome:vampire_path` in Natural Blocks. A side click works even with a solid block above the target. Once converted, the block does not revert when covered, and another shovel use on it has no effect. Profane Dirt with Bones is not eligible. The path uses the two original sprites and the Profane Dirt underside, a 15/16-high model and hitboxes, gravel block sounds, and the source digging times.
+
+The Bedrock first-interaction listener (`main.js` 15531–15536, 15077–15093) checks the event item's shovel tag but later damages the player's then-current main-hand item (8506–8530). Java uses the tagged main-hand stack that actually triggered the interaction. It checks native build/adventure and world permissions, changes the target once on the server, and plays the Java grass placement sound (`use.grass` in the source). Java applies one point of ordinary tool damage, using native Unbreaking and break handling; Creative converts without tool damage. Secondary/sneak use follows vanilla dispatch, which bypasses block use while holding an item. These are Java choices, not claims about Bedrock off-hand, Creative, or timing behavior.
+
+The source loot script (`main.js` 12159–12171, 8286–8326) gives one Profane Dirt for a survival break without Silk Touch when tile drops are enabled, and makes a separate 20% roll for an explosion that destroys the path. Java preserves these paths and respects the block-drops game rule; vanilla explosion decay is not applied on top. Silk Touch skips the source script, and the referenced `loot_tables/empty.json` is absent from the archive. Java supplies no fallback drop on Silk Touch; Bedrock's actual fallback is unverified. Other soils, grass-cover conversion, structures and world generation are unchanged.
+
+- `vampirebiomes:vampire_path_use` exercises Minecraft's server player interaction controller: covered side use, main hand versus off hand, denied Adventure use, non-shovels, bones, repeat use, tool break, Creative and ordinary vanilla grass flattening.
+- `vampirebiomes:vampire_path_loot` checks survival mining with an empty hand and a shovel, no scripted drop with Silk Touch or in Creative, denied Adventure mining, and the disabled block-drops rule for mining and explosions. It does not sample random explosion rolls.
+- `vampirebiomes:vampire_path_registration` checks the block/item, both name keys against all four packaged locales, Natural Blocks, the shovel tag, hitboxes, light dampening, resistance, sound type, and digging times. Python checks the model references and source sprite hashes. Neither test checks client rendering.
 
 ## Dead Hanging Moss
 

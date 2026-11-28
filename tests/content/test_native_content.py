@@ -147,7 +147,7 @@ class JavaContentTest(unittest.TestCase):
         data = RESOURCES / 'data'
         entries = {
             'pickaxe': ['mossy_rocks', 'rocks', 'mossy_rocks_slab', 'rocks_slab'],
-            'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones'],
+            'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path'],
         }
         for tool, names in entries.items():
             self.assertEqual(load(data / f'minecraft/tags/block/mineable/{tool}.json'), {
@@ -162,6 +162,24 @@ class JavaContentTest(unittest.TestCase):
                 self.assertEqual(load(data / NS / f'loot_table/blocks/{name}.json'), {
                     'type': 'minecraft:block', 'pools': [pool], 'random_sequence': f'{NS}:blocks/{name}',
                 })
+
+    def test_vampire_path_model_and_textures(self):
+        assets = ROOT / 'src/gameplay/resources/assets' / NS
+        model = f'{NS}:block/vampire_path'
+        self.assertEqual(load(assets / 'blockstates/vampire_path.json'), {'variants': {'': {'model': model}}})
+        self.assertEqual(load(assets / 'items/vampire_path.json'), {
+            'model': {'type': 'minecraft:model', 'model': model},
+        })
+        self.assertEqual(load(assets / 'models/block/vampire_path.json'), {
+            'parent': 'minecraft:block/template_cube_bottom_top_indented',
+            'textures': {'top': f'{model}_top', 'side': f'{model}_side', 'bottom': f'{NS}:block/profane_dirt'},
+        })
+        for side, digest in {
+            'top': 'bd27bce0df4d7f4d39b30c3d75737a6c3ad2bcb179a8326a1c595f2c396e1966',
+            'side': 'b2bf044e72da4e1928044f3bca709ee3a24f5dd919a98ad0f08e26d861037849',
+        }.items():
+            self.assertEqual(hashlib.sha256((assets / f'textures/block/vampire_path_{side}.png').read_bytes()).hexdigest(),
+                             digest)
 
     @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
     def test_archive_reproduces_checked_in_outputs(self):

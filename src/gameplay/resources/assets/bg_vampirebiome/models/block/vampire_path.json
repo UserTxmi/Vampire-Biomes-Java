@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/template_cube_bottom_top_indented",
+  "textures": {
+    "top": "bg_vampirebiome:block/vampire_path_top",
+    "side": "bg_vampirebiome:block/vampire_path_side",
+    "bottom": "bg_vampirebiome:block/profane_dirt"
+  }
+}

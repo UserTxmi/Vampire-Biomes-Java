@@ -19,6 +19,9 @@ class RockStairModelTest(unittest.TestCase):
     def test_block_and_item_models_use_mossy_rocks(self):
         self.assert_stair_models('mossy_rocks_stair', 'mossy_rocks')
 
+    def test_block_and_item_models_use_plasmatic_bricks(self):
+        self.assert_stair_models('plasmatic_bricks_stair', 'plasmatic_bricks')
+
     def assert_stair_models(self, stair, texture):
         item = load(ASSETS / f'items/{stair}.json')['model']
         self.assertEqual(item['type'], 'minecraft:model')

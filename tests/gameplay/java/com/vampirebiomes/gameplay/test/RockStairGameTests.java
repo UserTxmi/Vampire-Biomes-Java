@@ -39,6 +39,7 @@ import net.minecraft.world.phys.Vec3;
 public final class RockStairGameTests implements ModInitializer {
     private static final Identifier STAIR = id("rocks_stair");
     private static final Identifier MOSSY_STAIR = id("mossy_rocks_stair");
+    private static final Identifier PLASMATIC_STAIR = id("plasmatic_bricks_stair");
 
     @Override
     public void onInitialize() {
@@ -52,6 +53,11 @@ public final class RockStairGameTests implements ModInitializer {
                 "es_mx", "Escaleras de rocas cubiertas de musgo", "pt_br", "Escadas de Rochas com Musgo")));
         register("mossy_rock_stair_recipe", test -> recipe(test, MOSSY_STAIR, id("mossy_rocks"), id("rocks")));
         register("mossy_rock_stair_mining", test -> mining(test, MOSSY_STAIR));
+        register("plasmatic_bricks_stair_registration", test -> registration(test, PLASMATIC_STAIR, Map.of(
+                "en_us", "Plasmatic Bricks Stairs", "es_es", "Escaleras de ladrillos plasm\u00e1ticos",
+                "es_mx", "Escaleras de ladrillos plasm\u00e1ticos", "pt_br", "Escadas de Tijolos Plasm\u00e1ticos")));
+        register("plasmatic_bricks_stair_recipe", test -> recipe(test, PLASMATIC_STAIR, id("plasmatic_bricks"), id("rocks")));
+        register("plasmatic_bricks_stair_mining", test -> mining(test, PLASMATIC_STAIR));
     }
 
     private static void register(String name, Consumer<GameTestHelper> helper) {
@@ -68,7 +74,7 @@ public final class RockStairGameTests implements ModInitializer {
         test.assertTrue(item instanceof BlockItem blockItem && blockItem.getBlock() == stair,
                 "stair item does not place the registered block");
         test.assertValueEqual(stair.asItem(), item, "stair block-to-item mapping");
-        if (stairId.equals(STAIR)) {
+        if (stairId.equals(STAIR) || stairId.equals(PLASMATIC_STAIR)) {
             test.assertValueEqual(stair.getExplosionResistance(), 6.63F, "stair blast resistance");
         }
         var pos = new BlockPos(2, 2, 2);
@@ -78,7 +84,7 @@ public final class RockStairGameTests implements ModInitializer {
             test.assertBlockState(pos, state);
             test.assertBlockTag(BlockTags.MINEABLE_WITH_PICKAXE, pos);
             test.assertValueEqual(Block.stateById(Block.getId(state)), state, "synchronized stair state");
-            if (stairId.equals(STAIR)) {
+            if (stairId.equals(STAIR) || stairId.equals(PLASMATIC_STAIR)) {
                 var bottom = half == Half.BOTTOM;
                 var collision = state.getCollisionShape(test.getLevel(), test.absolutePos(pos));
                 test.assertValueEqual(collision.toAabbs(), List.of(new AABB(0, bottom ? 0 : 0.5, 0,
@@ -170,7 +176,7 @@ public final class RockStairGameTests implements ModInitializer {
             player.setPos(Vec3.atBottomCenterOf(test.absolutePos(pos.west(2))));
             player.setOnGround(true);
             var state = stair.defaultBlockState();
-            if (stairId.equals(STAIR)) {
+            if (stairId.equals(STAIR) || stairId.equals(PLASMATIC_STAIR)) {
                 Map.of(Items.AIR, 133, Items.WOODEN_PICKAXE, 39, Items.STONE_PICKAXE, 38, Items.IRON_PICKAXE, 37,
                         Items.DIAMOND_PICKAXE, 38, Items.NETHERITE_PICKAXE, 38, Items.GOLDEN_PICKAXE, 38)
                         .forEach((tool, ticks) -> {

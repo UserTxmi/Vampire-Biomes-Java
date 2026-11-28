@@ -155,7 +155,8 @@ class JavaContentTest(unittest.TestCase):
         data = RESOURCES / 'data'
         entries = {
             'pickaxe': ['mossy_rocks', 'rocks', 'plasmatic_bricks', 'mossy_rocks_slab', 'rocks_slab', 'rocks_stair',
-                        'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall', 'plasmatic_bricks_slab'],
+                        'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall', 'plasmatic_bricks_slab',
+                        'plasmatic_bricks_stair'],
             'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path'],
         }
         for tool, names in entries.items():

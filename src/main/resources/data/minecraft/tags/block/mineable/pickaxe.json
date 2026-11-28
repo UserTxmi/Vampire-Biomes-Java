@@ -10,6 +10,7 @@
     "bg_vampirebiome:mossy_rocks_stair",
     "bg_vampirebiome:rocks_wall",
     "bg_vampirebiome:mossy_rocks_wall",
-    "bg_vampirebiome:plasmatic_bricks_slab"
+    "bg_vampirebiome:plasmatic_bricks_slab",
+    "bg_vampirebiome:plasmatic_bricks_stair"
   ]
 }

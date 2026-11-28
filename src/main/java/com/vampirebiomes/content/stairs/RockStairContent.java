@@ -26,6 +26,7 @@ public final class RockStairContent implements ModInitializer {
     public void onInitialize() {
         register("rocks");
         register("mossy_rocks");
+        register("plasmatic_bricks");
     }
 
     private static void register(String baseName) {

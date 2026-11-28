@@ -82,6 +82,12 @@ Survival mining with a pickaxe drops one stair; mining without a pickaxe drops n
 - `vampirebiomes:mossy_rock_stair_recipe` checks the mossy recipe and ingredient-only unlock; it rejects mixed and incorrect layouts.
 - `vampirebiomes:mossy_rock_stair_mining` checks the survival self-drop with a pickaxe and no drops by hand or with an axe. Python checks the mossy model references; client rendering is not checked.
 
+### Plasmatic Bricks Stairs
+
+`bg_vampirebiome:plasmatic_bricks_stair` is in Building Blocks and reuses the Plasmatic Bricks texture. Six Plasmatic Bricks in the same staircase layout craft four stairs; obtaining Plasmatic Bricks unlocks the recipe. The stair uses native orientation, corners, and waterlogging, with half-height collision and the mining timings declared by the source. Survival mining drops one stair with a pickaxe and nothing by hand or with an axe. This does not establish parity for Bedrock’s separate stair script, Silk Touch, or explosions.
+
+The `vampirebiomes:plasmatic_bricks_stair_*` GameTests check registration, the four source labels, crafting and unlock, and pickaxe-only Survival drops. Python checks the model texture references, not client rendering.
+
 ## Rocks Wall
 
 Two full rows of plain Rocks at a crafting table make six Rocks Walls. Only Rocks unlock the recipe; Mossy Rocks cannot substitute for them. The wall reuses the plain Rocks texture and uses Java’s native wall connections, including connections to vanilla walls. Survival mining drops one Rocks Wall with a pickaxe and nothing by hand or with an axe.

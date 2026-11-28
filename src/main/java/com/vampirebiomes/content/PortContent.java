@@ -31,11 +31,16 @@ public final class PortContent {
 
         registerBlock("mossy_rocks", stoneProperties());
         registerBlock("rocks", stoneProperties());
-        var wallDescription = "block.vampirebiomes.rocks_wall";
-        registerBlock("rocks_wall", WallBlock::new, stoneProperties().overrideDescription(wallDescription),
-                new Item.Properties().overrideDescription(wallDescription));
+        registerWall("rocks_wall");
+        registerWall("mossy_rocks_wall");
         registerBlock("skull_block", BlockBehaviour.Properties.of()
                 .strength(0.65F).sound(SoundType.GRAVEL).mapColor(MapColor.TERRACOTTA_LIGHT_GRAY));
+    }
+
+    private static void registerWall(String name) {
+        var description = "block.vampirebiomes." + name;
+        registerBlock(name, WallBlock::new, stoneProperties().overrideDescription(description),
+                new Item.Properties().overrideDescription(description));
     }
 
     private static BlockBehaviour.Properties stoneProperties() {

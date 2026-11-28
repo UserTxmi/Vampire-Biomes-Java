@@ -80,7 +80,9 @@ Survival mining with a pickaxe drops one stair; mining without a pickaxe drops n
 
 Two full rows of plain Rocks at a crafting table make six Rocks Walls. Only Rocks unlock the recipe; Mossy Rocks cannot substitute for them. The wall reuses the plain Rocks texture and uses Java’s native wall connections, including connections to vanilla walls. Survival mining drops one Rocks Wall with a pickaxe and nothing by hand or with an axe.
 
-The `vampirebiomes:rock_wall_*` GameTests check the recipe and unlock, block/item names in all four source locales, native connections and disconnection, and survival drops. They do not verify client rendering.
+Six Mossy Rocks in the same layout make six Mossy Rocks Walls. Only Mossy Rocks unlock that recipe. The mossy wall uses the Mossy Rocks texture, with the same native connections and pickaxe-only survival self-drop as Rocks Wall.
+
+The `vampirebiomes:rock_wall_*` and `vampirebiomes:mossy_rock_wall_*` GameTests check each variant’s recipe and unlock, block/item names in all four source locales, native connections and disconnection, and survival drops. They do not verify client rendering.
 
 ## Dead Hanging Moss
 

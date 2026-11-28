@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "bg_vampirebiome:rocks_wall"
+    "bg_vampirebiome:rocks_wall",
+    "bg_vampirebiome:mossy_rocks_wall"
   ]
 }

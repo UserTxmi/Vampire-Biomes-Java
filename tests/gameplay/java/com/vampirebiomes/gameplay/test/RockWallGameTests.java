@@ -39,14 +39,23 @@ import net.minecraft.world.phys.Vec3;
 
 public final class RockWallGameTests implements ModInitializer {
     private static final Identifier WALL = id("rocks_wall");
+    private static final Identifier MOSSY_WALL = id("mossy_rocks_wall");
     private static final BlockPos POS = new BlockPos(8, 3, 8);
 
     @Override
     public void onInitialize() {
-        register("rock_wall_registration", RockWallGameTests::registration);
-        register("rock_wall_recipe", RockWallGameTests::recipe);
-        register("rock_wall_connections", RockWallGameTests::connections);
-        register("rock_wall_mining", RockWallGameTests::mining);
+        register("rock_wall_registration", test -> registration(test, WALL, Map.of(
+                "en_us", "Rocks Wall", "es_es", "pared de rocas", "es_mx", "pared de rocas",
+                "pt_br", "Parede de Rochas")));
+        register("rock_wall_recipe", test -> recipe(test, WALL, id("rocks"), id("mossy_rocks")));
+        register("rock_wall_connections", test -> connections(test, WALL));
+        register("rock_wall_mining", test -> mining(test, WALL));
+        register("mossy_rock_wall_registration", test -> registration(test, MOSSY_WALL, Map.of(
+                "en_us", "Mossy Rocks Wall", "es_es", "Pared de rocas cubiertas de musgo",
+                "es_mx", "Pared de rocas cubiertas de musgo", "pt_br", "Parede de Rochas com Musgo")));
+        register("mossy_rock_wall_recipe", test -> recipe(test, MOSSY_WALL, id("mossy_rocks"), id("rocks")));
+        register("mossy_rock_wall_connections", test -> connections(test, MOSSY_WALL));
+        register("mossy_rock_wall_mining", test -> mining(test, MOSSY_WALL));
     }
 
     private static void register(String name, Consumer<GameTestHelper> function) {
@@ -54,10 +63,10 @@ public final class RockWallGameTests implements ModInitializer {
                 Identifier.fromNamespaceAndPath("vampirebiomes", name), function);
     }
 
-    private static void registration(GameTestHelper test) {
-        var wall = wall(test);
-        var item = BuiltInRegistries.ITEM.getOptional(WALL)
-                .orElseThrow(() -> test.assertionException(WALL + " item not registered"));
+    private static void registration(GameTestHelper test, Identifier wallId, Map<String, String> labels) {
+        var wall = wall(test, wallId);
+        var item = BuiltInRegistries.ITEM.getOptional(wallId)
+                .orElseThrow(() -> test.assertionException(wallId + " item not registered"));
         test.assertTrue(item instanceof BlockItem blockItem && blockItem.getBlock() == wall,
                 "wall item does not place the registered block");
         test.assertValueEqual(wall.asItem(), item, "wall block-to-item mapping");
@@ -69,8 +78,7 @@ public final class RockWallGameTests implements ModInitializer {
             var key = translated.getKey();
             var parts = key.split("[.]", 3);
             test.assertValueEqual(parts.length, 3, "namespaced wall name key: " + key);
-            Map.of("en_us", "Rocks Wall", "es_es", "pared de rocas", "es_mx", "pared de rocas",
-                    "pt_br", "Parede de Rochas").forEach((locale, label) -> {
+            labels.forEach((locale, label) -> {
                 var resource = "/assets/" + parts[1] + "/lang/" + locale + ".json";
                 try (var input = RockWallGameTests.class.getResourceAsStream(resource)) {
                     if (input == null) throw test.assertionException("Missing " + resource);
@@ -85,49 +93,50 @@ public final class RockWallGameTests implements ModInitializer {
         test.succeed();
     }
 
-    private static void recipe(GameTestHelper test) {
+    private static void recipe(GameTestHelper test, Identifier wallId, Identifier ingredient, Identifier otherRocks) {
         var level = test.getLevel();
         var manager = level.getServer().getRecipeManager();
-        var rocks = new ItemStack(BuiltInRegistries.ITEM.getValue(id("rocks")));
-        var mossy = new ItemStack(BuiltInRegistries.ITEM.getValue(id("mossy_rocks")));
+        var rocks = new ItemStack(BuiltInRegistries.ITEM.getValue(ingredient));
+        var other = new ItemStack(BuiltInRegistries.ITEM.getValue(otherRocks));
         var empty = ItemStack.EMPTY;
         var rows = CraftingInput.of(3, 2, List.of(rocks, rocks, rocks, rocks, rocks, rocks));
         var match = manager.getRecipeFor(RecipeType.CRAFTING, rows, level)
-                .orElseThrow(() -> test.assertionException(WALL + " recipe not found"));
-        test.assertValueEqual(match.id().identifier(), WALL, "wall recipe ID");
+                .orElseThrow(() -> test.assertionException(wallId + " recipe not found"));
+        test.assertValueEqual(match.id().identifier(), wallId, "wall recipe ID");
         var result = match.value().assemble(rows);
-        test.assertValueEqual(BuiltInRegistries.ITEM.getKey(result.getItem()), WALL, "wall result item");
+        test.assertValueEqual(BuiltInRegistries.ITEM.getKey(result.getItem()), wallId, "wall result item");
         test.assertValueEqual(result.getCount(), 6, "wall result count");
         for (var invalid : List.of(
                 CraftingInput.of(3, 2, List.of(rocks, rocks, rocks, rocks, rocks, empty)),
                 CraftingInput.of(2, 3, List.of(rocks, rocks, rocks, rocks, rocks, rocks)),
-                CraftingInput.of(3, 2, List.of(rocks, rocks, rocks, rocks, rocks, mossy)),
-                CraftingInput.of(3, 2, List.of(mossy, mossy, mossy, mossy, mossy, mossy)))) {
+                CraftingInput.of(3, 2, List.of(rocks, rocks, rocks, rocks, rocks, other)),
+                CraftingInput.of(3, 2, List.of(other, other, other, other, other, other)))) {
             test.assertFalse(manager.getRecipeFor(RecipeType.CRAFTING, invalid, level)
-                    .filter(recipe -> recipe.id().identifier().equals(WALL)).isPresent(), "wall recipe accepted an invalid layout or mossy rocks");
+                    .filter(recipe -> recipe.id().identifier().equals(wallId)).isPresent(),
+                    "wall recipe accepted an invalid layout or the wrong rocks");
         }
 
         var player = test.makeMockServerPlayerInLevel();
         try {
-            var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, WALL);
+            var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, wallId);
             var inventory = player.getInventory();
             test.assertFalse(player.getRecipeBook().contains(key), "wall recipe already unlocked");
-            for (var rejected : List.of(new ItemStack(Items.COBBLESTONE), mossy)) {
+            for (var rejected : List.of(new ItemStack(Items.COBBLESTONE), other)) {
                 inventory.setItem(0, rejected);
                 CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, rejected);
                 test.assertFalse(player.getRecipeBook().contains(key), "wall recipe unlocked by " + rejected);
             }
             inventory.setItem(0, rocks);
             CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, rocks);
-            test.assertTrue(player.getRecipeBook().contains(key), "wall recipe did not unlock on Rocks");
+            test.assertTrue(player.getRecipeBook().contains(key), "wall recipe did not unlock on " + ingredient);
         } finally {
             level.getServer().getPlayerList().remove(player);
         }
         test.succeed();
     }
 
-    private static void connections(GameTestHelper test) {
-        var wall = wall(test);
+    private static void connections(GameTestHelper test, Identifier wallId) {
+        var wall = wall(test, wallId);
         var level = test.getLevel();
         var player = test.makeMockServerPlayerInLevel();
         try {
@@ -144,10 +153,10 @@ public final class RockWallGameTests implements ModInitializer {
             test.assertTrue(result.consumesAction(), "wall item placement failed");
             test.assertTrue(player.getItemInHand(InteractionHand.MAIN_HAND).isEmpty(), "wall item was not consumed");
             test.assertBlockPresent(wall, POS);
-            assertWallSide(test, POS, "east", WallSide.LOW, "Rocks Wall did not connect to vanilla wall on placement");
-            assertWallSide(test, POS.east(), "west", WallSide.LOW, "vanilla wall did not connect to Rocks Wall");
+            assertWallSide(test, POS, "east", WallSide.LOW, wallId + " did not connect to vanilla wall on placement");
+            assertWallSide(test, POS.east(), "west", WallSide.LOW, "vanilla wall did not connect to " + wallId);
             test.setBlock(POS.east(), Blocks.AIR);
-            assertWallSide(test, POS, "east", WallSide.NONE, "Rocks Wall kept its connection after neighbor removal");
+            assertWallSide(test, POS, "east", WallSide.NONE, wallId + " kept its connection after neighbor removal");
         } finally {
             level.getServer().getPlayerList().remove(player);
         }
@@ -162,8 +171,8 @@ public final class RockWallGameTests implements ModInitializer {
         test.assertValueEqual(state.getValue(property), expected, message);
     }
 
-    private static void mining(GameTestHelper test) {
-        var wall = wall(test);
+    private static void mining(GameTestHelper test, Identifier wallId) {
+        var wall = wall(test, wallId);
         var level = test.getLevel();
         var abs = test.absolutePos(POS);
         var area = new AABB(abs).inflate(1);
@@ -193,11 +202,11 @@ public final class RockWallGameTests implements ModInitializer {
         test.succeed();
     }
 
-    private static WallBlock wall(GameTestHelper test) {
-        var block = BuiltInRegistries.BLOCK.getOptional(WALL)
-                .orElseThrow(() -> test.assertionException(WALL + " block not registered"));
+    private static WallBlock wall(GameTestHelper test, Identifier wallId) {
+        var block = BuiltInRegistries.BLOCK.getOptional(wallId)
+                .orElseThrow(() -> test.assertionException(wallId + " block not registered"));
         if (block instanceof WallBlock wall) return wall;
-        throw test.assertionException(WALL + " is not a native wall");
+        throw test.assertionException(wallId + " is not a native wall");
     }
 
     private static Identifier id(String name) {

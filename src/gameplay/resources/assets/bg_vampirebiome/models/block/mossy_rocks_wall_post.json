@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_post",
+  "textures": {
+    "wall": "bg_vampirebiome:block/mossy_rocks"
+  }
+}

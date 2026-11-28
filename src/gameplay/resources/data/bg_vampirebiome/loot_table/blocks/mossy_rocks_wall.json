@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:match_tool",
+        "predicate": {
+          "items": "#minecraft:pickaxes"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bg_vampirebiome:mossy_rocks_wall"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "bg_vampirebiome:blocks/mossy_rocks_wall"
+}

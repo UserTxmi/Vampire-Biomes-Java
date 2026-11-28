@@ -1,3 +1,4 @@
+from collections import Counter
 import gzip
 import io
 import math
@@ -21,6 +22,16 @@ MEMBERS = {
     for variant in range(1, 7)
     for rotation in range(1, 5)
 }
+
+BLACK_ROOTS = Path('data/bg_vampirebiome/structure/profane/black_roots')
+BLACK_MEMBERS = {
+    f'{variant}/{rotation}': f'{variant}/bg_vp_or_{variant}_rotation_{rotation}.mcstructure'
+    for variant in range(1, 5)
+    for rotation in range(1, 5)
+}
+BLACK_SOURCE = '/structures/bg_vb/profane/black_roots/'
+PROFANE = 'bg_vampirebiome:profane_leaves'
+SCARY = 'bg_vampirebiome:scary_profane_leaves'
 
 
 def make_bedrock(size, primary, secondary, blocks, entities=(), positions=None):
@@ -108,13 +119,13 @@ def locations(structure):
 
 
 class WorldStructures(unittest.TestCase):
-    def run_converter(self, archive, output):
-        return subprocess.run([sys.executable, '-B', str(TOOL), str(archive), str(output)],
+    def run_converter(self, archive, output, *options):
+        return subprocess.run([sys.executable, '-B', str(TOOL), *options, str(archive), str(output)],
                               capture_output=True, text=True)
 
-    def assert_success(self, result):
+    def assert_success(self, result, count=48):
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual('Converted 48 structures.\n', result.stdout)
+        self.assertEqual(f'Converted {count} structures.\n', result.stdout)
         self.assertEqual('', result.stderr)
 
     def make_archive(self, path, fixture, final=None):
@@ -151,6 +162,44 @@ class WorldStructures(unittest.TestCase):
             self.assertEqual({(0, 0, 3): z_bone, (0, 1, 1): x_bone,
                               (1, 1, 2): {'id': 'minecraft:air'}, (1, 2, 3): z_bone}, locations(actual))
 
+    def test_explicit_dead_slice_matches_default(self):
+        fixture = make_bedrock((1, 1, 1), [0], [-1], [('minecraft:air', {})])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / 'source.zip'
+            self.make_archive(archive, fixture)
+            snapshots = []
+            for name, options in [('default', ()), ('explicit', ('--slice', 'dead'))]:
+                output = root / name
+                self.assert_success(self.run_converter(archive, output, *options))
+                snapshots.append({p.relative_to(output): p.read_bytes()
+                                  for p in output.rglob('*') if p.is_file()})
+            self.assertEqual({STRUCTURES / (key + '.nbt') for key in MEMBERS}, snapshots[0].keys())
+            self.assertEqual(snapshots[0], snapshots[1])
+
+    def test_repeated_slice_leaves_output_unchanged(self):
+        fixture = make_bedrock((1, 1, 1), [0], [-1], [('minecraft:air', {})])
+        for selections in [('black-roots', 'black-roots'), ('black-roots', 'dead')]:
+            with self.subTest(selections=selections), tempfile.TemporaryDirectory() as temp:
+                archive, output = Path(temp) / 'source.zip', Path(temp) / 'resources'
+                self.make_archive(archive, fixture)
+                with zipfile.ZipFile(archive, 'a') as source:
+                    for member in BLACK_MEMBERS.values():
+                        source.writestr('Synthetic BP' + BLACK_SOURCE + member, fixture)
+                targets = [output / STRUCTURES / 'bones/1/1.nbt', output / BLACK_ROOTS / '1/1.nbt']
+                for target in targets:
+                    target.parent.mkdir(parents=True)
+                    target.write_bytes(b'existing')
+                usage = self.run_converter(archive, output, '--help').stdout.split('\n\n', 1)[0]
+                result = self.run_converter(archive, output, '--slice', selections[0], '--slice', selections[1])
+                files = {p for p in output.rglob('*') if p.is_file()}
+                self.assertEqual(
+                    (2, '', f'{usage}\n{TOOL.name}: error: --slice may only be specified once\n', 0,
+                     [b'existing', b'existing']),
+                    (result.returncode, result.stdout, result.stderr, len(files - set(targets)),
+                     [target.read_bytes() if target in files else None for target in targets]),
+                )
+
     def test_unsupported_content_leaves_output_unchanged(self):
         rock = ('bg_vampirebiome:rocks', {})
         cases = [
@@ -181,6 +230,7 @@ class WorldStructures(unittest.TestCase):
 
     def test_packaged_templates(self):
         expected = {STRUCTURES / (key + '.nbt') for key in MEMBERS}
+        expected |= {BLACK_ROOTS / (key + '.nbt') for key in BLACK_MEMBERS}
         self.assertEqual(expected, {p.relative_to(RESOURCES) for p in RESOURCES.rglob('*') if p.is_file()})
         count = 0
         bone_axes = set()
@@ -252,6 +302,141 @@ class WorldStructures(unittest.TestCase):
                             state['properties'] = {'axis': entry['states']['pillar_axis']}
                         expected.append(state)
                     self.assertEqual(expected, flat)
+
+
+    def test_black_roots_roundtrip(self):
+        size = (2, 2, 3)
+        fixture = make_bedrock(size, [0, -1, 1, -1, 2, -1, 3, 4, -1, -1, -1, 5], [-1] * 12, [
+            ('minecraft:blackstone', {}), ('minecraft:air', {}),
+            (PROFANE, {'bg_vampirebiome:persistent_bit': 0, 'bg_vampirebiome:placed': 1}),
+            (SCARY, {'bg_vampirebiome:persistent_bit': 1, 'bg_vampirebiome:placed': 0,
+                     'bg_vampirebiome:updated_bit': 1}),
+            ('minecraft:obsidian', {}), ('minecraft:crying_obsidian', {}),
+        ])
+        with tempfile.TemporaryDirectory() as temp:
+            archive, output = Path(temp) / 'source.zip', Path(temp) / 'resources'
+            self.make_archive(archive, fixture)
+            with zipfile.ZipFile(archive, 'a') as source:
+                for member in BLACK_MEMBERS.values():
+                    source.writestr('Synthetic BP' + BLACK_SOURCE + member, fixture)
+                source.writestr('Synthetic BP' + BLACK_SOURCE + 'unselected.mcstructure', b'invalid')
+            untouched = output / STRUCTURES / 'bones/1/1.nbt'
+            untouched.parent.mkdir(parents=True)
+            untouched.write_bytes(b'existing')
+            self.assert_success(self.run_converter(archive, output, '--slice', 'black-roots'), count=16)
+            self.assertEqual(b'existing', untouched.read_bytes())
+            expected = {BLACK_ROOTS / (key + '.nbt') for key in BLACK_MEMBERS}
+            expected.add(untouched.relative_to(output))
+            self.assertEqual(expected, {p.relative_to(output) for p in output.rglob('*') if p.is_file()})
+            java = read_java(output / BLACK_ROOTS / '1/1.nbt')
+            self.assertEqual(list(size), java['size'])
+            self.assertEqual(5023, java['DataVersion'])
+            self.assertEqual([], java['entities'])
+            self.assertEqual(6, len(java['blocks']))
+            self.assertEqual(6, len(java['palette']))
+            self.assertEqual({
+                (0, 0, 0): {'id': 'minecraft:blackstone'},
+                (0, 0, 2): {'id': 'minecraft:air'},
+                (0, 1, 1): {'id': PROFANE, 'properties': {
+                    'persistent_bit': 'false', 'placed': 'true', 'updated_bit': 'false'}},
+                (1, 0, 0): {'id': SCARY, 'properties': {
+                    'persistent_bit': 'true', 'placed': 'false', 'updated_bit': 'true'}},
+                (1, 0, 1): {'id': 'minecraft:obsidian'},
+                (1, 1, 2): {'id': 'minecraft:crying_obsidian'},
+            }, locations(java))
+
+    def test_black_roots_invalid_state_leaves_output_unchanged(self):
+        with tempfile.TemporaryDirectory() as temp:
+            archive, output = Path(temp) / 'source.zip', Path(temp) / 'resources'
+            target = output / BLACK_ROOTS / '1/1.nbt'
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b'existing')
+            good = make_bedrock((1, 1, 1), [0], [-1], [('minecraft:blackstone', {})])
+            bad = make_bedrock((1, 1, 1), [0], [-1], [(PROFANE, {
+                'bg_vampirebiome:persistent_bit': 0, 'bg_vampirebiome:placed': 2})])
+            with zipfile.ZipFile(archive, 'w') as source:
+                for key, member in BLACK_MEMBERS.items():
+                    source.writestr('Synthetic BP' + BLACK_SOURCE + member, bad if key == '4/4' else good)
+            result = self.run_converter(archive, output, '--slice', 'black-roots')
+            self.assertEqual(1, result.returncode)
+            self.assertEqual('', result.stdout)
+            self.assertEqual(
+                f"conversion failed: black_roots/{BLACK_MEMBERS['4/4']}: unsupported block state: {PROFANE} "
+                "{'bg_vampirebiome:persistent_bit': 0, 'bg_vampirebiome:placed': 2}\n", result.stderr)
+            self.assertEqual([target], [p for p in output.rglob('*') if p.is_file()])
+            self.assertEqual(b'existing', target.read_bytes())
+
+    def test_packaged_black_roots(self):
+        counts = Counter()
+        omitted = 0
+        sizes = [
+            [(7, 3, 6), (6, 3, 7), (7, 3, 6), (6, 3, 7)],
+            [(6, 3, 5), (5, 3, 6), (6, 3, 5), (5, 3, 6)],
+            [(4, 6, 5), (5, 6, 5), (4, 6, 5), (5, 6, 4)],
+            [(6, 6, 6)] * 4,
+        ]
+        for key in BLACK_MEMBERS:
+            with self.subTest(key=key):
+                variant, rotation = map(int, key.split('/'))
+                java = read_java(RESOURCES / BLACK_ROOTS / (key + '.nbt'))
+                self.assertEqual(sizes[variant - 1][rotation - 1], tuple(java['size']))
+                self.assertEqual(5023, java['DataVersion'])
+                self.assertEqual([], java['entities'])
+                self.assertEqual(set(range(len(java['palette']))), {b['state'] for b in java['blocks']})
+                placed = locations(java)
+                self.assertEqual(len(java['blocks']), len(placed))
+                for pos, state in placed.items():
+                    self.assertEqual(3, len(pos))
+                    self.assertTrue(all(0 <= v < n for v, n in zip(pos, java['size'])))
+                    self.assertIn('id', state)
+                    if state['id'] in (PROFANE, SCARY):
+                        self.assertEqual({'id', 'properties'}, set(state))
+                        self.assertEqual({'persistent_bit': 'false', 'placed': 'false', 'updated_bit': 'false'},
+                                         state['properties'])
+                    else:
+                        self.assertEqual({'id'}, set(state))
+                    counts[state['id']] += 1
+                omitted += math.prod(java['size']) - len(placed)
+        self.assertEqual({'minecraft:blackstone': 300, 'minecraft:obsidian': 60, 'minecraft:crying_obsidian': 16,
+                          PROFANE: 8, SCARY: 12, 'minecraft:air': 1}, dict(counts))
+        self.assertEqual(1841, omitted)
+
+    def test_black_roots_regeneration_from_local_archive(self):
+        archive = ROOT / 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
+        if not archive.is_file():
+            self.skipTest('local source archive not present')
+        with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(archive) as source:
+            output = Path(temp)
+            self.assert_success(self.run_converter(archive, output, '--slice', 'black-roots'), count=16)
+            for key, member in BLACK_MEMBERS.items():
+                with self.subTest(key=key):
+                    path = BLACK_ROOTS / (key + '.nbt')
+                    self.assertEqual(gzip.decompress((RESOURCES / path).read_bytes()),
+                                     gzip.decompress((output / path).read_bytes()))
+                    source_name, = [n for n in source.namelist() if n.endswith(BLACK_SOURCE + member)]
+                    bedrock = read_nbt(source.read(source_name), '<')
+                    java = read_java(output / path)
+                    self.assertEqual(bedrock['size'], java['size'])
+                    primary, secondary = bedrock['structure']['block_indices']
+                    self.assertEqual({-1}, set(secondary))
+                    palette = bedrock['structure']['palette']['default']['block_palette']
+                    placed = locations(java)
+                    width, height, depth = bedrock['size']
+                    for (x, y, z), index in zip(((x, y, z) for x in range(width) for y in range(height)
+                                                for z in range(depth)), primary):
+                        if index == -1:
+                            self.assertNotIn((x, y, z), placed)
+                            continue
+                        entry = palette[index]
+                        state = {'id': entry['name']}
+                        if entry['name'] in (PROFANE, SCARY):
+                            source_states = entry['states']
+                            state['properties'] = {
+                                'persistent_bit': ('false', 'true')[source_states['bg_vampirebiome:persistent_bit']],
+                                'placed': ('false', 'true')[source_states['bg_vampirebiome:placed']],
+                                'updated_bit': ('false', 'true')[source_states.get('bg_vampirebiome:updated_bit', 0)],
+                            }
+                        self.assertEqual(state, placed.get((x, y, z)))
 
 
 if __name__ == '__main__':

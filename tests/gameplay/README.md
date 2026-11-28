@@ -25,6 +25,8 @@ Run the Gradle wrapper's `runGameTest` task from the project root (see the [root
 
 - `vampirebiomes:dead_bone_placement` runs vanilla `/place template` for `bg_vampirebiome:dead/bones/3/1` and checks that the source cell becomes a bone block with `axis=x`, not air or the default Y axis.
 
+- `vampirebiomes:black_roots_placement` runs vanilla `/place template bg_vampirebiome:profane/black_roots/1/1 ~ ~ ~` on the isolated server. It verifies Blackstone, Profane Leaves with all three state flags false, and two stone markers: explicit air clears one, while an omitted cell preserves the other. This checks one template at placement time, not natural generation or subsequent leaf behavior.
+
 - `vampirebiomes:foliage_profane` and `vampirebiomes:foliage_scary_profane` check registered states and block/item name keys, survival placement and persistence, shears loot, and gated decay without drops. Activated leaves can find support through either Profane Leaves variant at three face steps, not four; vanilla leaves do not bridge the search. A real vanilla oak-log break does not activate default foliage. Check `assets/vampirebiomes_foliage/lang` in the release JAR for both shared block/item keys in `en_us`, `es_es`, `es_mx` and `pt_br`.
 
 ### Foliage limits

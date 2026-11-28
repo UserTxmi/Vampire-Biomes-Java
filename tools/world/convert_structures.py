@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the supported Dead Biome templates directly from the local add-on ZIP."""
+"""Convert Dead Biome or Black Roots templates directly from the local add-on ZIP."""
 
 import argparse
 import gzip
@@ -11,9 +11,16 @@ import sys
 import zipfile
 
 DATA_VERSION = 5023  # Minecraft Java 26.3 version.json: world_version
-BP_STRUCTURES = 'structures/bg_vb/dead'
-JAVA_STRUCTURES = Path('data/bg_vampirebiome/structure/dead')
+BP_STRUCTURES = 'structures/bg_vb'
+JAVA_STRUCTURES = Path('data/bg_vampirebiome/structure')
+SLICES = {
+    'dead': ('dead', (('bones', 'bones', 6), ('rocks', 'deadrocks', 6))),
+    'black-roots': ('profane', (('black_roots', 'or', 4),)),
+}
 STATELESS = {'minecraft:air', 'bg_vampirebiome:rocks', 'bg_vampirebiome:mossy_rocks'}
+BLACK_ROOTS_STATELESS = {'minecraft:air', 'minecraft:blackstone', 'minecraft:obsidian', 'minecraft:crying_obsidian'}
+LEAVES = {'bg_vampirebiome:profane_leaves', 'bg_vampirebiome:scary_profane_leaves'}
+LEAF_PROPERTIES = ('persistent_bit', 'placed', 'updated_bit')
 BYTE, INT, STRING, LIST, COMPOUND = 1, 3, 8, 9, 10
 
 
@@ -80,22 +87,31 @@ def int_list(value, count):
     return isinstance(value, list) and len(value) == count and all(type(n) is int for n in value)
 
 
-def java_state(block):
+def java_state(block, slice_name):
     block = fields(block, 'block palette entry', 'name states version')
     name, states = block['name'], block['states']
     if not isinstance(name, str) or not isinstance(states, dict) or type(block['version']) is not int:
         raise ValueError('invalid block palette entry')
-    # Java 26.3 reads structure palette states as id and optional properties.
-    if name in STATELESS and not states:
+    if slice_name == 'black-roots':
+        if name in BLACK_ROOTS_STATELESS and not states:
+            return {'id': name}
+        persistent, placed, updated = (f'bg_vampirebiome:{key}' for key in LEAF_PROPERTIES)
+        if (name in LEAVES and states.keys() in ({persistent, placed}, {persistent, placed, updated})
+                and all(type(value) is int and value in (0, 1) for value in states.values())):
+            # The source palettes omit updated_bit; the registered Java default is false.
+            values = (states[persistent], states[placed], states.get(updated, 0))
+            return {'id': name, 'properties': {key: ('false', 'true')[value]
+                                               for key, value in zip(LEAF_PROPERTIES, values)}}
+    elif name in STATELESS and not states:
         return {'id': name}
-    if (name == 'minecraft:bone_block' and states.keys() == {'deprecated', 'pillar_axis'}
+    elif (name == 'minecraft:bone_block' and states.keys() == {'deprecated', 'pillar_axis'}
             and states['deprecated'] == 0 and states['pillar_axis'] in ('x', 'y', 'z')):
         # Bedrock's deprecated=0 carries no Java state. Pillar orientation does.
         return {'id': name, 'properties': {'axis': states['pillar_axis']}}
     raise ValueError(f'unsupported block state: {name} {states}')
 
 
-def convert(data):
+def convert(data, slice_name):
     root = fields(BedrockNBT(data).root(), 'structure root', 'format_version size structure structure_world_origin')
     if root['format_version'] != 1:
         raise ValueError('unsupported Bedrock structure format version')
@@ -121,7 +137,7 @@ def convert(data):
     if not isinstance(palette['block_palette'], list):
         raise ValueError('invalid block palette')
     # Check even unused entries, so an unsupported state cannot be hidden in an input palette.
-    source_states = [java_state(entry) for entry in palette['block_palette']]
+    source_states = [java_state(entry, slice_name) for entry in palette['block_palette']]
     java_palette, state_indices, blocks = [], {}, []
     _, height, depth = size
     for offset, index in enumerate(primary):
@@ -162,35 +178,42 @@ def java_nbt(root):
     return gzip.compress(b'\x0a\0\0' + payload(root), mtime=0)
 
 
-def archive_templates(archive):
+def archive_templates(archive, slice_name):
+    biome, groups = SLICES[slice_name]
+    prefix = f'{BP_STRUCTURES}/{biome}/'
     members = {}
     for entry in archive.infolist():
         pack, sep, path = entry.filename.partition('/')
-        if sep and pack.endswith(' BP') and path.startswith(BP_STRUCTURES + '/') and path.endswith('.mcstructure'):
+        if sep and pack.endswith(' BP') and path.startswith(prefix) and path.endswith('.mcstructure'):
             members.setdefault(path, []).append(entry)
-    for group, stem in [('bones', 'bones'), ('rocks', 'deadrocks')]:
-        for variant in range(1, 7):
+    for group, stem, variants in groups:
+        for variant in range(1, variants + 1):
             for rotation in range(1, 5):
                 member = f'{group}/{variant}/bg_vp_{stem}_{variant}_rotation_{rotation}.mcstructure'
-                entries = members.get(f'{BP_STRUCTURES}/{member}', [])
+                entries = members.get(prefix + member, [])
                 if len(entries) != 1:
                     raise ValueError(f'{member}: expected one source entry, found {len(entries)}')
                 try:
-                    data = java_nbt(convert(archive.read(entries[0])))
+                    data = java_nbt(convert(archive.read(entries[0]), slice_name))
                 except ValueError as exc:
                     raise ValueError(f'{member}: {exc}') from exc
-                yield JAVA_STRUCTURES / group / str(variant) / f'{rotation}.nbt', data
+                yield JAVA_STRUCTURES / biome / group / str(variant) / f'{rotation}.nbt', data
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path, help='local original .mcaddon archive')
     parser.add_argument('resources', type=Path, help='target Java resource root')
+    parser.add_argument('--slice', choices=SLICES, action='append',
+                        help='template family to convert; specify at most once (default: dead)')
     args = parser.parse_args()
+    if args.slice and len(args.slice) > 1:
+        parser.error('--slice may only be specified once')
+    slice_name = args.slice[0] if args.slice else 'dead'
     try:
         # Validate the full slice before creating or replacing any output file.
         with zipfile.ZipFile(args.archive) as archive:
-            templates = list(archive_templates(archive))
+            templates = list(archive_templates(archive, slice_name))
         for path, data in templates:
             target = args.resources / path
             target.parent.mkdir(parents=True, exist_ok=True)

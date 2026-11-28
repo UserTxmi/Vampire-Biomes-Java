@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "AAA"
+  ],
+  "key": {
+    "A": "bg_vampirebiome:plasmatic_bricks"
+  },
+  "result": {
+    "id": "bg_vampirebiome:plasmatic_bricks_slab",
+    "count": 6
+  }
+}

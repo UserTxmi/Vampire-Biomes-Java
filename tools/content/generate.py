@@ -12,7 +12,8 @@ ITEMS = ('elder_vampire_heart', 'hunter_heart', 'plasmatic_bone', 'vampiric_hear
 BLOCKS = {'mossy_rocks': 'pickaxe', 'rocks': 'pickaxe', 'plasmatic_bricks': 'pickaxe', 'skull_block': 'shovel'}
 # Gameplay resources own these blocks; only their vanilla mining tags are generated here.
 GAMEPLAY_TOOL_TAGS = {
-    'pickaxe': ('mossy_rocks_slab', 'rocks_slab', 'rocks_stair', 'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall'),
+    'pickaxe': ('mossy_rocks_slab', 'rocks_slab', 'rocks_stair', 'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall',
+                'plasmatic_bricks_slab'),
     'shovel': ('profane_dirt', 'profane_dirt_bones', 'vampire_path'),
 }
 VANILLA_INGREDIENTS = {'minecraft:bone', 'minecraft:cobblestone', 'minecraft:moss_block'}

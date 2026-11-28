@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:plasmatic_bricks_slab_names",
+  "max_ticks": 1,
+  "setup_ticks": 1,
+  "structure": "minecraft:empty"
+}

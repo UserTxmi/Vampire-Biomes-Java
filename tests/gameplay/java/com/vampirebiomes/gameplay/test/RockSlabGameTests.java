@@ -1,7 +1,10 @@
 package com.vampirebiomes.gameplay.test;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
@@ -11,6 +14,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
@@ -18,6 +22,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,7 +30,9 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -36,6 +43,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class RockSlabGameTests implements ModInitializer {
+    private static final String PLASMATIC_SLAB = "plasmatic_bricks_slab";
+
     @Override
     public void onInitialize() {
         register("slab_placement", RockSlabGameTests::placement);
@@ -43,6 +52,10 @@ public final class RockSlabGameTests implements ModInitializer {
         register("slab_recipes", RockSlabGameTests::recipes);
         register("slab_base_preservation", RockSlabGameTests::basePreservation);
         register("slab_names", RockSlabGameTests::names);
+        register("plasmatic_bricks_slab_names", RockSlabGameTests::plasmaticNames);
+        register("plasmatic_bricks_slab_placement", RockSlabGameTests::plasmaticPlacement);
+        register("plasmatic_bricks_slab_recipe", RockSlabGameTests::plasmaticRecipe);
+        register("plasmatic_bricks_slab_mining", RockSlabGameTests::plasmaticMining);
     }
 
     private static void register(String name, Consumer<GameTestHelper> helper) {
@@ -67,6 +80,121 @@ public final class RockSlabGameTests implements ModInitializer {
 
     private static String translationKey(Component name) {
         return name.getContents() instanceof TranslatableContents contents ? contents.getKey() : name.toString();
+    }
+
+    private static void plasmaticNames(GameTestHelper test) {
+        var slab = block(test, PLASMATIC_SLAB);
+        var item = BuiltInRegistries.ITEM.getOptional(id(PLASMATIC_SLAB))
+                .orElseThrow(() -> test.assertionException("Plasmatic Bricks Slab item not registered"));
+        test.assertValueEqual(slab.asItem(), item, "Plasmatic Bricks Slab block item");
+        var keys = List.of(translationKey(slab.getName()), translationKey(new ItemStack(item).getHoverName()));
+        for (var locale : Map.of("en_us", "Plasmatic Bricks Slab",
+                "es_es", "Losa de ladrillos plasmáticos", "es_mx", "Losa de ladrillos plasmáticos",
+                "pt_br", "Laje de Tijolos Plasmáticos").entrySet()) {
+            for (var key : keys) {
+                var parts = key.split("[.]", 3);
+                test.assertValueEqual(parts.length, 3, "Namespaced slab translation key");
+                var resource = "/assets/" + parts[1] + "/lang/" + locale.getKey() + ".json";
+                try (var input = RockSlabGameTests.class.getResourceAsStream(resource)) {
+                    if (input == null) throw test.assertionException("Missing " + resource);
+                    var table = new HashMap<String, String>();
+                    Language.loadFromJson(input, table::put);
+                    test.assertValueEqual(table.get(key), locale.getValue(), resource + " " + key);
+                } catch (IOException e) {
+                    throw test.assertionException("Could not read " + resource + ": " + e.getMessage());
+                }
+            }
+        }
+        test.succeed();
+    }
+
+    private static void plasmaticPlacement(GameTestHelper test) {
+        var slab = block(test, PLASMATIC_SLAB);
+        test.assertTrue(slab instanceof SlabBlock, "Plasmatic Bricks Slab is not a native slab");
+        var state = slab.defaultBlockState();
+        test.assertValueEqual(state.getValue(SlabBlock.TYPE), SlabType.BOTTOM, "default slab type");
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var pos = new BlockPos(3, 3, 3);
+        var absolute = test.absolutePos(pos);
+        var level = test.getLevel();
+        for (var type : List.of(SlabType.BOTTOM, SlabType.TOP)) {
+            boolean bottom = type == SlabType.BOTTOM;
+            var support = bottom ? pos.below() : pos.above();
+            var face = bottom ? Direction.UP : Direction.DOWN;
+            test.setBlock(pos, Blocks.AIR);
+            test.setBlock(support, Blocks.STONE);
+            var held = new ItemStack(slab, 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+            use(test, player, support, face, bottom ? 1.0 : 0.0);
+            var single = state.setValue(SlabBlock.TYPE, type).setValue(SlabBlock.WATERLOGGED, false);
+            test.assertBlockState(pos, single);
+            test.assertValueEqual(Block.stateById(Block.getId(single)), single, "synchronized single slab state");
+            test.assertValueEqual(single.getCollisionShape(level, absolute).bounds(),
+                    new AABB(0, bottom ? 0 : 0.5, 0, 1, bottom ? 0.5 : 1, 1), "single slab collision");
+            test.assertValueEqual(held.getCount(), 1, "single placement consumed one slab");
+            use(test, player, pos, face, 0.5);
+            var doubled = single.setValue(SlabBlock.TYPE, SlabType.DOUBLE);
+            test.assertBlockState(pos, doubled);
+            test.assertValueEqual(Block.stateById(Block.getId(doubled)), doubled, "synchronized double slab state");
+            test.assertValueEqual(doubled.getCollisionShape(level, absolute).bounds(),
+                    new AABB(0, 0, 0, 1, 1, 1), "double slab collision");
+            test.assertTrue(held.isEmpty(), "merging consumed the second slab");
+            test.setBlock(support, Blocks.AIR);
+        }
+        test.succeed();
+    }
+
+    private static void plasmaticRecipe(GameTestHelper test) {
+        var ingredient = block(test, "plasmatic_bricks").asItem();
+        var brick = new ItemStack(ingredient);
+        var row = List.of(brick, brick, brick);
+        checkRecipe(test, PLASMATIC_SLAB, CraftingInput.of(3, 1, row), 6);
+        var level = test.getLevel();
+        var manager = level.getServer().getRecipeManager();
+        for (var invalid : List.of(CraftingInput.of(1, 3, row), CraftingInput.of(2, 1, List.of(brick, brick)),
+                CraftingInput.of(3, 1, List.of(brick, new ItemStack(Items.NETHER_BRICKS), brick)))) {
+            test.assertFalse(manager.getRecipeFor(RecipeType.CRAFTING, invalid, level)
+                    .filter(match -> match.id().identifier().equals(id(PLASMATIC_SLAB))).isPresent(),
+                    "Plasmatic Bricks Slab recipe accepted an invalid layout or mixed ingredients");
+        }
+        checkUnlock(test, PLASMATIC_SLAB, ingredient, Items.NETHER_BRICKS, block(test, "rocks").asItem());
+        test.succeed();
+    }
+
+    private static void plasmaticMining(GameTestHelper test) {
+        var level = test.getLevel();
+        var pos = new BlockPos(8, 3, 8);
+        var absolute = test.absolutePos(pos);
+        var area = new AABB(absolute).inflate(1);
+        test.assertValueEqual(test.getBounds().intersect(area), area, "Drop query inside fixture");
+        var chunk = ChunkPos.containing(absolute);
+        test.assertTrue(level.areEntitiesActuallyLoadedAndTicking(chunk), "Mining chunk not ready: " + chunk);
+        test.assertTrue(level.getGameRules().get(GameRules.BLOCK_DROPS), "Survival drop test requires block drops enabled");
+        var slab = block(test, PLASMATIC_SLAB);
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(test.absolutePos(pos.west(2))));
+            player.setOnGround(true);
+            for (var type : SlabType.values()) {
+                var state = slab.defaultBlockState().setValue(SlabBlock.TYPE, type);
+                for (var tool : List.of(Items.WOODEN_PICKAXE, Items.IRON_AXE)) {
+                    var context = type + " slab broken with " + tool;
+                    test.setBlock(pos, state);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
+                    test.assertTrue(player.gameMode.destroyBlock(absolute), context + " was not removed");
+                    test.assertBlockPresent(Blocks.AIR, pos);
+                    var drops = level.getEntitiesOfClass(ItemEntity.class, area);
+                    int count = tool == Items.WOODEN_PICKAXE ? (type == SlabType.DOUBLE ? 2 : 1) : 0;
+                    test.assertValueEqual(drops.size(), count == 0 ? 0 : 1, context + " drop entities");
+                    test.assertItemEntityCountIs(slab.asItem(), pos, 1, count);
+                    drops.forEach(ItemEntity::discard);
+                }
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
     }
 
     private static void placement(GameTestHelper test) {

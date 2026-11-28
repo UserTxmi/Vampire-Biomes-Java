@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -32,6 +33,9 @@ public final class PortContent {
         registerBlock("mossy_rocks", stoneProperties());
         registerBlock("rocks", stoneProperties());
         registerBlock("plasmatic_bricks", stoneProperties());
+        var slabDescription = "block.vampirebiomes_slabs.plasmatic_bricks_slab";
+        registerBlock("plasmatic_bricks_slab", SlabBlock::new, stoneProperties().overrideDescription(slabDescription),
+                new Item.Properties().overrideDescription(slabDescription));
         registerWall("rocks_wall");
         registerWall("mossy_rocks_wall");
         registerBlock("skull_block", BlockBehaviour.Properties.of()

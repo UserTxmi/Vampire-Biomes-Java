@@ -58,6 +58,12 @@ The source loot script (`main.js` 12159–12171, 8286–8326) gives one Profane 
 - `vampirebiomes:vampire_path_loot` checks survival mining with an empty hand and a shovel, no scripted drop with Silk Touch or in Creative, denied Adventure mining, and the disabled block-drops rule for mining and explosions. It does not sample random explosion rolls.
 - `vampirebiomes:vampire_path_registration` checks the block/item, both name keys against all four packaged locales, Natural Blocks, the shovel tag, hitboxes, light dampening, resistance, sound type, and digging times. Python checks the model references and source sprite hashes. Neither test checks client rendering.
 
+## Plasmatic Bricks Slab
+
+Three Plasmatic Bricks in one horizontal row at a crafting table make six Plasmatic Bricks Slabs. Getting Plasmatic Bricks unlocks the recipe. The Java slab uses native bottom, top, and double states and reuses the Plasmatic Bricks sprite. The source block defines half-height collision for either single slab and uses the Plasmatic Bricks texture. With block drops enabled, Survival mining with a pickaxe drops one slab from either single half or two from a double; an axe drops nothing. Java uses its native block loot and mining tag. This does not port Bedrock's separate slab explosion handler or establish the fallback for the source's missing `loot_tables/empty.json`.
+
+- `vampirebiomes:plasmatic_bricks_slab_*` checks block and stack names in all four packaged locales, placement and merging from both slab halves, recipe layout, yield and unlock, and exact Survival mining drops with a pickaxe and an axe in the bounded Profane Ground fixture. The existing `vampirebiomes:slab_*` cases continue to check the two Rocks slab variants.
+
 ## Rocks Stairs
 
 Rocks Stairs appear in the Building Blocks creative tab. Six plain Rocks in the Bedrock staircase layout (`A  ` / `AA ` / `AAA`) craft four Rocks Stairs at a crafting table. Picking up Rocks unlocks the recipe. The Java block uses the plain Rocks sprite and native stair orientation, corner models, and waterlogging. Its collision box is only the selected half, as declared in the Bedrock block definition. This does not reproduce or verify the separate Bedrock stair-collision script.

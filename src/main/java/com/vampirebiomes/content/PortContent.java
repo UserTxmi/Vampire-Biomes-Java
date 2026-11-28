@@ -31,6 +31,7 @@ public final class PortContent {
 
         registerBlock("mossy_rocks", stoneProperties());
         registerBlock("rocks", stoneProperties());
+        registerBlock("plasmatic_bricks", stoneProperties());
         registerWall("rocks_wall");
         registerWall("mossy_rocks_wall");
         registerBlock("skull_block", BlockBehaviour.Properties.of()

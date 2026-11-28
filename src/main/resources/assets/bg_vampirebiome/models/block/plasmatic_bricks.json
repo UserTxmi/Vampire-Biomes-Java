@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "bg_vampirebiome:block/plasmatic_bricks"
+  }
+}

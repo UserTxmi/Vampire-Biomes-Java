@@ -1,0 +1,17 @@
+{
+  "category": "building",
+  "key": {
+    "I": "bg_vampirebiome:plasma_drop",
+    "X": "minecraft:nether_brick"
+  },
+  "pattern": [
+    "XXX",
+    "III",
+    "XXX"
+  ],
+  "result": {
+    "count": 3,
+    "id": "bg_vampirebiome:plasmatic_bricks"
+  },
+  "type": "minecraft:crafting_shaped"
+}

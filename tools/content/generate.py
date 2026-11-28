@@ -9,15 +9,20 @@ from zipfile import BadZipFile, ZipFile
 
 NS = 'bg_vampirebiome'
 ITEMS = ('elder_vampire_heart', 'hunter_heart', 'plasmatic_bone', 'vampiric_heart', 'villager_heart')
-BLOCKS = {'mossy_rocks': 'pickaxe', 'rocks': 'pickaxe', 'skull_block': 'shovel'}
+BLOCKS = {'mossy_rocks': 'pickaxe', 'rocks': 'pickaxe', 'plasmatic_bricks': 'pickaxe', 'skull_block': 'shovel'}
 # Gameplay resources own these blocks; only their vanilla mining tags are generated here.
 GAMEPLAY_TOOL_TAGS = {
     'pickaxe': ('mossy_rocks_slab', 'rocks_slab', 'rocks_stair', 'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall'),
     'shovel': ('profane_dirt', 'profane_dirt_bones', 'vampire_path'),
 }
-VANILLA_INGREDIENTS = {'minecraft:bone', 'minecraft:cobblestone', 'minecraft:moss_block'}
+VANILLA_INGREDIENTS = {'minecraft:bone', 'minecraft:cobblestone', 'minecraft:moss_block', 'minecraft:nether_brick'}
+# Bedrock netherbrick is the individual brick; nether_brick there is the block.
+BEDROCK_INGREDIENT_IDS = {'minecraft:netherbrick': 'minecraft:nether_brick'}
 # PortGameplay registers this dependency and owns its resources; do not emit them here.
-GAMEPLAY_INGREDIENTS = {f'{NS}:plasmatic_bone': {f'{NS}:plasma_drop'}}
+GAMEPLAY_INGREDIENTS = {
+    f'{NS}:plasmatic_bone': {f'{NS}:plasma_drop'},
+    f'{NS}:plasmatic_bricks': {f'{NS}:plasma_drop'},
+}
 ASSETS = f'assets/{NS}'
 DATA = f'data/{NS}'
 
@@ -45,8 +50,12 @@ def import_slice(archive):
     block_textures = read_json(f'{rp}/blocks.json')
     item_atlas = read_json(f'{rp}/textures/item_texture.json')['texture_data']
     block_atlas = read_json(f'{rp}/textures/terrain_texture.json')['texture_data']
-    source_names = dict(line.split('=', 1) for line in archive.read(f'{rp}/texts/en_US.lang')
-                        .decode('utf-8-sig').splitlines() if line and not line.startswith('#') and '=' in line)
+
+    def read_names(locale):
+        return dict(line.split('=', 1) for line in archive.read(f'{rp}/texts/{locale}.lang')
+                    .decode('utf-8-sig').splitlines() if line and not line.startswith('#') and '=' in line)
+
+    source_names = read_names('en_US')
     outputs = {}
 
     def emit(path, payload):
@@ -88,6 +97,10 @@ def import_slice(archive):
                 'random_sequence': f'{NS}:blocks/{name}',
             })
     emit(f'{ASSETS}/lang/en_us.json', names)
+    for locale in ('es_ES', 'es_MX', 'pt_BR'):
+        emit(f'{ASSETS}/lang/{locale.lower()}.json', {
+            f'block.{NS}.plasmatic_bricks': read_names(locale)[f'tile.{NS}:plasmatic_bricks.name'],
+        })
     for tool in sorted(set(BLOCKS.values())):
         names = [name for name, use in BLOCKS.items() if use == tool]
         names.extend(GAMEPLAY_TOOL_TAGS.get(tool, ()))
@@ -113,8 +126,9 @@ def import_slice(archive):
         rid = recipe['description']['identifier']
         if recipe_type != 'minecraft:recipe_shaped' or recipe['tags'] != ['crafting_table']:
             raise ValueError(f'{rid} uses an unsupported recipe type or station')
-        key = {symbol: ingredient if isinstance(ingredient, str) else ingredient['item']
-               for symbol, ingredient in recipe['key'].items()}
+        key = {symbol: BEDROCK_INGREDIENT_IDS.get(item, item)
+               for symbol, ingredient in recipe['key'].items()
+               for item in [ingredient if isinstance(ingredient, str) else ingredient['item']]}
         available = slice_ids | VANILLA_INGREDIENTS | GAMEPLAY_INGREDIENTS.get(rid, set())
         missing = sorted(set(key.values()) - available)
         if missing:

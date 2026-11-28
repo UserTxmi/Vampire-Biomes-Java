@@ -21,6 +21,7 @@ NAMES = {
     'villager_heart': 'Villager Heart',
     'mossy_rocks': 'Mossy Rocks',
     'rocks': 'Rocks',
+    'plasmatic_bricks': 'Plasmatic Bricks',
     'skull_block': 'Skull Block',
 }
 TEXTURES = {
@@ -31,21 +32,28 @@ TEXTURES = {
     'villager_heart': '72137c076179d42971d042d380cf1efafc752f2e4950cc6dad5c81aafc3e2455',
     'mossy_rocks': '5b07d691eb456505dcc499ceddf35ace2eb39c11c7a7f3dbe194a547040e3a15',
     'rocks': '27d6cf7f9619d01f734d76d3e4dd3b5cba17a9ec67437c0a629f6ee67d5b9bbe',
+    'plasmatic_bricks': 'c0eb04a9c42ccec598d5b6c2ac9607c06eb3bd320bfde51c4864612ca1f3254d',
     'skull_block': '76470fffcaa5766c5a63148196c3ea84190b46a3542fe308026827a8f2716ec6',
 }
 PLASMATIC_BONE = 'plasmatic_bone'
 BLOCK_RECIPES = {
-    'mossy_rocks': ([' I ', 'IXI', ' I '], {'I': 'minecraft:cobblestone', 'X': 'minecraft:moss_block'}, 4, 'cobblestone'),
-    'rocks': (['A'], {'A': 'minecraft:cobblestone'}, 4, 'cobblestone'),
-    'skull_block': (['AAA', 'AAA', 'AAA'], {'A': 'minecraft:bone'}, 3, 'bone'),
+    'mossy_rocks': ([' I ', 'IXI', ' I '], {'I': 'minecraft:cobblestone', 'X': 'minecraft:moss_block'}, 4,
+                    'minecraft:cobblestone'),
+    'rocks': (['A'], {'A': 'minecraft:cobblestone'}, 4, 'minecraft:cobblestone'),
+    'plasmatic_bricks': (['XXX', 'III', 'XXX'], {'X': 'minecraft:nether_brick', 'I': f'{NS}:plasma_drop'}, 3,
+                         f'{NS}:plasma_drop'),
+    'skull_block': (['AAA', 'AAA', 'AAA'], {'A': 'minecraft:bone'}, 3, 'minecraft:bone'),
 }
 BONE_PATTERN = ['AAA', 'ABA', 'AAA']
 BONE_KEY = {'A': f'{NS}:plasma_drop', 'B': 'minecraft:bone'}
 REPORT = (
-    'Imported 5 standalone items, 3 blocks with block items, 4 recipes, 3 loot tables, 8 textures.\n'
+    'Imported 5 standalone items, 4 blocks with block items, 5 recipes, 4 loot tables, 9 textures.\n'
     'Skipped bg_vampirebiome:mossy_rocks_slab: output not in slice\n'
     'Skipped bg_vampirebiome:mossy_rocks_stair: output not in slice\n'
     'Skipped bg_vampirebiome:mossy_rocks_wall: output not in slice\n'
+    'Skipped bg_vampirebiome:plasmatic_bricks_slab: output not in slice\n'
+    'Skipped bg_vampirebiome:plasmatic_bricks_stair: output not in slice\n'
+    'Skipped bg_vampirebiome:plasmatic_bricks_wall: output not in slice\n'
     'Skipped bg_vampirebiome:rocks_slab: output not in slice\n'
     'Skipped bg_vampirebiome:rocks_stair: output not in slice\n'
     'Skipped bg_vampirebiome:rocks_wall: output not in slice\n'
@@ -102,7 +110,7 @@ class JavaContentTest(unittest.TestCase):
                     'parent': 'minecraft:recipes/root',
                     'criteria': {
                         'has_ingredient': {'trigger': 'minecraft:inventory_changed',
-                                           'conditions': {'items': [{'items': f'minecraft:{trigger_item}'}]}},
+                                           'conditions': {'items': [{'items': trigger_item}]}},
                         'has_the_recipe': {'trigger': 'minecraft:recipe_unlocked', 'conditions': {'recipes': item}},
                     },
                     'requirements': [['has_ingredient', 'has_the_recipe']],
@@ -146,7 +154,7 @@ class JavaContentTest(unittest.TestCase):
     def test_native_block_loot_and_tool_tags(self):
         data = RESOURCES / 'data'
         entries = {
-            'pickaxe': ['mossy_rocks', 'rocks', 'mossy_rocks_slab', 'rocks_slab', 'rocks_stair',
+            'pickaxe': ['mossy_rocks', 'rocks', 'plasmatic_bricks', 'mossy_rocks_slab', 'rocks_slab', 'rocks_stair',
                         'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall'],
             'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path'],
         }

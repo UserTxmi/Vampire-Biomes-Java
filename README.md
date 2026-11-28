@@ -1,5 +1,24 @@
 # Vampire Biomes Java
 
+## Port progress · Fabric 26.3
+
+**1 of 10 completion milestones** · `■□□□□□□□□□` **10%**
+
+Each segment is one **finished and verified milestone**, not an estimate of hours or a count of commits. Partial work is shown below but earns no full segment. Update the evidence with every verified feature before pushing it; move the bar only when a milestone passes its finish check.
+
+| Milestone | State | Evidence or finish check |
+|---|---|---|
+| 01 · Fabric runtime | **Verified** | Java 26.3 build, client resource load, and isolated server GameTests passed. |
+| 02 · Blocks and items | In progress | 3 blocks, 5 standalone materials, and 2 foods registered and tested; finish the source catalog. |
+| 03 · Survival acquisition | In progress | 3 of 132 source recipes ported; finish recipes, loot, and trades. |
+| 04 · Structure templates | In progress | 48 of 311 templates converted, compared with source, and checked in the JAR. |
+| 05 · Terrain and placement | Open | Verify the biomes and their natural feature and structure placement in generated worlds. |
+| 06 · Creatures and spawning | Open | Verify native entities, spawn rules, AI, and encounters against the source. |
+| 07 · Scripted interactions | In progress | Both `onConsume.js` effects passed GameTests; finish remaining item, block, and world interactions. |
+| 08 · Vampire progression | In progress | Beef plasma intake and level cap tested; finish transformation, progression, and persistence checks. |
+| 09 · Client presentation | In progress | Resource loading verified; finish in-world models, animation, sound, and UI checks. |
+| 10 · End-to-end parity | Open | Play through the port in a fresh survival world and verify save/reload on the target release. |
+
 A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, three blocks with matching items, recipes and loot, and two foods. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. Plasmatic Beef applies Hunger I for 30 seconds to any eater. It also restores up to eight plasma to players marked as vampires in their player data; the `isVampire` entity tag alone does not qualify. The mod also includes [48 manually placeable bone and rock templates](tools/world/README.md). Natural world generation, mobs, vampire progression, and survival acquisition for Garlic and Plasmatic Beef are not ported. See [gameplay checks](tests/gameplay/README.md) for commands to try both foods in a fresh world.
 
 ## Build and install

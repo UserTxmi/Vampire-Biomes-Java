@@ -9,17 +9,17 @@ Each segment is one **finished and verified milestone**, not an estimate of hour
 | Milestone | State | Evidence or finish check |
 |---|---|---|
 | 01 · Fabric runtime | **Verified** | Java 26.3 build, client resource load, and isolated server GameTests passed. |
-| 02 · Blocks and items | In progress | 3 blocks, 5 standalone materials, and 2 foods registered and tested; finish the source catalog. |
-| 03 · Survival acquisition | In progress | 3 of 132 source recipes ported; finish recipes, loot, and trades. |
+| 02 · Blocks and items | In progress | 3 blocks, 5 standalone materials, and 3 consumables registered and tested; finish the source catalog. |
+| 03 · Survival acquisition | In progress | 4 of 132 source recipes ported. Plasmatic Beef crafting and both ingredient unlocks passed server tests; natural Plasma Drop acquisition is pending. |
 | 04 · Structure templates | In progress | 48 of 311 templates converted, compared with source, and checked in the JAR. |
 | 05 · Terrain and placement | Open | Verify the biomes and their natural feature and structure placement in generated worlds. |
 | 06 · Creatures and spawning | Open | Verify native entities, spawn rules, AI, and encounters against the source. |
 | 07 · Scripted interactions | In progress | Both `onConsume.js` effects passed GameTests; finish remaining item, block, and world interactions. |
-| 08 · Vampire progression | In progress | Beef plasma intake and level cap tested; finish transformation, progression, and persistence checks. |
+| 08 · Vampire progression | In progress | Beef and Plasma Drop intake and the level cap tested; finish transformation, progression, and persistence checks. |
 | 09 · Client presentation | In progress | Resource loading verified; finish in-world models, animation, sound, and UI checks. |
 | 10 · End-to-end parity | Open | Play through the port in a fresh survival world and verify save/reload on the target release. |
 
-A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, three blocks with matching items, recipes and loot, and two foods. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. Plasmatic Beef applies Hunger I for 30 seconds to any eater. It also restores up to eight plasma to players marked as vampires in their player data; the `isVampire` entity tag alone does not qualify. The mod also includes [48 manually placeable bone and rock templates](tools/world/README.md). Natural world generation, mobs, vampire progression, and survival acquisition for Garlic and Plasmatic Beef are not ported. See [gameplay checks](tests/gameplay/README.md) for commands to try both foods in a fresh world.
+A partial native Fabric port of Vampire Biomes for **Minecraft Java Edition 26.3**. The current slice includes five material items, three blocks with matching items, recipes and loot, and three consumables. Garlic applies Poison I for 15 seconds to an eater tagged `isVampire`; the tag is not a vampire transformation. Plasmatic Beef applies Hunger I for 30 seconds to any eater. It also restores up to eight plasma to players marked as vampires in their player data; the `isVampire` entity tag alone does not qualify. The mod also includes [48 manually placeable bone and rock templates](tools/world/README.md). Plasma Drops grant vampires one plasma even at full hunger, without restoring vanilla food points. Surround rotten flesh with eight drops to craft Plasmatic Beef. Natural sources of Garlic and Plasma Drops, natural world generation, mobs, and full vampire progression are still pending. See [gameplay checks](tests/gameplay/README.md) to try the consumables in a fresh world.
 
 ## Build and install
 
@@ -32,6 +32,6 @@ Install the JAR from `build/libs/` with Fabric Loader **0.20.1** or newer and Fa
 
 ## Verify
 
-`build` runs the headless Fabric GameTests. To run them independently, replace `build` with `runGameTest` in the command above. Server state stays in `.local/gametest/`; the XML report is at `build/test-results/gameTest/results.xml`. The suite checks content registration and consumption of both foods, not client rendering or full Bedrock parity.
+`build` runs the headless Fabric GameTests. To run them independently, replace `build` with `runGameTest` in the command above. Server state stays in `.local/gametest/`; the XML report is at `build/test-results/gameTest/results.xml`. The suite checks content registration, consumption of Garlic, Plasmatic Beef and Plasma Drops, and the Beef crafting recipe and its unlocks. It does not check client rendering, save/reload, or natural acquisition.
 
 Run the content resource tests with `python -B -m unittest discover -s tests/content -v`. The archive reproduction check is skipped if the local original add-on archive is absent.

@@ -1,0 +1,27 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_plasma_drop": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{"items": "bg_vampirebiome:plasma_drop"}]
+      }
+    },
+    "has_rotten_flesh": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{"items": "minecraft:rotten_flesh"}]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "bg_vampirebiome:plasmatic_beef"
+      }
+    }
+  },
+  "requirements": [["has_plasma_drop", "has_rotten_flesh", "has_the_recipe"]],
+  "rewards": {
+    "recipes": ["bg_vampirebiome:plasmatic_beef"]
+  }
+}

@@ -1,5 +1,6 @@
 package com.vampirebiomes.gameplay.test;
 
+import com.vampirebiomes.gameplay.VampirePlayerData;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -47,6 +48,8 @@ public final class GarlicGameTests implements ModInitializer {
             test.assertFalse(player.hasEffect(MobEffects.POISON), Component.literal("Untagged eater was poisoned"));
 
             player.addTag("isVampire");
+            player.setAttached(VampirePlayerData.IS_VAMPIRE, true);
+            player.setAttached(VampirePlayerData.PLASMA, 2.0);
             player.getFoodData().setFoodLevel(20);
             test.assertFalse(stack.use(player.level(), player, HAND).consumesAction(), Component.literal("Full eater could eat Garlic"));
             test.assertFalse(player.isUsingItem(), Component.literal("Full eater started eating Garlic"));
@@ -64,6 +67,8 @@ public final class GarlicGameTests implements ModInitializer {
             }
             test.assertValueEqual(poison.getDuration(), 300, "Poison duration (ticks)");
             test.assertValueEqual(poison.getAmplifier(), 0, "Poison amplifier");
+            test.assertValueEqual(player.getAttachedOrElse(VampirePlayerData.PLASMA, 0.0), 2.0,
+                    "Garlic must not restore plasma even for a vampire player");
         } finally {
             player.level().getServer().getPlayerList().remove(player);
         }

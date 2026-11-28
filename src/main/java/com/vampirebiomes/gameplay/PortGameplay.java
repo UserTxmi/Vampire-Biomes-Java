@@ -43,6 +43,16 @@ public final class PortGameplay {
                 .food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.6F).build(),
                         Consumables.defaultFood().consumeSeconds(2.0F).build())
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F))));
+
+        ResourceKey<Item> plasmaDrop = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_drop"));
+        Registry.register(BuiltInRegistries.ITEM, plasmaDrop, new PlasmaFoodItem(new Item.Properties()
+                .setId(plasmaDrop)
+                .overrideDescription("item.vampirebiomes.plasma_drop")
+                .stacksTo(64)
+                .food(new FoodProperties.Builder().alwaysEdible().build(),
+                        Consumables.defaultFood().consumeSeconds(2.0F).build())
+                .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F)), 1));
     }
 
     private static final class GarlicItem extends Item {
@@ -61,27 +71,42 @@ public final class PortGameplay {
         }
     }
 
-    private static final class PlasmaticBeefItem extends Item {
-        private static final int PLASMA_NUTRITION = 8;
+    private static class PlasmaFoodItem extends Item {
+        private final int plasmaNutrition;
 
-        private PlasmaticBeefItem(Properties properties) {
+        private PlasmaFoodItem(Properties properties, int plasmaNutrition) {
             super(properties);
+            this.plasmaNutrition = plasmaNutrition;
         }
 
         @Override
         public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity eater) {
             ItemStack remaining = super.finishUsingItem(stack, level, eater);
-            // Bedrock's plasmatic_beef_effect applies regardless of vampire status.
             if (!level.isClientSide() && !eater.isRemoved()) {
-                eater.addEffect(new MobEffectInstance(MobEffects.HUNGER, 30 * 20, 0));
+                afterEating(eater);
                 // The separate plasma_food component checks player data, not the entity tag.
                 if (eater instanceof ServerPlayer player && player.getAttachedOrElse(VampirePlayerData.IS_VAMPIRE, false)) {
                     double current = player.getAttachedOrElse(VampirePlayerData.PLASMA, 0.0);
                     double max = 5.0 + player.getAttachedOrElse(VampirePlayerData.LEVEL, 0);
-                    player.setAttached(VampirePlayerData.PLASMA, Math.min(Math.max(0.0, current) + PLASMA_NUTRITION, max));
+                    player.setAttached(VampirePlayerData.PLASMA, Math.min(Math.max(0.0, current) + plasmaNutrition, max));
                 }
             }
             return remaining;
+        }
+
+        void afterEating(LivingEntity eater) {
+        }
+    }
+
+    private static final class PlasmaticBeefItem extends PlasmaFoodItem {
+        private PlasmaticBeefItem(Properties properties) {
+            super(properties, 8);
+        }
+
+        @Override
+        void afterEating(LivingEntity eater) {
+            // Bedrock's plasmatic_beef_effect applies regardless of vampire status.
+            eater.addEffect(new MobEffectInstance(MobEffects.HUNGER, 30 * 20, 0));
         }
     }
 }

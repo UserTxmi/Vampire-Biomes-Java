@@ -58,6 +58,16 @@ The source loot script (`main.js` 12159–12171, 8286–8326) gives one Profane 
 - `vampirebiomes:vampire_path_loot` checks survival mining with an empty hand and a shovel, no scripted drop with Silk Touch or in Creative, denied Adventure mining, and the disabled block-drops rule for mining and explosions. It does not sample random explosion rolls.
 - `vampirebiomes:vampire_path_registration` checks the block/item, both name keys against all four packaged locales, Natural Blocks, the shovel tag, hitboxes, light dampening, resistance, sound type, and digging times. Python checks the model references and source sprite hashes. Neither test checks client rendering.
 
+## Rocks Stairs
+
+Rocks Stairs appear in the Building Blocks creative tab. Six plain Rocks in the Bedrock staircase layout (`A  ` / `AA ` / `AAA`) craft four Rocks Stairs at a crafting table. Picking up Rocks unlocks the recipe. The Java block uses the plain Rocks sprite and native stair orientation, corner models, and waterlogging. Its collision box is only the selected half, as declared in the Bedrock block definition. This does not reproduce or verify the separate Bedrock stair-collision script.
+
+Survival mining with a pickaxe drops one stair; mining without a pickaxe drops nothing. This ports the source's `SELF_ON_PICKAXE` entry, not any unverified Silk Touch or explosion behavior. The archive does not contain the referenced empty loot table.
+
+- `vampirebiomes:rock_stair_registration` checks block/item IDs, Building Blocks membership, both declared collision halves, the pickaxe tag, blast resistance, and block/item labels in four locales.
+- `vampirebiomes:rock_stair_recipe` checks the recipe result, rejects wrong layouts and mixed Rocks, and verifies the recipe book unlocks on plain Rocks and not on Cobblestone or Mossy Rocks.
+- `vampirebiomes:rock_stair_mining` checks ordinary mining progress by hand and with all six source pickaxes, then breaks the stair with the server player in Survival to check the pickaxe drop and no drop by hand or with an axe. The drop query stays inside the existing Profane Ground fixture and the mining chunk must be entity-ready.
+
 ## Dead Hanging Moss
 
 `bg_vampirebiome:dead_hanging_moss` is available in Natural Blocks or via `/give @s bg_vampirebiome:dead_hanging_moss`. It hangs only from an underside, including beneath another Dead Hanging Moss segment. The original `scripts/vb/hanging_moss.js` makes the segment above a player placement `middle` if both IDs match, and restores a `tip` above a player break. The port keeps those triggers separate from template or direct state writes. Unsupported moss detaches without drops; water replaces it instead of waterlogging it. The source `main.js` adds one self-drop for survival players using shears without Silk Touch; the block has no ordinary loot.

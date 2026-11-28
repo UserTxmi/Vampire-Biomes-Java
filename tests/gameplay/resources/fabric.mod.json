@@ -10,6 +10,7 @@
       "com.vampirebiomes.gameplay.test.PlasmaticBeefGameTests",
       "com.vampirebiomes.gameplay.test.PlasmaDropGameTests",
       "com.vampirebiomes.gameplay.test.RockSlabGameTests",
+      "com.vampirebiomes.gameplay.test.RockStairGameTests",
       "com.vampirebiomes.gameplay.test.DeadBonePlacementGameTest",
       "com.vampirebiomes.gameplay.test.ProfaneGroundGameTests",
       "com.vampirebiomes.gameplay.test.VampirePathGameTests",

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "A  ",
+    "AA ",
+    "AAA"
+  ],
+  "key": {
+    "A": "bg_vampirebiome:rocks"
+  },
+  "result": {
+    "id": "bg_vampirebiome:rocks_stair",
+    "count": 4
+  }
+}

@@ -9,7 +9,8 @@
     "main": [
       "com.vampirebiomes.VampireBiomes",
       "com.vampirebiomes.content.foliage.FoliageContent",
-      "com.vampirebiomes.content.moss.HangingMossContent"
+      "com.vampirebiomes.content.moss.HangingMossContent",
+      "com.vampirebiomes.content.stairs.RockStairContent"
     ]
   },
   "depends": {

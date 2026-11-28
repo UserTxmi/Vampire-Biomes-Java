@@ -6,14 +6,14 @@ Bedrock `scripts/vb/index.js` imports `onConsume.js`, whose `bg_vampirebiome:gar
 
 The only item using `bg_vampirebiome:plasmatic_beef_effect` in the archive is `bg_vampirebiome:plasmatic_beef`. On completed use it restores four food points (4.8 saturation in Java) and applies Hunger I for 600 ticks (30 seconds) regardless of the eater's tag. Like Garlic, it cannot be eaten with a full food bar, takes 40 ticks to eat, stacks to 64, and uses a 0.5 movement multiplier. The icon and English, Spanish (Spain and Mexico), and Brazilian Portuguese names come from the archive.
 
-This ports the two `onConsume.js` effects, not vampire progression, the separate `plasma_food` component, the garlic crop or trades, or the garlic launcher. The Bedrock Plasmatic Beef recipe needs eight Plasma Drops and one Rotten Flesh; the Java port does not include Plasma Drops, this recipe, or other survival acquisition for the two foods. Use `/give` and `/tag` in a cheats-enabled world. The tag is a test/control surface, not a transformation.
+Plasmatic Beef also ports its separate `plasma_food` intake from Bedrock `main.js`. On completed server-side use, a player whose persistent vampire flag is true gains eight plasma, with negative current plasma treated as zero and the result capped at five plus vampire level. Missing plasma and vampire level both default to zero. The `isVampire` entity tag alone does not grant plasma. Vampire progression, the garlic crop and trades, and the garlic launcher are not ported. The Bedrock Plasmatic Beef recipe needs eight Plasma Drops and one Rotten Flesh; the Java port does not include Plasma Drops, this recipe, or other survival acquisition for the two foods. Use `/give` and `/tag` in a cheats-enabled world. The tag is a test/control surface, not a transformation.
 
 ## GameTest
 
 Run the Gradle wrapper's `runGameTest` task from the project root (see the [root README](../../README.md)). Loom loads `tests/gameplay` as a separate server-only test mod in `.local/gametest`; none of its classes or fixtures ship in the release JAR.
 
 - `vampirebiomes:garlic_consumption` uses the public item-use and completion hooks to check interrupted and rejected use, item and food counts, and the exact Poison amplifier and duration.
-- `vampirebiomes:plasmatic_beef_consumption` checks rejected, interrupted, and completed use through the public item hooks for both untagged and tagged eaters, including the 40-tick use duration and exact Hunger amplifier and duration.
+- `vampirebiomes:plasmatic_beef_consumption` checks rejected, interrupted, and completed use through the public item hooks, including the 40-tick use duration, food and saturation, and the exact Hunger amplifier and duration. It sets up vampire data independently of entity tags to verify that plasma only changes on completion for vampire players, covering missing values, an eight-point gain below the cap, the level-based cap, and negative starting plasma.
 - `vampirebiomes:content_registration` checks the material entries, block state IDs, block-to-item mappings, and loaded mining tool tags.
 
 ## Client smoke check

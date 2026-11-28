@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,6 +22,8 @@ public final class PortGameplay {
     }
 
     public static void initialize() {
+        VampirePlayerData.initialize();
+
         ResourceKey<Item> garlic = ResourceKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath("bg_vampirebiome", "garlic"));
         Registry.register(BuiltInRegistries.ITEM, garlic, new GarlicItem(new Item.Properties()
@@ -59,6 +62,8 @@ public final class PortGameplay {
     }
 
     private static final class PlasmaticBeefItem extends Item {
+        private static final int PLASMA_NUTRITION = 8;
+
         private PlasmaticBeefItem(Properties properties) {
             super(properties);
         }
@@ -69,6 +74,12 @@ public final class PortGameplay {
             // Bedrock's plasmatic_beef_effect applies regardless of vampire status.
             if (!level.isClientSide() && !eater.isRemoved()) {
                 eater.addEffect(new MobEffectInstance(MobEffects.HUNGER, 30 * 20, 0));
+                // The separate plasma_food component checks player data, not the entity tag.
+                if (eater instanceof ServerPlayer player && player.getAttachedOrElse(VampirePlayerData.IS_VAMPIRE, false)) {
+                    double current = player.getAttachedOrElse(VampirePlayerData.PLASMA, 0.0);
+                    double max = 5.0 + player.getAttachedOrElse(VampirePlayerData.LEVEL, 0);
+                    player.setAttached(VampirePlayerData.PLASMA, Math.min(Math.max(0.0, current) + PLASMA_NUTRITION, max));
+                }
             }
             return remaining;
         }

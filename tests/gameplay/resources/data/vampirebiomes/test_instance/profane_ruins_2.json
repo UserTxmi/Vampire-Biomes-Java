@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:profane_ruins_2",
+  "max_ticks": 1,
+  "setup_ticks": 1,
+  "structure": "vampirebiomes:profane_ruins_fixture"
+}

@@ -33,6 +33,18 @@ no explicit air. The source natural placement requires a 64-position Profane
 Grass check and grounded, unburied, air-only placement. This port ships only
 templates, not the natural generation rules.
 
+The four Profane Ruins templates are independent source saves, not rotations
+computed from a single template. Place one with
+`/place template bg_vampirebiome:profane/ruins/1/1 ~ ~ ~`; change the final
+number to 1–4 and leave the command rotation at its default. The templates
+require Profane Leaves and Dead Hanging Moss. They contain no explicit air,
+so cells omitted in the saves leave existing blocks alone. Slabs and stairs
+are converted dry. Stair corners are derived from the saved neighbors using
+Java 26.3's stair rules, not read from Bedrock state. Use a dry, unobstructed
+site to reproduce the tested placement; wet terrain or existing stairs can
+change the result. Bedrock visual and terrain parity and natural generation
+are not verified by this port.
+
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
@@ -42,12 +54,14 @@ python -B tools/world/convert_structures.py "Vampire Biomes Add-On 1.0.0 (addon)
 python -B tools/world/convert_structures.py --slice black-roots "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Rocks only: 16 templates
 python -B tools/world/convert_structures.py --slice profane-rocks "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Ruins only: 4 templates
+python -B tools/world/convert_structures.py --slice profane-ruins "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 ```
 
 Omit `--slice` to select `dead`, or specify it once to select `dead`,
-`black-roots`, or `profane-rocks`. Repeating `--slice`, even with the same value, is a CLI error
-(exit status 2) and leaves output unchanged.
+`black-roots`, `profane-rocks`, or `profane-ruins`. Repeating `--slice`, even
+with the same value, is a CLI error (exit status 2) and leaves output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in
@@ -56,7 +70,7 @@ templates.
 
 The [server GameTests](../../tests/gameplay/README.md#gametest) check manual
 placement of one template from each of the Dead Bones, Black Roots, and Profane
-Rocks families, not natural generation.
+Rocks families and all four Profane Ruins saves, not natural generation.
 The Python tests verify output bounds, palette and block states, and the distinction
 between omitted cells and explicit air. With the local archive present they
 also independently compare every generated template's reconstructed grid to

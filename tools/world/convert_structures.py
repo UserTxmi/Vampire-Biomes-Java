@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert Dead Biome, Black Roots, or Profane Rocks templates from the local add-on ZIP."""
+"""Convert Dead Biome, Black Roots, Profane Rocks, or Profane Ruins templates from the local add-on ZIP."""
 
 import argparse
 import gzip
@@ -10,6 +10,8 @@ import struct
 import sys
 import zipfile
 
+import profane_ruins
+
 DATA_VERSION = 5023  # Minecraft Java 26.3 version.json: world_version
 BP_STRUCTURES = 'structures/bg_vb'
 JAVA_STRUCTURES = Path('data/bg_vampirebiome/structure')
@@ -17,6 +19,7 @@ SLICES = {
     'dead': ('dead', (('bones', 'bones', 6), ('rocks', 'deadrocks', 6))),
     'black-roots': ('profane', (('black_roots', 'or', 4),)),
     'profane-rocks': ('profane', (('rocks', 'rock', 4),)),
+    'profane-ruins': ('profane', (('ruins', 'profruin', 1),)),
 }
 PROFANE_ROCKS_STATELESS = {'bg_vampirebiome:profane_dirt', 'bg_vampirebiome:profane_dirt_bones'}
 STATELESS = {'minecraft:air', 'bg_vampirebiome:rocks', 'bg_vampirebiome:mossy_rocks'}
@@ -89,6 +92,17 @@ def int_list(value, count):
     return isinstance(value, list) and len(value) == count and all(type(n) is int for n in value)
 
 
+def leaf_state(name, states):
+    persistent, placed, updated = (f'bg_vampirebiome:{key}' for key in LEAF_PROPERTIES)
+    if (states.keys() in ({persistent, placed}, {persistent, placed, updated})
+            and all(type(value) is int and value in (0, 1) for value in states.values())):
+        # The source palettes omit updated_bit; the registered Java default is false.
+        values = (states[persistent], states[placed], states.get(updated, 0))
+        return {'id': name, 'properties': {key: ('false', 'true')[value]
+                                           for key, value in zip(LEAF_PROPERTIES, values)}}
+    return None
+
+
 def java_state(block, slice_name):
     block = fields(block, 'block palette entry', 'name states version')
     name, states = block['name'], block['states']
@@ -100,13 +114,12 @@ def java_state(block, slice_name):
     elif slice_name == 'black-roots':
         if name in BLACK_ROOTS_STATELESS and not states:
             return {'id': name}
-        persistent, placed, updated = (f'bg_vampirebiome:{key}' for key in LEAF_PROPERTIES)
-        if (name in LEAVES and states.keys() in ({persistent, placed}, {persistent, placed, updated})
-                and all(type(value) is int and value in (0, 1) for value in states.values())):
-            # The source palettes omit updated_bit; the registered Java default is false.
-            values = (states[persistent], states[placed], states.get(updated, 0))
-            return {'id': name, 'properties': {key: ('false', 'true')[value]
-                                               for key, value in zip(LEAF_PROPERTIES, values)}}
+        if name in LEAVES and (mapped := leaf_state(name, states)) is not None:
+            return mapped
+    elif slice_name == 'profane-ruins':
+        mapped = leaf_state(name, states) if name == profane_ruins.LEAF else profane_ruins.map_state(name, states)
+        if mapped is not None:
+            return mapped
     elif name in STATELESS and not states:
         return {'id': name}
     elif (name == 'minecraft:bone_block' and states.keys() == {'deprecated', 'pillar_axis'}
@@ -143,25 +156,32 @@ def convert(data, slice_name):
         raise ValueError('invalid block palette')
     # Check even unused entries, so an unsupported state cannot be hidden in an input palette.
     source_states = [java_state(entry, slice_name) for entry in palette['block_palette']]
+    cells = occupied_cells(size, primary, source_states)
+    if slice_name == 'profane-ruins':
+        cells = profane_ruins.dry_stair_states(cells)
     java_palette, state_indices, blocks = [], {}, []
+    for pos, state in cells:
+        state_key = (state['id'], tuple(state.get('properties', {}).items()))
+        if state_key not in state_indices:
+            state_indices[state_key] = len(java_palette)
+            java_palette.append(state)
+        blocks.append({'pos': list(pos), 'state': state_indices[state_key]})
+    blocks.sort(key=lambda block: tuple(block['pos'][i] for i in (1, 0, 2)))
+    return {'DataVersion': DATA_VERSION, 'size': size, 'palette': java_palette, 'blocks': blocks, 'entities': []}
+
+
+def occupied_cells(size, primary, source_states):
     _, height, depth = size
     for offset, index in enumerate(primary):
         if index == -1:
             continue  # Bedrock's no-block sentinel, not explicit air.
         if not 0 <= index < len(source_states):
             raise ValueError(f'primary palette index out of range at {offset}: {index}')
-        state = source_states[index]
-        state_key = (state['id'], tuple(state.get('properties', {}).items()))
-        if state_key not in state_indices:
-            state_indices[state_key] = len(java_palette)
-            java_palette.append(state)
         # Bedrock flattens local positions with Z fastest, then Y, then X.
         # The save's world origin is not part of these relative coordinates.
         x, yz = divmod(offset, height * depth)
         y, z = divmod(yz, depth)
-        blocks.append({'pos': [x, y, z], 'state': state_indices[state_key]})
-    blocks.sort(key=lambda block: tuple(block['pos'][i] for i in (1, 0, 2)))
-    return {'DataVersion': DATA_VERSION, 'size': size, 'palette': java_palette, 'blocks': blocks, 'entities': []}
+        yield (x, y, z), source_states[index]
 
 
 def java_nbt(root):

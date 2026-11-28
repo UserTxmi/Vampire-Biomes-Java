@@ -29,6 +29,8 @@ Run the Gradle wrapper's `runGameTest` task from the project root (see the [root
 
 - `vampirebiomes:profane_rocks_placement` runs vanilla `/place template bg_vampirebiome:profane/rocks/1/1 ~ ~ ~` on the isolated server. It verifies both Profane Dirt block IDs and their default states, plus a stone marker preserved by an omitted cell. The source has no explicit air; the Black Roots test covers explicit air separately.
 
+- `vampirebiomes:profane_ruins_1` through `vampirebiomes:profane_ruins_4` run vanilla `/place template` for each saved `bg_vampirebiome:profane/ruins/1/<rotation>` in a dry 15×15×15 air fixture. Each checks a south-facing bottom outer-left tuff brick stair, both dry polished tuff slab halves, Dead Hanging Moss tips that survive beneath Profane Leaves and Chiseled Tuff, and a stone marker preserved at the omitted origin. These verify Java placement, not Bedrock rendering, placement on terrain, or natural generation.
+
 - `vampirebiomes:foliage_profane` and `vampirebiomes:foliage_scary_profane` check registered states and block/item name keys, survival placement and persistence, shears loot, and gated decay without drops. Activated leaves can find support through either Profane Leaves variant at three face steps, not four; vanilla leaves do not bridge the search. A real vanilla oak-log break does not activate default foliage. Check `assets/vampirebiomes_foliage/lang` in the release JAR for both shared block/item keys in `en_us`, `es_es`, `es_mx` and `pt_br`.
 
 ### Foliage limits
@@ -53,7 +55,7 @@ Remaining source behaviors require follow-up ports: main-hand shovel use on plai
 - `vampirebiomes:hanging_moss_water` checks actual flowing water replacing the moss without loot.
 - `vampirebiomes:hanging_moss_names` checks block/item registration, stack size, Natural Blocks membership, and both name components against the four packaged locale tables.
 
-Both PNGs are unchanged source assets. The Java model uses the vanilla cross (double-sided in Java), a tip-texture item icon, and a fixed Java map color approximation. The other two tagged source variants (Profane and Plasmatic Hanging Moss) are not registered, so mixed-family support and break behavior are not covered. The Profane Ruins source uses this block but its templates are not converted by this change; no world-generation rule is added.
+Both PNGs are unchanged source assets. The Java model uses the vanilla cross (double-sided in Java), a tip-texture item icon, and a fixed Java map color approximation. The other two tagged source variants (Profane and Plasmatic Hanging Moss) are not registered, so mixed-family support and break behavior are not covered. The four manual Profane Ruins templates use this block; no world-generation rule is added.
 
 ## Client smoke check
 

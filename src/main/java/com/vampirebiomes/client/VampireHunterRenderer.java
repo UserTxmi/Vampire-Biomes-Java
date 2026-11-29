@@ -24,6 +24,8 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
     public void extractRenderState(VampireHunter hunter, State state, float partialTick) {
         super.extractRenderState(hunter, state, partialTick);
         state.variant = hunter.getVariant();
+        state.grounded = hunter.onGround();
+        state.attacking = hunter.isSwinging();
     }
 
     @Override
@@ -36,6 +38,8 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
     }
 
     static final class State extends LivingEntityRenderState {
-        private int variant;
+        int variant;
+        boolean grounded;
+        boolean attacking;
     }
 }

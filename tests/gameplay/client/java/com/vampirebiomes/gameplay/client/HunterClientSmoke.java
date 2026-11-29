@@ -83,8 +83,11 @@ public final class HunterClientSmoke implements ClientModInitializer {
                     throw new AssertionError("Hunter client smoke: variant " + variant + " expected " + expected + ", got " + selected);
                 }
             }
+            var geometry = client.getResourceManager().getResource(id("models/entity/vampire_hunter.json"))
+                    .orElseThrow(() -> new AssertionError("Hunter client smoke: geometry fixture missing"));
+            HunterLocomotionCheck.check(renderer, hunters, geometry);
             finished = true;
-            System.out.println("Hunter client smoke PASS: dispatcher, 320 baked faces, and three variant textures");
+            System.out.println("Hunter client smoke PASS: dispatcher, 320 rest faces, three variant textures, and locomotion samples");
             client.stop();
         });
     }

@@ -23,7 +23,19 @@ final class HunterMeshCheck {
 
     private HunterMeshCheck() {}
 
+    record Pose(double y, double z, double pitch, double yaw, double roll, double scaleX, double scaleY) {}
+
     static void assertMesh(Model<?> model, Resource fixture) {
+        model.root().resetPose();
+        assertMesh(model, fixture, Map.of(), true, "rest mesh");
+    }
+
+    static void assertAnimatedMesh(Model<?> model, Resource fixture, Map<String, Pose> poses, String sample) {
+        assertMesh(model, fixture, poses, false, sample);
+    }
+
+    private static void assertMesh(Model<?> model, Resource fixture, Map<String, Pose> poses,
+                                   boolean rest, String sample) {
         var expected = new ArrayList<List<Vertex>>();
         try (var reader = fixture.openAsReader()) {
             var source = JsonParser.parseReader(reader).getAsJsonObject();
@@ -36,8 +48,21 @@ final class HunterMeshCheck {
                 var transform = parent.isJsonNull() ? new Matrix4d() : new Matrix4d(parents.get(parent.getAsString()));
                 var pivot = bone.getAsJsonArray("pivot");
                 transform.translate(number(pivot, 0), number(pivot, 1), number(pivot, 2));
-                rotate(transform, bone.getAsJsonArray("rotation"));
-                parents.put(bone.get("name").getAsString(), transform);
+                var name = bone.get("name").getAsString();
+                var rotation = bone.getAsJsonArray("rotation");
+                var pose = poses.get(name);
+                if (pose == null) {
+                    rotate(transform, rotation);
+                } else {
+                    transform.translate(0, pose.y(), pose.z());
+                    transform.rotateZYX(Math.toRadians(number(rotation, 2) + pose.roll()),
+                            Math.toRadians(number(rotation, 1) + pose.yaw()),
+                            Math.toRadians(number(rotation, 0) + pose.pitch()));
+                    transform.scale(pose.scaleX(), pose.scaleY(), 1);
+                }
+                parents.put(name, transform);
+                // Sample distinct branch poses and interpolated leg motion, not a second rest-mesh assertion.
+                if (!rest && !name.equals("right_hood") && !name.equals("rightLeg")) continue;
                 for (var value : bone.getAsJsonArray("cubes")) {
                     var cube = value.getAsJsonObject();
                     var cubeTransform = new Matrix4d(transform);
@@ -72,10 +97,10 @@ final class HunterMeshCheck {
         }
 
         var capture = new Capture();
-        model.root().resetPose();
         model.renderToBuffer(new PoseStack(), capture, 0, 0, -1);
-        if (expected.size() != 320 || capture.vertices.size() != expected.size() * 4) {
-            throw new AssertionError("Hunter client smoke: expected 320 quads, got " + capture.vertices.size() + " vertices");
+        if ((rest && expected.size() != 320) || capture.vertices.size() != 320 * 4) {
+            throw new AssertionError("Hunter client smoke: " + sample + " expected 320 quads, got "
+                    + capture.vertices.size() + " vertices");
         }
         for (int start = 0; start < capture.vertices.size(); start += 4) {
             var actual = capture.vertices.subList(start, start + 4);
@@ -86,10 +111,12 @@ final class HunterMeshCheck {
                     break;
                 }
             }
-            if (matched == -1) throw new AssertionError("Hunter client smoke: unexpected baked quad " + actual);
-            expected.remove(matched);
+            if (matched >= 0) expected.remove(matched);
+            else if (rest) throw new AssertionError("Hunter client smoke: unexpected baked quad " + actual);
         }
-        if (!expected.isEmpty()) throw new AssertionError("Hunter client smoke: missing baked quads");
+        if (!expected.isEmpty()) {
+            throw new AssertionError("Hunter client smoke: " + sample + " missing expected quads: " + expected.size());
+        }
     }
 
     private static double coordinate(JsonArray origin, JsonArray extent, double inflate, int corner, int axis) {

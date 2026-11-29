@@ -6,10 +6,11 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -26,8 +27,23 @@ final class VampireHunterModel extends EntityModel<VampireHunterRenderer.State> 
             Direction.WEST, new int[]{2, 6, 4, 0}, Direction.EAST, new int[]{7, 3, 1, 5},
             Direction.UP, new int[]{2, 3, 7, 6}, Direction.DOWN, new int[]{4, 5, 1, 0});
 
+    private final HunterLocomotion locomotion;
+    private final java.util.function.Function<String, ModelPart> bones;
+
     VampireHunterModel(ResourceManager resources) {
-        super(bake(resources), RenderTypes::entityCutoutCull);
+        this(bake(resources), HunterLocomotion.load(resources));
+    }
+
+    private VampireHunterModel(ModelPart root, HunterLocomotion locomotion) {
+        super(root, RenderTypes::entityCutoutCull);
+        this.locomotion = locomotion;
+        bones = root.createPartLookup();
+    }
+
+    @Override
+    public void setupAnim(VampireHunterRenderer.State state) {
+        super.setupAnim(state);
+        locomotion.apply(bones, state);
     }
 
     private static ModelPart bake(ResourceManager resources) {
@@ -35,30 +51,44 @@ final class VampireHunterModel extends EntityModel<VampireHunterRenderer.State> 
             var model = JsonParser.parseReader(reader).getAsJsonObject();
             var texture = model.getAsJsonArray("texture_size");
             float width = texture.get(0).getAsFloat(), height = texture.get(1).getAsFloat();
-            var transforms = new HashMap<String, Matrix4d>();
-            var cubes = new ArrayList<ModelPart.Cube>();
-            // Bake the rest pose once, including the parent transforms. No animation is attached.
+            var children = new LinkedHashMap<String, Map<String, ModelPart>>();
+            var roots = new LinkedHashMap<String, ModelPart>();
             for (var entry : model.getAsJsonArray("bones")) {
                 var bone = entry.getAsJsonObject();
+                String name = bone.get("name").getAsString();
                 var parent = bone.get("parent");
-                var transform = parent.isJsonNull() ? new Matrix4d()
-                        : new Matrix4d(transforms.get(parent.getAsString()));
-                transform.translate(vector(bone.getAsJsonArray("pivot")));
-                rotate(transform, bone.getAsJsonArray("rotation"));
-                transforms.put(bone.get("name").getAsString(), transform);
+                var cubes = new ArrayList<ModelPart.Cube>();
                 for (var cube : bone.getAsJsonArray("cubes")) {
-                    cubes.add(bakeCube(cube.getAsJsonObject(), transform, width, height));
+                    cubes.add(bakeCube(cube.getAsJsonObject(), width, height));
                 }
+                var descendants = new LinkedHashMap<String, ModelPart>();
+                children.put(name, descendants);
+                var part = new ModelPart(cubes, descendants);
+                var pivot = vector(bone.getAsJsonArray("pivot"));
+                var rotation = vector(bone.getAsJsonArray("rotation"));
+                var pose = PartPose.offsetAndRotation((float) pivot.x, (float) -pivot.y, (float) pivot.z,
+                        radians(-rotation.x), radians(rotation.y), radians(-rotation.z));
+                part.setInitialPose(pose);
+                part.loadPose(pose);
+                (parent.isJsonNull() ? roots : children.get(parent.getAsString())).put(name, part);
             }
-            return new ModelPart(cubes, Map.of());
+            var root = new ModelPart(java.util.List.of(), roots);
+            var pose = PartPose.offset(0, 24, 0);
+            root.setInitialPose(pose);
+            root.loadPose(pose);
+            return root;
         } catch (IOException | RuntimeException exception) {
             throw new IllegalStateException("Could not bake Vampire Hunter geometry " + GEOMETRY, exception);
         }
     }
 
-    private static ModelPart.Cube bakeCube(JsonObject source, Matrix4d bone, float width, float height) {
+    static float radians(double degrees) {
+        return (float) Math.toRadians(degrees);
+    }
+
+    private static ModelPart.Cube bakeCube(JsonObject source, float width, float height) {
         var pivot = vector(source.getAsJsonArray("pivot"));
-        var transform = new Matrix4d(bone).translate(pivot);
+        var transform = new Matrix4d().translate(pivot);
         rotate(transform, source.getAsJsonArray("rotation"));
         transform.translate(pivot.negate());
         var origin = vector(source.getAsJsonArray("origin"));
@@ -72,8 +102,8 @@ final class VampireHunterModel extends EntityModel<VampireHunterRenderer.State> 
                 point.setComponent(axis, point.get(axis) + delta);
             }
             transform.transformPosition(point);
-            // Minecraft models use Y-down with the feet at model Y=24; Vertex applies the 1/16 scale.
-            corners[corner] = new Vector3d(point.x, 24 - point.y, point.z);
+            // Minecraft models use Y-down; the model root places the feet at Y=24. Vertex applies the 1/16 scale.
+            corners[corner] = new Vector3d(point.x, -point.y, point.z);
         }
 
         var faces = source.getAsJsonObject("faces");

@@ -97,4 +97,13 @@ python -B tools/content/generate_vampire_hunter.py "Vampire Biomes Add-On 1.0.0 
 python -B tests/content/test_vampire_hunter.py
 ```
 
-The active Bedrock controller indexes the three 128×128 base skins by `skin_id`: 0 = default, 1 = green, 2 = brown. Its geometry array contains only `Geometry.default`; it does not select the separate brown or green geometry files. Those files are not identical to the active model: the default has 26 bones and 64 cuboids, while the alternate files each have 21 bones and 52 cuboids and omit the default arrow rig. Brown changes the hat and dagger pivots; green has a different right-hand attachment name and pivot. The renderer handoff should use the active model as the reference, not infer geometry from the texture suffix. The imported color sprites and four names do not verify rendered parity. No geometry, renderer, animations, heightmaps, sounds, or spawn egg are imported.
+The active Bedrock controller indexes the three 128×128 base skins by `skin_id`: 0 = default, 1 = green, 2 = brown. Its geometry array contains only `Geometry.default`; it does not select the separate brown or green geometry files. Those files are not identical to the active model: the default has 26 bones and 64 cuboids, while the alternate files each have 21 bones and 52 cuboids and omit the default arrow rig. Brown changes the hat and dagger pivots; green has a different right-hand attachment name and pivot. The renderer handoff should use the active model as the reference, not infer geometry from the texture suffix. The imported color sprites and four names do not verify rendered parity. The skin generator does not import geometry, animations, heightmaps, sounds, or a spawn egg.
+
+### Vampire Hunter geometry
+
+```sh
+python -B tools/content/generate_vampire_hunter_geometry.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_vampire_hunter_geometry.py
+```
+
+The separate geometry generator writes only `assets/bg_vampirebiome/models/entity/vampire_hunter.json`. It resolves the active render controller, selects its sole default geometry, and emits the 128×128 atlas size and the 26 bones in parent-first order. Bone pivots are parent-local (the root is model-local); cube origins, cube pivots, and locators are bone-local. Coordinates remain in Bedrock Y-up model units, with local differences rounded to six decimal places. The format keeps source rotation angles in degrees, signed inflation, and per-face `[u0, v0, u1, v1]` endpoints in atlas pixels, including reversed endpoints and zero-size planes. A future client baker must apply the coordinate-basis transform and render the declared faces. The JSON is conversion data, not a vanilla baked model; no client renderer or animations are registered.

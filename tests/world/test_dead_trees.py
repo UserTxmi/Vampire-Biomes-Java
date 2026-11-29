@@ -76,7 +76,7 @@ class DeadTrees(unittest.TestCase):
             members = self.source_members(source)
             paths = {TREES / f'{variant}/{rotation}.nbt' for variant, rotation in DEAD_TREE_MEMBERS}
             prior = {p: data for p, data in snapshot(RESOURCES).items() if p not in paths}
-            self.assertEqual(176, len(prior))
+            self.assertEqual(212, len(prior))
             for path, data in prior.items():
                 (output / path).parent.mkdir(parents=True, exist_ok=True)
                 (output / path).write_bytes(data)

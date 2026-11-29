@@ -98,6 +98,14 @@ connections, and moss tips and middles. Omitted cells remain untouched. The
 native Dead Leaves and Dead Side Flower blocks are required before these
 templates can be packaged and placed; this slice adds no natural generation.
 
+The `profane-dry-lakes` slice converts 36 saved templates (variants 1–9,
+rotations 1–4). Place one with
+`/place template bg_vampirebiome:profane/dry_lakes/1/1 ~ ~ ~` and leave
+command rotation at its default for the saved orientation. These saves have
+no omitted cells: explicit air clears existing blocks in those cells. The
+converter preserves the saved vegetation and ground states. This slice adds
+manual templates, not natural generation.
+
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
@@ -123,16 +131,20 @@ python -B tools/world/convert_structures.py --slice profane-leafy-fallen-logs "V
 python -B tools/world/convert_structures.py --slice profane-trees "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Portals only: 4 templates
 python -B tools/world/convert_structures.py --slice profane-portals "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Dry Lakes only: 36 templates
+python -B tools/world/convert_structures.py --slice profane-dry-lakes "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 python -B tests/world/test_profane_portals.py
 python -B tests/world/test_dead_trees.py
+python -B tests/world/test_profane_dry_lakes.py
 ```
 
 Omit `--slice` to select `dead`, or specify it once to select `dead`, `dead-trees`,
 `black-roots`, `profane-rocks`, `profane-ruins`, `profane-bushes`,
 `profane-fallen-logs`, `profane-vined-fallen-logs`, `profane-leafy-fallen-logs`,
-`profane-trees`, or `profane-portals`. Repeating `--slice`, even with the same
-value, is a CLI error (exit status 2) and leaves output unchanged.
+`profane-trees`, `profane-portals`, or `profane-dry-lakes`. Repeating
+`--slice`, even with the same value, is a CLI error (exit status 2) and leaves
+output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in

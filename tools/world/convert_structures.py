@@ -36,8 +36,13 @@ SLICES = {
     )),
     'profane-trees': ('profane', (('trees', 'proftree_{}', range(1, 8)),)),
     'profane-portals': ('profane', (('portals', 'profportal_1', (1,)),)),
+    'profane-dry-lakes': ('profane', (('dry_lakes', 'lake_{}', range(1, 10)),)),
 }
 PROFANE_ROCKS_STATELESS = {'bg_vampirebiome:profane_dirt', 'bg_vampirebiome:profane_dirt_bones'}
+DRY_LAKE_STATELESS = PROFANE_ROCKS_STATELESS | {'minecraft:air'} | {
+    f'bg_vampirebiome:{name}' for name in ('dark_mushroom', 'messy_profane_bush', 'profane_bush',
+                                          'profane_long_grass', 'profane_short_grass')
+}
 STATELESS = {'minecraft:air', 'bg_vampirebiome:rocks', 'bg_vampirebiome:mossy_rocks'}
 BLACK_ROOTS_STATELESS = {'minecraft:air', 'minecraft:blackstone', 'minecraft:obsidian', 'minecraft:crying_obsidian'}
 PROFANE_LEAF = 'bg_vampirebiome:profane_leaves'
@@ -157,7 +162,13 @@ def java_state(block, slice_name):
         if name == PROFANE_LEAF and (mapped := leaf_state(name, states)) is not None:
             return mapped
     elif slice_name in ('profane-fallen-logs', 'profane-vined-fallen-logs',
-                        'profane-leafy-fallen-logs', 'profane-trees', 'profane-portals', 'dead-trees'):
+                        'profane-leafy-fallen-logs', 'profane-trees', 'profane-portals', 'dead-trees',
+                        'profane-dry-lakes'):
+        if slice_name == 'profane-dry-lakes':
+            if name in DRY_LAKE_STATELESS and not states:
+                return {'id': name}
+            if name == 'bg_vampirebiome:profane_grass' and states == {'bg_vampirebiome:placed': 0}:
+                return {'id': name, 'properties': {'placed': 'false'}}
         if slice_name == 'dead-trees':
             if name == 'bg_vampirebiome:dead_leaves' and (mapped := leaf_state(name, states)) is not None:
                 return mapped
@@ -177,7 +188,7 @@ def java_state(block, slice_name):
                     return mapped
         if slice_name == 'profane-trees' and name == 'minecraft:air' and not states:
             return {'id': name}
-        if ((slice_name == 'profane-trees' and name in LEAVES)
+        if ((slice_name in ('profane-trees', 'profane-dry-lakes') and name in LEAVES)
                 or (slice_name in ('profane-leafy-fallen-logs', 'profane-portals') and name == PROFANE_LEAF)):
             if (mapped := leaf_state(name, states)) is not None:
                 return mapped
@@ -189,12 +200,14 @@ def java_state(block, slice_name):
                 return {'id': name, 'properties': {'axis': 'y'}}
             if name == 'bg_vampirebiome:dead_side_flower' and states.keys() == {face_key} and face in VINE_FACES:
                 return {'id': name, 'properties': {'block_face': face}}
-        elif name == axis_block and states.keys() == {face_key} and isinstance(face, str):
+        elif (name == axis_block and states.keys() == {face_key} and isinstance(face, str)
+              and (slice_name != 'profane-dry-lakes' or face == 'up')):
             axis = 'y' if slice_name == 'profane-trees' and face == 'down' else FALLEN_LOG_AXES.get(face)
             if axis is not None:
                 return {'id': name, 'properties': {'axis': axis}}
         if slice_name != 'profane-fallen-logs':
-            if (slice_name not in ('profane-portals', 'dead-trees') and name == 'bg_vampirebiome:profane_vine'
+            if (slice_name not in ('profane-portals', 'dead-trees', 'profane-dry-lakes')
+                    and name == 'bg_vampirebiome:profane_vine'
                     and states.keys() == {face_key} and face in VINE_FACES):
                 return {'id': name, 'properties': {'block_face': face}}
             branch = 'bg_vampirebiome:dead_branch' if slice_name == 'dead-trees' else 'bg_vampirebiome:profane_branch'
@@ -202,7 +215,9 @@ def java_state(block, slice_name):
                     or (slice_name in ('profane-trees', 'profane-portals') and face == 'down'))):
                 flags = {flag: f'bg_vampirebiome:{flag}' for flag in BRANCH_FLAGS}
                 if (states.keys() == {face_key, *flags.values()}
-                        and all(type(states[key]) is int and states[key] in (0, 1) for key in flags.values())):
+                        and all(type(states[key]) is int and states[key] in (0, 1) for key in flags.values())
+                        and (slice_name != 'profane-dry-lakes'
+                             or (face == 'up' and not any(states[key] for key in flags.values())))):
                     return {'id': name, 'properties': {'block_face': face, **{
                         flag: ('false', 'true')[states[key]] for flag, key in flags.items()
                     }}}

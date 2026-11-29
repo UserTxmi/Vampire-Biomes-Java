@@ -59,6 +59,8 @@ public final class ProfaneGround {
         var bones = register("profane_dirt_bones", GroundBlock::new);
         var path = register("vampire_path", properties -> new VampirePathBlock(properties, dirt));
         ((GroundBlock) dirt.getBlock()).setShovelTarget(path.getBlock());
+        var deadDirt = register("dead_dirt", properties -> new GroundBlock(properties.mapColor(MapColor.TERRACOTTA_BROWN)));
+        ((GroundBlock) deadDirt.getBlock()).setShovelTarget(path.getBlock());
         var grass = register("profane_grass", properties -> new ProfaneGrassBlock(
                 properties.mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.GRASS), dirt.getBlock()));
         var natural = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"));
@@ -67,6 +69,7 @@ public final class ProfaneGround {
             output.accept(bones);
             output.accept(path);
             output.accept(grass);
+            output.accept(deadDirt);
         });
     }
 

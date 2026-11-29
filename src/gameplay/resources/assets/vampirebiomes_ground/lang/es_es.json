@@ -1,5 +1,6 @@
 {
   "block.vampirebiomes_ground.profane_dirt": "Suciedad profana",
   "block.vampirebiomes_ground.profane_dirt_bones": "Tierra profana con huesos",
-  "block.vampirebiomes_ground.vampire_path": "Camino del vampiro"
+  "block.vampirebiomes_ground.vampire_path": "Camino del vampiro",
+  "block.vampirebiomes_ground.dead_dirt": "Tierra muerta"
 }

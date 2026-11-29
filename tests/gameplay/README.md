@@ -107,6 +107,10 @@ The `vampirebiomes:rock_wall_*` and `vampirebiomes:mossy_rock_wall_*` GameTests 
 
 Both PNGs are unchanged source assets. The Java model uses the vanilla cross (double-sided in Java), a tip-texture item icon, and a fixed Java map color approximation. The other two tagged source variants (Profane and Plasmatic Hanging Moss) are not registered, so mixed-family support and break behavior are not covered. The four manual Profane Ruins templates use this block; no world-generation rule is added.
 
+## Dead Dirt
+
+`vampirebiomes:dead_dirt_interactions` checks native block/item registration and Natural Blocks membership, the four source names, Survival placement and consumption, full-cube collision, mining speeds, light dampening, and blast resistance. It checks one self-drop from normal hand or shovel mining (the source specifies no loot-table override) and the scripted shovel conversion to Vampire Path at one durability. The fixture requires an entity-ready mining chunk before checking exact drops. It does not check Dead Grass cover conversion or natural spawning.
+
 ## Vampire Hunter spawn and persistence GameTests
 
 - `vampirebiomes:port_vampire_hunter_spawn_roles` runs native fresh-spawn initialization with fixed entity RNG seeds. It requires exactly the source pairs `0/ranged`, `1/melee`, and `2/ranged` across those seeds, but does not pin a particular seed to a pair or measure spawn probabilities.

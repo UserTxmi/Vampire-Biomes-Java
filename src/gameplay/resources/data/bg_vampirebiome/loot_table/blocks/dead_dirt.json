@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "bg_vampirebiome:blocks/dead_dirt",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bg_vampirebiome:dead_dirt"
+        }
+      ]
+    }
+  ]
+}

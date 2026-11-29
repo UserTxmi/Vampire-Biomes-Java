@@ -29,6 +29,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.lighting.LightEngine;
@@ -43,6 +44,7 @@ public final class ProfaneGroundGameTests implements ModInitializer {
     public void onInitialize() {
         register("profane_ground_interactions", ProfaneGroundGameTests::interactions);
         register("profane_ground_names", ProfaneGroundGameTests::names);
+        register("dead_dirt_interactions", ProfaneGroundGameTests::deadDirt);
     }
 
     private static void register(String name, Consumer<GameTestHelper> test) {
@@ -118,6 +120,84 @@ public final class ProfaneGroundGameTests implements ModInitializer {
             mine(test, player, pos, block, ItemStack.EMPTY, 0);
             player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
         }
+    }
+
+    private static void deadDirt(GameTestHelper test) {
+        var dirt = block(test, "dead_dirt");
+        var item = BuiltInRegistries.ITEM.getOptional(id("dead_dirt"))
+                .orElseThrow(() -> test.assertionException("dead_dirt item not registered"));
+        test.assertTrue(item instanceof BlockItem placed && placed.getBlock() == dirt && dirt.asItem() == item,
+                "Dead Dirt block/item mapping");
+        var level = test.getLevel();
+        CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), false, level.registryAccess());
+        var natural = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(Identifier.withDefaultNamespace("natural_blocks"));
+        var stack = new ItemStack(item, 2);
+        test.assertTrue(natural.contains(new ItemStack(item)), "Dead Dirt missing from Natural Blocks");
+        var key = "block.vampirebiomes_ground.dead_dirt";
+        test.assertValueEqual(List.of(translationKey(dirt.getName()), translationKey(stack.getHoverName())),
+                List.of(key, key), "Dead Dirt block and item name keys");
+        for (var locale : Map.of("en_us", "Dead Dirt", "es_es", "Tierra muerta", "es_mx", "Tierra muerta",
+                "pt_br", "Terra Morta").entrySet()) {
+            var path = "/assets/vampirebiomes_ground/lang/" + locale.getKey() + ".json";
+            try (var input = ProfaneGroundGameTests.class.getResourceAsStream(path)) {
+                if (input == null) throw test.assertionException("Missing language resource " + path);
+                var table = new HashMap<String, String>();
+                Language.loadFromJson(input, table::put);
+                test.assertValueEqual(table.get(key), locale.getValue(), "Dead Dirt name in " + locale.getKey());
+            } catch (IOException e) {
+                throw test.assertionException("Could not read " + path + ": " + e.getMessage());
+            }
+        }
+
+        var pos = new BlockPos(8, 3, 8);
+        var absolute = test.absolutePos(pos);
+        assertMiningAreaReady(test, absolute);
+        test.assertTrue(level.getGameRules().get(GameRules.BLOCK_DROPS), "Dead Dirt test needs block drops enabled");
+        var state = dirt.defaultBlockState();
+        var hand = InteractionHand.MAIN_HAND;
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(test.absolutePos(pos.west(2))));
+            player.setOnGround(true);
+            test.setBlock(pos.below(), Blocks.STONE);
+            test.setBlock(pos, Blocks.AIR);
+            player.setItemInHand(hand, stack);
+            var placement = new BlockHitResult(Vec3.atBottomCenterOf(absolute), Direction.UP, absolute.below(), false);
+            test.assertTrue(player.gameMode.useItemOn(player, level, stack, hand, placement).consumesAction(),
+                    "Dead Dirt placement failed");
+            test.assertBlockState(pos, state);
+            test.assertValueEqual(player.getItemInHand(hand).getCount(), 1, "Dead Dirt placement consumes one item");
+            test.assertBlockTag(BlockTags.MINEABLE_WITH_SHOVEL, pos);
+            test.assertValueEqual(state.getCollisionShape(level, absolute).bounds(), new AABB(0, 0, 0, 1, 1, 1),
+                    "Dead Dirt full-cube collision");
+            test.assertValueEqual(state.getLightDampening(), 4, "Dead Dirt light dampening");
+            test.assertValueEqual(dirt.getExplosionResistance(), 0.65F, "Dead Dirt explosion resistance");
+            for (var tool : List.of(Items.WOODEN_SHOVEL, Items.STONE_SHOVEL, Items.IRON_SHOVEL,
+                    Items.DIAMOND_SHOVEL, Items.NETHERITE_SHOVEL, Items.GOLDEN_SHOVEL)) {
+                player.setItemInHand(hand, new ItemStack(tool));
+                float expected = tool == Items.STONE_SHOVEL ? 1 / 3F : 1 / 4F;
+                test.assertTrue(Math.abs(state.getDestroyProgress(player, level, absolute) - expected) < 0.00001F,
+                        "Dead Dirt digging speed for " + tool);
+            }
+            player.setItemInHand(hand, ItemStack.EMPTY);
+            test.assertTrue(Math.abs(state.getDestroyProgress(player, level, absolute) - 1 / 13F) < 0.00001F,
+                    "Dead Dirt digging speed by hand");
+            mine(test, player, pos, dirt, ItemStack.EMPTY, 1);
+            mine(test, player, pos, dirt, new ItemStack(Items.STONE_SHOVEL), 1);
+
+            test.setBlock(pos, state);
+            var shovel = new ItemStack(Items.STONE_SHOVEL);
+            player.setItemInHand(hand, shovel);
+            var hit = new BlockHitResult(Vec3.atCenterOf(absolute).add(0, 0.5, 0), Direction.UP, absolute, false);
+            test.assertTrue(player.gameMode.useItemOn(player, level, shovel, hand, hit).consumesAction(),
+                    "Shovel did not convert Dead Dirt to Vampire Path");
+            test.assertBlockPresent(block(test, "vampire_path"), pos);
+            test.assertValueEqual(player.getItemInHand(hand).getDamageValue(), 1, "Vampire Path conversion costs one durability");
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
     }
 
     private static void assertMiningAreaReady(GameTestHelper test, BlockPos absolute) {

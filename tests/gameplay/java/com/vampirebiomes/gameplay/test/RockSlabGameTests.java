@@ -268,6 +268,7 @@ public final class RockSlabGameTests implements ModInitializer {
     }
 
     private static void drops(GameTestHelper test) {
+        var pos = new BlockPos(3, 3, 3);
         var player = test.makeMockServerPlayerInLevel();
         try {
             player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
@@ -276,11 +277,11 @@ public final class RockSlabGameTests implements ModInitializer {
                 var state = slab.defaultBlockState();
                 for (var type : SlabType.values()) {
                     var variant = state.setValue(SlabBlock.TYPE, type);
-                    checkMining(test, player, variant, Items.WOODEN_PICKAXE, type == SlabType.DOUBLE ? 2 : 1);
-                    checkMining(test, player, variant, Items.IRON_AXE, 0);
+                    checkMining(test, player, pos, variant, Items.WOODEN_PICKAXE, type == SlabType.DOUBLE ? 2 : 1);
+                    checkMining(test, player, pos, variant, Items.IRON_AXE, 0);
                 }
                 player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
-                checkMining(test, player, state, Items.IRON_PICKAXE, 0);
+                checkMining(test, player, pos, state, Items.IRON_PICKAXE, 0);
                 player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             }
         } finally {
@@ -289,8 +290,8 @@ public final class RockSlabGameTests implements ModInitializer {
         test.succeed();
     }
 
-    private static void checkMining(GameTestHelper test, ServerPlayer player, BlockState state, Item tool, int count) {
-        var pos = new BlockPos(3, 3, 3);
+    private static void checkMining(GameTestHelper test, ServerPlayer player, BlockPos pos,
+                                    BlockState state, Item tool, int count) {
         test.assertTrue(state.is(BlockTags.MINEABLE_WITH_PICKAXE), state + " missing pickaxe tag");
         test.setBlock(pos, state);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
@@ -328,14 +329,24 @@ public final class RockSlabGameTests implements ModInitializer {
         checkRecipe(test, "rocks", CraftingInput.of(1, 1, List.of(cobble)), 4);
         checkRecipe(test, "mossy_rocks", CraftingInput.of(3, 3,
                 List.of(empty, cobble, empty, cobble, moss, cobble, empty, cobble, empty)), 4);
+        var level = test.getLevel();
+        var pos = new BlockPos(8, 3, 8);
+        var absolute = test.absolutePos(pos);
+        var area = new AABB(absolute).inflate(1);
+        test.assertValueEqual(test.getBounds().intersect(area), area, "Drop query inside fixture");
+        var chunk = ChunkPos.containing(absolute);
+        test.assertTrue(level.areEntitiesActuallyLoadedAndTicking(chunk), "Mining chunk not ready: " + chunk);
+        test.assertTrue(level.getGameRules().get(GameRules.BLOCK_DROPS), "Survival drop test requires block drops enabled");
         for (String name : List.of("rocks", "mossy_rocks")) {
             checkUnlock(test, name, Items.COBBLESTONE, Items.MOSS_BLOCK);
             var player = test.makeMockServerPlayerInLevel();
             try {
                 player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+                player.setPos(Vec3.atBottomCenterOf(test.absolutePos(pos.west(2))));
+                player.setOnGround(true);
                 var state = block(test, name).defaultBlockState();
-                checkMining(test, player, state, Items.WOODEN_PICKAXE, 1);
-                checkMining(test, player, state, Items.IRON_AXE, 0);
+                checkMining(test, player, pos, state, Items.WOODEN_PICKAXE, 1);
+                checkMining(test, player, pos, state, Items.IRON_AXE, 0);
             } finally {
                 test.getLevel().getServer().getPlayerList().remove(player);
             }

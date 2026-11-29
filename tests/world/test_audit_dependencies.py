@@ -10,7 +10,7 @@ from test_structures import ROOT, make_bedrock
 TOOL = ROOT / 'tools/world/audit_dependencies.py'
 SOURCE = 'Synthetic BP/structures/bg_vb/'
 REPORT = '''{
-  "decoded": 3,
+  "decoded": 4,
   "families": {
     "dead/bones": {
       "custom_blocks": {},
@@ -29,24 +29,25 @@ REPORT = '''{
       "undecodable": 2,
       "undecodable_reasons": {
         "truncated NBT": 1,
-        "unsupported Bedrock NBT tag 2": 1
+        "unsupported Bedrock NBT tag 4": 1
       }
     },
     "profane/ruins": {
-      "custom_blocks": {},
-      "decoded": 0,
+      "custom_blocks": {
+        "bg_vampirebiome:profane_leaves": 1,
+        "bg_vampirebiome:scary_profane_leaves": 1
+      },
+      "decoded": 1,
       "total": 1,
-      "undecodable": 1,
-      "undecodable_reasons": {
-        "unsupported Bedrock NBT tag 2": 1
-      }
+      "undecodable": 0,
+      "undecodable_reasons": {}
     }
   },
   "total": 6,
-  "undecodable": 3,
+  "undecodable": 2,
   "undecodable_reasons": {
     "truncated NBT": 1,
-    "unsupported Bedrock NBT tag 2": 2
+    "unsupported Bedrock NBT tag 4": 1
   }
 }
 '''
@@ -62,10 +63,11 @@ class AuditDependencies(unittest.TestCase):
         ], entities=[1], positions=['0'])
         leaves = make_bedrock((1, 1, 1), [0], [-1], [('bg_vampirebiome:profane_leaves', {})])
         bones = make_bedrock((1, 1, 1), [0], [-1], [('minecraft:bone_block', {})])
-        # Insert a valid TAG_Short at the start of the root compound.
-        unsupported = roots[:3] + b'\x02\x05\x00short\x00\x00' + roots[3:]
+        # Insert valid TAG_Short and TAG_Long fields at the start of separate root compounds.
+        shorts = roots[:3] + b'\x02\x05\x00short\x00\x80' + roots[3:]
+        unsupported = roots[:3] + b'\x04\x04\x00long' + bytes(8) + roots[3:]
         entries = [
-            (SOURCE + 'profane/ruins/1/rotation_1.mcstructure', unsupported),
+            (SOURCE + 'profane/ruins/1/rotation_1.mcstructure', shorts),
             (SOURCE + 'profane/black_roots/2/rotation_2.mcstructure', b''),
             (SOURCE + 'profane/black_roots/2/rotation_1.mcstructure', unsupported),
             (SOURCE + 'profane/black_roots/1/rotation_2.mcstructure', leaves),

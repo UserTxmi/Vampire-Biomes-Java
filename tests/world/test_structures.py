@@ -42,6 +42,9 @@ ROCK_MEMBERS = {
 DIRT = 'bg_vampirebiome:profane_dirt'
 DIRT_BONES = 'bg_vampirebiome:profane_dirt_bones'
 
+sys.path.insert(0, str(ROOT))
+from tools.world.convert_structures import BedrockNBT
+
 
 def make_bedrock(size, primary, secondary, blocks, entities=(), positions=None):
     def string(value):
@@ -125,6 +128,30 @@ def read_java(path):
 
 def locations(structure):
     return {tuple(block['pos']): structure['palette'][block['state']] for block in structure['blocks']}
+
+
+class BedrockShorts(unittest.TestCase):
+    def test_signed_little_endian_shorts_consume_exactly_two_bytes(self):
+        data = (b'\x0a\0\0\x02\x03\0min\0\x80'
+                b'\x02\x03\0max\xff\x7f'
+                b'\x09\x06\0values\x02\x05\0\0\0\0\x80\xff\xff\0\0\x01\0\xff\x7f'
+                b'\x09\x05\0empty\x02\0\0\0\0'
+                b'\x01\x04\0next\x2a\0')
+        self.assertEqual({'min': -32768, 'max': 32767,
+                          'values': [-32768, -1, 0, 1, 32767], 'empty': [], 'next': 42},
+                         BedrockNBT(data).root())
+
+    def test_truncated_short_is_rejected(self):
+        prefix = b'\x0a\0\0\x02\x05\0short'
+        for remaining in (b'', b'\x01'):
+            with self.subTest(remaining=remaining), self.assertRaisesRegex(ValueError, '^truncated NBT$'):
+                BedrockNBT(prefix + remaining).root()
+
+    def test_short_list_length_is_bounded_by_two_bytes_per_element(self):
+        prefix = b'\x0a\0\0\x09\x06\0values\x02'
+        for count, remaining in ((-1, b'\0'), (2, b'\0\x80\xff'), (2**31 - 1, b'\0')):
+            with self.subTest(count=count), self.assertRaisesRegex(ValueError, '^invalid NBT list length$'):
+                BedrockNBT(prefix + struct.pack('<i', count) + remaining).root()
 
 
 class WorldStructures(unittest.TestCase):
@@ -243,6 +270,11 @@ class WorldStructures(unittest.TestCase):
             (make_bedrock((1, 1, 1), [0], [-1], [('minecraft:bone_block',
                                                    {'deprecated': 0, 'pillar_axis': 'z', 'extra': 0})]),
              "unsupported block state: minecraft:bone_block {'deprecated': 0, 'pillar_axis': 'z', 'extra': 0}"),
+            # This zero would pass the bone mapper's numeric check if decoded as a regular int.
+            (make_bedrock((1, 1, 1), [0], [-1], [('minecraft:bone_block',
+                                                   {'deprecated': 0, 'pillar_axis': 'z'})]).replace(
+                b'\x01\x0a\0deprecated\0', b'\x02\x0a\0deprecated\0\0', 1),
+             'unsupported Bedrock NBT tag 2'),
             (make_bedrock((1, 1, 1), [0], [0], [rock]), 'secondary block layer is not empty'),
             (make_bedrock((1, 1, 1), [0], [-1], [rock], entities=[1]), 'entities are not supported'),
             (make_bedrock((1, 1, 1), [0], [-1], [rock], positions=['0']), 'block position data is not supported'),

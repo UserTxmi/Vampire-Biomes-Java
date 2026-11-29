@@ -31,14 +31,15 @@ BLACK_ROOTS_STATELESS = {'minecraft:air', 'minecraft:blackstone', 'minecraft:obs
 PROFANE_LEAF = 'bg_vampirebiome:profane_leaves'
 LEAVES = {PROFANE_LEAF, 'bg_vampirebiome:scary_profane_leaves'}
 LEAF_PROPERTIES = ('persistent_bit', 'placed', 'updated_bit')
-BYTE, INT, STRING, LIST, COMPOUND = 1, 3, 8, 9, 10
+BYTE, SHORT, INT, STRING, LIST, COMPOUND = 1, 2, 3, 8, 9, 10
 
 
 class BedrockNBT:
-    """Reader for the little-endian NBT tags used by this structure slice."""
+    """Reader for the supported little-endian structure NBT tags."""
 
-    def __init__(self, data):
+    def __init__(self, data, *, allow_shorts=True):
         self.stream = io.BytesIO(data)
+        self.allow_shorts = allow_shorts
 
     def take(self, count):
         data = self.stream.read(count)
@@ -57,15 +58,19 @@ class BedrockNBT:
             raise ValueError('NBT nesting limit exceeded')
         if tag == BYTE:
             return self.number('b')
+        if tag == SHORT and self.allow_shorts:
+            return self.number('h')
         if tag == INT:
             return self.number('i')
         if tag == STRING:
             return self.string()
         if tag == LIST:
             kind, count = self.number('B'), self.number('i')
-            if count < 0 or count > self.stream.getbuffer().nbytes - self.stream.tell():
+            short_list = kind == SHORT and self.allow_shorts
+            remaining = self.stream.getbuffer().nbytes - self.stream.tell()
+            if count < 0 or count * (2 if short_list else 1) > remaining:
                 raise ValueError('invalid NBT list length')
-            if kind not in (BYTE, INT, STRING, LIST, COMPOUND) and (kind or count):
+            if not short_list and kind not in (BYTE, INT, STRING, LIST, COMPOUND) and (kind or count):
                 raise ValueError(f'unsupported Bedrock NBT list tag {kind}')
             return [self.payload(kind, depth + 1) for _ in range(count)]
         if tag == COMPOUND:
@@ -138,7 +143,9 @@ def java_state(block, slice_name):
 
 
 def convert(data, slice_name):
-    root = fields(BedrockNBT(data).root(), 'structure root', 'format_version size structure structure_world_origin')
+    # Keep audit-only tags out of conversion before their values can be mistaken for supported ints.
+    root = BedrockNBT(data, allow_shorts=False).root()
+    root = fields(root, 'structure root', 'format_version size structure structure_world_origin')
     if root['format_version'] != 1:
         raise ValueError('unsupported Bedrock structure format version')
     size = root['size']

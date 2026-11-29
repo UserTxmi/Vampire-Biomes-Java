@@ -8,6 +8,9 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunterRenderer.State, VampireHunterModel> {
     private static final Identifier[] SKINS = {
@@ -16,6 +19,7 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
 
     private final Map<VampireHunter, JumpClock> jumpClocks = new WeakHashMap<>();
     private final Map<VampireHunter, MeleeClock> meleeClocks = new WeakHashMap<>();
+    private final Map<VampireHunter, ReloadEntry> reloadEntries = new WeakHashMap<>();
 
     VampireHunterRenderer(EntityRendererProvider.Context context) {
         super(context, new VampireHunterModel(context.getResourceManager()), 0.3F);
@@ -38,11 +42,25 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
         state.meleeRecoveryTicks = Float.NaN;
         state.walkAfterMelee = false;
         state.meleeFromWalk = false;
+        state.reloadTicks = Float.NaN;
+        state.reloadFromJump = false;
         if (state.variant != 1) {
             jumpClocks.computeIfAbsent(hunter, ignored -> new JumpClock()).sample(state);
             meleeClocks.remove(hunter);
+            if (isChargedCrossbow(hunter.getMainHandItem()) || isChargedCrossbow(hunter.getOffhandItem())) {
+                reloadEntries.computeIfAbsent(hunter, ignored -> new ReloadEntry(state.ageInTicks, !state.grounded));
+            } else if (!hunter.isUsingItem()) {
+                // The source leaves reload only when neither charged nor using an item.
+                reloadEntries.remove(hunter);
+            }
+            var reload = reloadEntries.get(hunter);
+            if (reload != null) {
+                state.reloadTicks = state.ageInTicks - reload.ageInTicks();
+                state.reloadFromJump = reload.fromJump();
+            }
         } else {
             jumpClocks.remove(hunter);
+            reloadEntries.remove(hunter);
             if (state.attacking || meleeClocks.containsKey(hunter)) {
                 meleeClocks.computeIfAbsent(hunter, ignored -> new MeleeClock())
                         .sample(state, hunter.getCurrentSwing());
@@ -53,6 +71,10 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
     @Override
     public Identifier getTextureLocation(State state) {
         return SKINS[state.variant];
+    }
+
+    private static boolean isChargedCrossbow(ItemStack stack) {
+        return stack.is(Items.CROSSBOW) && CrossbowItem.isCharged(stack);
     }
 
     private static Identifier skin(String name) {
@@ -69,7 +91,11 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
         float meleeRecoveryTicks;
         boolean walkAfterMelee;
         boolean meleeFromWalk;
+        float reloadTicks = Float.NaN;
+        boolean reloadFromJump;
     }
+
+    private record ReloadEntry(float ageInTicks, boolean fromJump) {}
 
     private static final class MeleeClock {
         private LivingEntity.SwingDescription current;

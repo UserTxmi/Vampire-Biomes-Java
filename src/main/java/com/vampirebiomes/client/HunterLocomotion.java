@@ -35,9 +35,11 @@ final class HunterLocomotion {
     private final double meleeEnterBlend;
     private final double meleeWalkEnterBlend;
     private final double meleeExitBlend;
+    private final Clip reload;
 
     private HunterLocomotion(Map<String, Clip> clips, Clip jump, double enterBlend, double exitBlend,
-                             Clip melee, double meleeEnterBlend, double meleeWalkEnterBlend, double meleeExitBlend) {
+                             Clip melee, double meleeEnterBlend, double meleeWalkEnterBlend, double meleeExitBlend,
+                             Clip reload) {
         this.clips = clips;
         this.jump = jump;
         this.enterBlend = enterBlend;
@@ -46,6 +48,7 @@ final class HunterLocomotion {
         this.meleeEnterBlend = meleeEnterBlend;
         this.meleeWalkEnterBlend = meleeWalkEnterBlend;
         this.meleeExitBlend = meleeExitBlend;
+        this.reload = reload;
     }
 
     static HunterLocomotion load(ResourceManager resources) {
@@ -60,7 +63,9 @@ final class HunterLocomotion {
         var entry = controller.getAsJsonObject("entry_states").getAsJsonObject("variant_default");
         var exit = controller.getAsJsonObject("jump_state");
         var actions = read(resources, ACTION_RESOURCE);
-        var melee = clip(actions.getAsJsonObject("clips").getAsJsonObject("attack"));
+        var actionClips = actions.getAsJsonObject("clips");
+        var melee = clip(actionClips.getAsJsonObject("attack"));
+        var reload = clip(actionClips.getAsJsonObject("reloading"));
         var meleeController = actions.getAsJsonObject("controller");
         var meleeEntries = meleeController.getAsJsonObject("entry_states");
         return new HunterLocomotion(Map.copyOf(clips), jump, entry.get("blend_transition").getAsDouble(),
@@ -68,7 +73,7 @@ final class HunterLocomotion {
                 meleeEntries.getAsJsonObject("variant_alt").get("blend_transition").getAsDouble(),
                 meleeEntries.getAsJsonObject("walk_alt").get("blend_transition").getAsDouble(),
                 meleeController.getAsJsonObject("action_states").getAsJsonObject("attack")
-                        .get("blend_transition").getAsDouble());
+                        .get("blend_transition").getAsDouble(), reload);
     }
 
     private static JsonObject read(ResourceManager resources, Identifier id) {
@@ -113,6 +118,16 @@ final class HunterLocomotion {
                 locomotionWeight = 1 - airborneWeight;
             }
         }
+        double reloadSeconds = state.reloadTicks / 20.0;
+        double reloadWeight = 0;
+        if (!alternate && reloadSeconds >= 0) {
+            // Reload layers over normal idle/walk rather than replacing those clips.
+            double transition = progress(reloadSeconds, state.reloadFromJump ? exitBlend : enterBlend);
+            double outgoingJump = state.reloadFromJump ? 1 - transition : 0;
+            jumpWeight *= outgoingJump;
+            locomotionWeight = 1 - (1 - locomotionWeight) * outgoingJump;
+            if (reloadSeconds < reload.duration) reloadWeight = transition;
+        }
         double meleeSeconds = state.meleeTicks / 20.0;
         double meleeWeight = 0;
         if (alternate && meleeSeconds >= 0) {
@@ -132,6 +147,7 @@ final class HunterLocomotion {
         }
         if (jumpWeight > 0) applyClip(bones, jump, jumpSeconds, jumpWeight);
         if (meleeWeight > 0) applyClip(bones, melee, meleeSeconds, meleeWeight);
+        if (reloadWeight > 0) applyClip(bones, reload, reloadSeconds, reloadWeight);
     }
 
     private static double progress(double elapsed, double duration) {

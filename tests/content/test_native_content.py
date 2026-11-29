@@ -218,7 +218,7 @@ class JavaContentTest(unittest.TestCase):
                         'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall', 'plasmatic_bricks_slab',
                         'plasmatic_bricks_stair', 'plasmatic_bricks_wall'],
             'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path', 'profane_grass',
-                       'dead_dirt', 'dead_grass'],
+                       'dead_dirt', 'dead_grass', 'plasmatic_grass'],
             'axe': [*LOG_NAMES, *WOOD_NAMES, *PLANK_NAMES, PLASMATIC_PLANK,
                     *SHAPE_NAMES, *PLASMATIC_SHAPES, *FENCE_NAMES, *PLASMATIC_FENCES, *PLASMATIC_NAMES, *BRANCH_NAMES],
         }

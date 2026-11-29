@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_plasmatic_grass_soil_cover",
+  "max_ticks": 15,
+  "setup_ticks": 1,
+  "structure": "vampirebiomes:profane_ground_fixture"
+}

@@ -6,11 +6,11 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 21%](https://progress-bar.xyz/21/)
 
-**21% estimated overall completion** · **357 of 807 catalog entries ported (44.24%)**. Catalog coverage counts entries, not gameplay parity.
+**21% estimated overall completion** · **358 of 807 catalog entries ported (44.36%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
-| Blocks | **66 / 145** | Includes Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, Profane Vine, Profane Sapling (partial gameplay), Dead Leaves, Dead Side Flower, Dead Sapling, Profane Short Grass, Profane Long Grass, Profane Grass soil, Profane Bush, Messy Profane Bush, Dark Mushroom, Torchiere, the decorative Pot, Profane Chest, Dead Dirt, and Dead Grass. Block-item forms are counted here only. |
+| Blocks | **67 / 145** | Includes Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, Profane Vine, Profane Sapling (partial gameplay), Dead Leaves, Dead Side Flower, Dead Sapling, Profane Short Grass, Profane Long Grass, Profane Grass soil, Profane Bush, Messy Profane Bush, Dark Mushroom, Torchiere, the decorative Pot, Profane Chest, Dead Dirt, Dead Grass, and Plasmatic Grass. Block-item forms are counted here only. |
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
 | [Structure templates](tools/world/README.md) | **240 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), 28 Profane Trees, 4 Profane Portal rotations, 28 Dead Trees, and 36 Profane Dry Lakes (9 layouts × 4 rotations). Counts are template files, including saved variants and rotations. |
@@ -48,16 +48,18 @@ Dead Grass is now a registered soil block. Tests verified that it drops one Dead
 
 Dead Dirt drops itself when broken in Survival. Converting it to Vampire Path with a shovel applies one point of durability damage. All 88 content tests and 228 GameTests passed. Dead Dirt counts once as a block, with no standalone-item or natural-generation credit.
 
+Plasmatic Grass uses the Profane Dirt with Bones texture on its underside, but drops plain Profane Dirt when broken without Silk Touch. A hoe tills it into farmland; a shovel does not convert it to Vampire Path. Job-158 passed 236 GameTests, content checks, and JAR verification. This adds no spawning or natural-generation credit.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **357 / 807** from the inventory above. |
+| Catalog | 25% | **358 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion and growth and potting for Profane and Dead Saplings), consumables (Garlic and Beef effects), survival acquisition (crafting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 
-Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.06%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
+Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.09%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
 
 ## Build and launch
 

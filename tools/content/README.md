@@ -54,6 +54,15 @@ python -B tools/content/generate.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon
 
 Run the Dead Grass asset importer first if the shared `dead_dirt.png` is missing. The Dead Dirt generator verifies that sprite against the source atlas without rewriting it, emits the blockstate, cube model, item definition, and ordinary self-drop loot table, and adds only the Dead Dirt key to each shared Ground locale. The main content generator owns the shared shovel tag. The native block uses the existing ground mining timings and converts to Vampire Path when used with a shovel. The Java fixed map palette approximates the source color. This generator does not write Dead Grass assets or add spawning behavior.
 
+## Plasmatic Grass assets
+
+```sh
+python -B tools/content/generate_plasmatic_grass.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_plasmatic_grass.py
+```
+
+The importer resolves the face textures through the Bedrock block mapping and terrain atlas, copies the top and side PNGs unchanged, and checks the existing Profane Dirt with Bones underside PNG byte-for-byte without rewriting it. It writes a Java blockstate, cube model, item definition, and four exact names. This importer only writes visual and language resources. The shared main content generator owns the shovel tag; the native loot table is maintained separately. The block tills to farmland and converts to plain Profane Dirt under player-placed custom soil, matching its ordinary mining drop rather than its underside sprite. It does not convert to Vampire Path. Ambience, Silk Touch fallback, and natural spawning are out of scope.
+
 ## Profane Grass soil
 
 ```sh

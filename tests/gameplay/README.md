@@ -118,6 +118,15 @@ Both PNGs are unchanged source assets. The Java model uses the vanilla cross (do
 - `vampirebiomes:port_dead_grass_soil_tools` checks side-face shovel and hoe use even with a block above: Vampire Path or farmland respectively, one durability, and no item consumption. A pickaxe must leave the block unchanged.
 - `vampirebiomes:port_dead_grass_soil_cover` checks that placing a custom dirt or grass cover converts the lower Dead Grass to Dead Dirt, whether the lower block is player-placed or in its default state. Direct template-style cover placement alone and player placement of vanilla Dirt do not trigger this conversion. This does not claim parity for other update sources, ambience, or natural spawning.
 
+## Plasmatic Grass
+
+- `vampirebiomes:port_plasmatic_grass_soil_properties` checks native registration, default and player-placed states, Survival placement and consumption, full-cube collision, light dampening, blast resistance, and shovel mining speeds.
+- `vampirebiomes:port_plasmatic_grass_soil_loot` checks that ordinary Survival mining by hand, shovel, or pickaxe drops exactly one **plain Profane Dirt**, not the Profane Dirt with Bones used for the underside texture.
+- `vampirebiomes:port_plasmatic_grass_soil_tools` checks hoe-to-farmland conversion at one durability, including side-face use with a block above. A shovel does not convert Plasmatic Grass to Vampire Path.
+- `vampirebiomes:port_plasmatic_grass_soil_cover` checks conversion to plain Profane Dirt under player-placed custom soil, whether the lower Plasmatic Grass itself was player-placed or in its default state. Direct template-style cover writes and player placement of vanilla Dirt do not trigger the conversion.
+
+These checks do not cover Silk Touch fallback, ambience, natural generation, or Hunter spawning.
+
 ## Vampire Hunter spawn and persistence GameTests
 
 - `vampirebiomes:port_vampire_hunter_spawn_roles` runs native fresh-spawn initialization with fixed entity RNG seeds. It requires exactly the source pairs `0/ranged`, `1/melee`, and `2/ranged` across those seeds, but does not pin a particular seed to a pair or measure spawn probabilities.

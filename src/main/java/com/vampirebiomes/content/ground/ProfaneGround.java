@@ -50,6 +50,7 @@ public final class ProfaneGround {
             Identifier.fromNamespaceAndPath(NAMESPACE, "profane_grass"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "dead_dirt"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "dead_grass"),
+            Identifier.fromNamespaceAndPath(NAMESPACE, "plasmatic_grass"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "vampire_path"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "skull_block"));
 
@@ -68,6 +69,8 @@ public final class ProfaneGround {
         var deadGrass = register("dead_grass", properties -> new GrassSoilBlock(
                 properties.mapColor(MapColor.TERRACOTTA_GRAY).sound(SoundType.GRASS), deadDirt.getBlock()));
         ((GroundBlock) deadGrass.getBlock()).setShovelTarget(path.getBlock());
+        var plasmaticGrass = register("plasmatic_grass", properties -> new GrassSoilBlock(
+                properties.mapColor(MapColor.TERRACOTTA_BLACK).sound(SoundType.GRASS), dirt.getBlock()));
         var natural = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"));
         CreativeModeTabEvents.modifyOutputEvent(natural).register(output -> {
             output.accept(dirt);
@@ -76,6 +79,7 @@ public final class ProfaneGround {
             output.accept(grass);
             output.accept(deadDirt);
             output.accept(deadGrass);
+            output.accept(plasmaticGrass);
         });
     }
 

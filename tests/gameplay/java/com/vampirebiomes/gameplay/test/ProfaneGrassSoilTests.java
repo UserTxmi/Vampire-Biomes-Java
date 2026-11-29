@@ -38,6 +38,10 @@ final class ProfaneGrassSoilTests {
         properties(test, "dead_grass");
     }
 
+    static void plasmaticProperties(GameTestHelper test) {
+        properties(test, "plasmatic_grass");
+    }
+
     private static void properties(GameTestHelper test, String name) {
         var soil = block(test, name);
         var item = BuiltInRegistries.ITEM.getOptional(id(name))
@@ -188,25 +192,33 @@ final class ProfaneGrassSoilTests {
     }
 
     static void deadLoot(GameTestHelper test) {
-        var soil = block(test, "dead_grass");
-        var dirt = block(test, "dead_dirt").asItem();
+        soilLoot(test, "dead_grass", "dead_dirt");
+    }
+
+    static void plasmaticLoot(GameTestHelper test) {
+        soilLoot(test, "plasmatic_grass", "profane_dirt");
+    }
+
+    private static void soilLoot(GameTestHelper test, String name, String drop) {
+        var soil = block(test, name);
+        var dirt = block(test, drop).asItem();
         var level = test.getLevel();
         var absolute = test.absolutePos(POS);
         var area = new AABB(absolute).inflate(1);
         test.assertValueEqual(test.getBounds().intersect(area), area, "drop query inside fixture");
         var chunk = ChunkPos.containing(absolute);
         test.assertTrue(level.areEntitiesActuallyLoadedAndTicking(chunk), "Mining chunk not ready: " + chunk);
-        test.assertTrue(level.getGameRules().get(GameRules.BLOCK_DROPS), "Dead Grass test needs block drops enabled");
+        test.assertTrue(level.getGameRules().get(GameRules.BLOCK_DROPS), name + " test needs block drops enabled");
         var player = test.makeMockServerPlayerInLevel();
         try {
             prepare(test, player);
             for (var tool : List.of(ItemStack.EMPTY, new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_PICKAXE))) {
                 test.setBlock(POS, soil);
                 player.setItemInHand(InteractionHand.MAIN_HAND, tool);
-                test.assertTrue(player.gameMode.destroyBlock(absolute), "Dead Grass did not break with " + tool);
+                test.assertTrue(player.gameMode.destroyBlock(absolute), name + " did not break with " + tool);
                 test.assertBlockPresent(Blocks.AIR, POS);
                 var drops = level.getEntitiesOfClass(ItemEntity.class, area);
-                test.assertValueEqual(drops.size(), 1, "Dead Grass drop entities for " + tool);
+                test.assertValueEqual(drops.size(), 1, name + " drop entities for " + tool);
                 test.assertItemEntityCountIs(dirt, POS, 1, 1);
                 drops.forEach(ItemEntity::discard);
             }
@@ -243,12 +255,45 @@ final class ProfaneGrassSoilTests {
         test.succeed();
     }
 
+    static void plasmaticTools(GameTestHelper test) {
+        var soil = block(test, "plasmatic_grass");
+        var level = test.getLevel();
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            prepare(test, player);
+            test.setBlock(POS, soil);
+            test.setBlock(POS.above(), Blocks.STONE);
+            // Bedrock's path script does not include Plasmatic Grass. Use its side face so the check
+            // is not satisfied merely by vanilla's separate air-above rule for shovel flattening.
+            rejectTill(test, player, new ItemStack(Items.STONE_SHOVEL), soil, "shovel on Plasmatic Grass");
+            var hoe = new ItemStack(Items.IRON_HOE);
+            test.assertTrue(use(test, player, hoe, POS, Direction.WEST), "hoe did not till Plasmatic Grass");
+            test.assertBlockPresent(Blocks.FARMLAND, POS);
+            test.assertBlockPresent(Blocks.STONE, POS.above());
+            var after = player.getMainHandItem();
+            test.assertTrue(after.is(Items.IRON_HOE), "tilling replaced the hoe");
+            test.assertValueEqual(after.getCount(), 1, "tilling consumed the hoe");
+            test.assertValueEqual(after.getDamageValue(), 1, "tilling costs one durability");
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
+    }
+
     static void deadCover(GameTestHelper test) {
-        var soil = block(test, "dead_grass");
-        var dirt = block(test, "dead_dirt");
+        soilCover(test, "dead_grass", "dead_dirt");
+    }
+
+    static void plasmaticCover(GameTestHelper test) {
+        soilCover(test, "plasmatic_grass", "profane_dirt");
+    }
+
+    private static void soilCover(GameTestHelper test, String name, String replacement) {
+        var soil = block(test, name);
+        var dirt = block(test, replacement);
         var original = soil.defaultBlockState();
         if (!(soil.getStateDefinition().getProperty("placed") instanceof BooleanProperty placed)) {
-            throw test.assertionException("Dead Grass missing boolean placed state");
+            throw test.assertionException(name + " missing boolean placed state");
         }
         var positions = List.of(POS.west(3), POS.west(), POS.east(), POS.east(3));
         var covers = List.of(dirt, soil, dirt, Blocks.DIRT);

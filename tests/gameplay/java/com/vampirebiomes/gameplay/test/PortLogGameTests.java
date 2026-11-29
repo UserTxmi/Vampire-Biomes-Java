@@ -138,6 +138,10 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_dead_grass_soil_loot", ProfaneGrassSoilTests::deadLoot);
         register("port_dead_grass_soil_tools", ProfaneGrassSoilTests::deadTools);
         register("port_dead_grass_soil_cover", ProfaneGrassSoilTests::deadCover);
+        register("port_plasmatic_grass_soil_properties", ProfaneGrassSoilTests::plasmaticProperties);
+        register("port_plasmatic_grass_soil_loot", ProfaneGrassSoilTests::plasmaticLoot);
+        register("port_plasmatic_grass_soil_tools", ProfaneGrassSoilTests::plasmaticTools);
+        register("port_plasmatic_grass_soil_cover", ProfaneGrassSoilTests::plasmaticCover);
         var darkMushroom = logId("dark_mushroom");
         register("port_dark_mushroom_placement", test -> ProfaneShortGrassTests.placement(test, darkMushroom,
                 List.of(logId("profane_grass"))));

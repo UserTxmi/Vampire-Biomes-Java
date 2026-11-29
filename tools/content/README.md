@@ -125,3 +125,12 @@ python -B tests/content/test_vampire_hunter_jump.py
 ```
 
 The separate importer writes only `assets/bg_vampirebiome/animations/entity/vampire_hunter_jump.json`. It preserves the non-looping 0.625-second clip, all 294 keyframes, the variant selector, and the ordered transitions and blend values for entering and leaving `jump_default`. The controller's `//` comments are ignored without changing quoted expressions. Gates that reference shooting and reloading are preserved as source data; this import does not implement those actions or jump playback.
+
+### Vampire Hunter action data
+
+```sh
+python -B tools/content/generate_vampire_hunter_actions.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_vampire_hunter_actions.py
+```
+
+The importer writes only `assets/bg_vampirebiome/animations/entity/vampire_hunter_actions.json`. It resolves `attack` (0.75 s), `reloading` (2.5 s), and `shooting` (0.9167 s) through the original client aliases and uses the shared channel converter. It retains all 644 keyframes, constant and procedural vectors, the variant selector, and ordered entry and exit gates. Reload and shooting keep their original idle/walk layers and blend values. This is source data, not runtime playback or AI.

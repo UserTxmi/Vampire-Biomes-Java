@@ -1,8 +1,10 @@
 package com.vampirebiomes.content.entity;
 
 import java.util.EnumSet;
+import java.util.Set;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -13,11 +15,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -33,10 +38,16 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 public final class VampireHunter extends Monster {
+    private static final Set<Identifier> NATURAL_CUSTOM_SUBSTRATES = Set.of(
+            Identifier.fromNamespaceAndPath("bg_vampirebiome", "profane_grass"),
+            Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasmatic_grass"),
+            Identifier.fromNamespaceAndPath("bg_vampirebiome", "dead_grass"));
     private static final int VARIANT_COUNT = 3;
     private static final String VARIANT_KEY = "variant";
     private static final String COMBAT_ROLE_KEY = "combat_role";
@@ -56,6 +67,9 @@ public final class VampireHunter extends Monster {
                 .add(Attributes.MAX_HEALTH, 26)
                 .add(Attributes.MOVEMENT_SPEED, 0.35)
                 .add(Attributes.FOLLOW_RANGE, 64));
+        SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.WORLD_SURFACE,
+                (entityType, level, reason, pos, random) -> reason != EntitySpawnReason.NATURAL
+                        || canSpawnNaturally(level, pos));
 
         var eggKey = ResourceKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_hunter_spawn_egg"));
@@ -63,6 +77,31 @@ public final class VampireHunter extends Monster {
                 new SpawnEggItem(new Item.Properties().setId(eggKey).spawnEgg(type)));
         var spawnEggs = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("spawn_eggs"));
         CreativeModeTabEvents.modifyOutputEvent(spawnEggs).register(output -> output.accept(egg));
+    }
+
+    private static boolean canSpawnNaturally(ServerLevelAccessor level, BlockPos pos) {
+        var ground = level.getBlockState(pos.below());
+        if (!ground.is(Blocks.GRASS_BLOCK)
+                && !NATURAL_CUSTOM_SUBSTRATES.contains(BuiltInRegistries.BLOCK.getKey(ground.getBlock()))) {
+            return false;
+        }
+        if (!level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, pos).equals(pos)) {
+            return false;
+        }
+
+        // Sample the dimension and clock layers used by vanilla skylight, omitting its weather layer.
+        var attribute = EnvironmentAttributes.SKY_LIGHT_LEVEL;
+        var dimension = level.dimensionType();
+        float sky = dimension.attributes().applyModifier(attribute, attribute.defaultValue());
+        for (var holder : dimension.timelines()) {
+            var timeline = holder.value();
+            if (timeline.attributes().contains(attribute)) {
+                sky = timeline.createTrackSampler(attribute, level.getLevel().clockManager()).applyTimeBased(sky, 0);
+            }
+        }
+        int skyDarken = (int) (Level.MAX_BRIGHTNESS - attribute.sanitizeValue(sky));
+        // The light engine combines block light and daylight-adjusted skylight, both nonnegative.
+        return level.getMaxLocalRawBrightness(pos, skyDarken) <= 5;
     }
 
     private VampireHunter(EntityType<? extends VampireHunter> type, Level level) {

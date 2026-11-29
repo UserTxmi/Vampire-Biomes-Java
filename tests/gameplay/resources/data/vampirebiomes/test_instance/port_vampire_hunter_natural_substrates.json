@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "vampirebiomes:hunter_midnight",
+  "function": "vampirebiomes:port_vampire_hunter_natural_substrates",
+  "max_ticks": 5,
+  "setup_ticks": 1,
+  "sky_access": true,
+  "structure": "vampirebiomes:profane_ground_fixture"
+}

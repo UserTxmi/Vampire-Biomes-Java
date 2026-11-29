@@ -195,6 +195,10 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_vampire_hunter_legacy_role_absent", VampireHunterTests::legacyRoleAbsent);
         register("port_vampire_hunter_spawn_equipment", VampireHunterTests::spawnEquipment);
         register("port_vampire_hunter_spawn_egg", VampireHunterTests::spawnEgg);
+        register("port_vampire_hunter_natural_substrates", HunterPlacementTests::substrates);
+        register("port_vampire_hunter_natural_surface", HunterPlacementTests::surface);
+        register("port_vampire_hunter_natural_brightness", HunterPlacementTests::brightness);
+        register("port_vampire_hunter_natural_weather", HunterPlacementTests::weather);
         register("port_vampire_hunter_tagged_player_acquisition", HunterTargetTests::taggedPlayerAcquisition);
         register("port_vampire_hunter_player_retaliation", HunterTargetTests::playerRetaliation);
         register("port_vampire_hunter_melee_action", test -> HunterTargetTests.meleeAction(test, "melee"));

@@ -145,6 +145,10 @@ These checks do not cover Silk Touch fallback, ambience, natural generation, or 
 
 - `vampirebiomes:port_vampire_hunter_spawn_egg` resolves `bg_vampirebiome:vampire_hunter_spawn_egg` through the item registry and uses it on solid ground in Survival and Creative. Each use must create one Hunter with a valid fresh skin/role pair and its role’s base main-hand item, leaving the offhand empty. Survival consumes one egg; Creative preserves the stack.
 
+## Vampire Hunter natural placement eligibility GameTests
+
+The four `port_vampire_hunter_natural_*` cases exercise Java 26.3’s public `SpawnPlacements` API with the `NATURAL` reason. They use the Bedrock Hunter spawn rule’s four allowed grass blocks, nearby Dirt controls, an open column versus solid overhead cover, and measured light levels 0, 5, and 6. The twilight case verifies that thunder actually lowers vanilla local brightness across the cutoff but does not make that position eligible. Each rejection has a valid vanilla on-ground fixture, so the unregistered predicate’s permissive default cannot pass. These are placement checks only: they do not exercise biome spawn lists, herd size, density, cadence, or natural generation.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

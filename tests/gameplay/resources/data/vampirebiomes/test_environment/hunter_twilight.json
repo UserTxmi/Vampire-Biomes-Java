@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:all_of",
+  "definitions": [
+    {
+      "type": "minecraft:difficulty",
+      "difficulty": "normal"
+    },
+    {
+      "type": "minecraft:clock_time",
+      "clock": "minecraft:overworld",
+      "time": 13350
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_vampire_hunter_variants",
+  "max_ticks": 1,
+  "setup_ticks": 1,
+  "structure": "vampirebiomes:profane_ground_fixture"
+}

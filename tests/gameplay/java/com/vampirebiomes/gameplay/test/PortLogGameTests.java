@@ -180,6 +180,8 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_profane_chest_inventory", ProfaneChestTests::inventory);
         register("port_profane_chest_facing", ProfaneChestTests::facing);
         register("port_profane_chest_round_trip", ProfaneChestTests::roundTrip);
+        register("port_vampire_hunter_registration", VampireHunterTests::registration);
+        register("port_vampire_hunter_variants", VampireHunterTests::variants);
         for (int group : List.of(1, 2, 3, 4, 5, 6, 7, 8, 9)) {
             register("port_profane_dry_lake_" + group, test -> ProfaneDryLakePlacementTests.placeRotations(test, group));
         }

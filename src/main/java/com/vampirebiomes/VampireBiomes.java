@@ -1,6 +1,7 @@
 package com.vampirebiomes;
 
 import com.vampirebiomes.content.PortContent;
+import com.vampirebiomes.content.entity.VampireHunter;
 import com.vampirebiomes.content.ground.ProfaneGround;
 import com.vampirebiomes.content.slabs.RockSlabs;
 import com.vampirebiomes.gameplay.PortGameplay;
@@ -13,5 +14,6 @@ public final class VampireBiomes implements ModInitializer {
         RockSlabs.initialize();
         ProfaneGround.initialize();
         PortGameplay.initialize();
+        VampireHunter.register();
     }
 }

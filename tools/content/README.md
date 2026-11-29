@@ -89,3 +89,12 @@ python -B tests/content/test_profane_chest.py
 ```
 
 The model uses the closed geometry and skin of the Bedrock chest entity, not its invisible placement block or the chest boat. The Java model is static: lid motion and Bedrock hit effects are not reproduced, and client rendering still needs a visual check. The inventory icon and four names come from the archive. Eight Profane Planks around a vanilla chest craft one Profane Chest; only Profane Planks unlock the recipe. Bedrock's destruction event spawns one chest item. The Java block loot table handles only that item; the native container is responsible for dropping its stored contents. The Bedrock world-spawn inventory loot table is not a block-break table and is not imported here.
+
+## Vampire Hunter base skins
+
+```sh
+python -B tools/content/generate_vampire_hunter.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_vampire_hunter.py
+```
+
+The active Bedrock controller indexes the three 128×128 base skins by `skin_id`: 0 = default, 1 = green, 2 = brown. Its geometry array contains only `Geometry.default`; it does not select the separate brown or green geometry files. Those files are not identical to the active model: the default has 26 bones and 64 cuboids, while the alternate files each have 21 bones and 52 cuboids and omit the default arrow rig. Brown changes the hat and dagger pivots; green has a different right-hand attachment name and pivot. The renderer handoff should use the active model as the reference, not infer geometry from the texture suffix. The imported color sprites and four names do not verify rendered parity. No geometry, renderer, animations, heightmaps, sounds, or spawn egg are imported.

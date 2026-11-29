@@ -42,6 +42,8 @@ The verified decorative Pot recipe crafts one Pot from eight bricks arranged in 
 
 Profane Chest has 27 independent inventory slots. Tests verified that closing and reopening the chest preserves its inventory, breaking it drops the exact contents, and a structure save-and-place round trip preserves those contents. Eight Profane Planks around a vanilla chest craft a Profane Chest; obtaining Profane Planks unlocks the recipe. The model is static. These checks do not verify lid animation or initial campsite loot, and add no campsite, natural-generation, or entity credit.
 
+Vampire Hunter is a partial server-side port. Tests verified entity registration, 26 health points, 0.6 × 2.4 block dimensions, save/load for variants 0–2, and packaged skin assets. This is not counted as a completed entity and does not establish renderer, AI, equipment, natural spawning, or campsite behavior.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |

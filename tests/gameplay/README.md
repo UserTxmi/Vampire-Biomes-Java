@@ -113,7 +113,7 @@ Both PNGs are unchanged source assets. The Java model uses the vanilla cross (do
 - `vampirebiomes:port_vampire_hunter_stored_roles` loads valid `combat_role` strings paired with deliberately different skins, then checks that both fields round-trip and the stored hand stacks are unchanged, including an empty hand and a damaged stack.
 - `vampirebiomes:port_vampire_hunter_legacy_role_absent` checks that loading and saving older Hunter data does not infer a role from any skin or change the stored hand slots.
 
-These tests do not require initial equipment grants or combat AI.
+- `vampirebiomes:port_vampire_hunter_spawn_equipment` uses the same seeded native spawn path to check all three skin/role pairs. Melee Hunters must start with one base iron sword, ranged Hunters with one base crossbow, and both with an empty offhand. Loading saved Hunters must preserve both empty and custom hand slots. This checks base equipment only, not enchantment rates or combat AI.
 
 ## Vampire Hunter automated client smoke
 

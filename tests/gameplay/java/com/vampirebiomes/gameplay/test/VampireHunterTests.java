@@ -75,17 +75,11 @@ final class VampireHunterTests {
     static void spawnRoles(GameTestHelper test) {
         var type = hunterType(test);
         var level = test.getLevel();
-        var pos = test.absolutePos(new BlockPos(1, 1, 1));
         var allowed = Set.of("0/ranged", "1/melee", "2/ranged");
         var seen = new HashSet<String>();
         // Fixed independent seeds cover all three outcomes without pinning a particular draw to a seed.
         for (int seed = 0; seed < 16; seed++) {
-            if (!(type.create(level, EntitySpawnReason.NATURAL) instanceof Mob hunter)) {
-                throw test.assertionException(ID + " did not create a fresh mob");
-            }
-            hunter.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            hunter.getRandom().setSeed(seed);
-            hunter.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.NATURAL, null);
+            var hunter = freshSpawn(test, type, seed);
             var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
             hunter.saveWithoutId(saved);
             var tag = saved.buildResult();
@@ -95,6 +89,49 @@ final class VampireHunterTests {
         }
         test.assertValueEqual(seen, allowed, "fresh Hunter skin/role coverage for fixed seeds");
         test.succeed();
+    }
+
+    static void spawnEquipment(GameTestHelper test) {
+        var type = hunterType(test);
+        var registries = test.getLevel().registryAccess();
+        var seen = new HashSet<String>();
+        for (int seed = 0; seed < 16; seed++) {
+            var hunter = freshSpawn(test, type, seed);
+            var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+            hunter.saveWithoutId(saved);
+            var tag = saved.buildResult();
+            String role = tag.getStringOr(COMBAT_ROLE, "<absent>");
+            var item = switch (role) {
+                case "melee" -> Items.IRON_SWORD;
+                case "ranged" -> Items.CROSSBOW;
+                default -> throw test.assertionException("unexpected Hunter equipment role " + role);
+            };
+            String pair = tag.getIntOr(VARIANT, -1) + "/" + role;
+            test.assertTrue(ItemStack.matches(hunter.getMainHandItem(), new ItemStack(item)),
+                    "fresh Hunter " + pair + " should hold one base " + BuiltInRegistries.ITEM.getKey(item)
+                            + " in main hand, got " + hunter.getMainHandItem());
+            test.assertTrue(hunter.getOffhandItem().isEmpty(), "fresh Hunter " + pair + " should have an empty offhand");
+            seen.add(pair);
+        }
+        test.assertValueEqual(seen, Set.of("0/ranged", "1/melee", "2/ranged"), "fresh Hunter equipment coverage");
+
+        assertRestored(test, 1, "melee", ItemStack.EMPTY, ItemStack.EMPTY);
+        var sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(9);
+        assertRestored(test, 2, "ranged", sword, new ItemStack(Items.TORCH, 3));
+        test.succeed();
+    }
+
+    private static Mob freshSpawn(GameTestHelper test, EntityType<?> type, int seed) {
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(1, 1, 1));
+        if (!(type.create(level, EntitySpawnReason.NATURAL) instanceof Mob hunter)) {
+            throw test.assertionException(ID + " did not create a fresh mob");
+        }
+        hunter.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        hunter.getRandom().setSeed(seed);
+        hunter.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.NATURAL, null);
+        return hunter;
     }
 
     static void storedRoles(GameTestHelper test) {

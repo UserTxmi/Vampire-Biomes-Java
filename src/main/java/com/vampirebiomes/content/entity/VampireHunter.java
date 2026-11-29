@@ -12,10 +12,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
@@ -65,7 +68,11 @@ public final class VampireHunter extends Monster {
         int spawnChoice = getRandom().nextInt(VARIANT_COUNT);
         entityData.set(VARIANT, spawnChoice);
         combatRole = spawnChoice == 1 ? MELEE : RANGED;
-        return super.finalizeSpawn(level, difficulty, reason, data);
+        var spawnData = super.finalizeSpawn(level, difficulty, reason, data);
+        if (getMainHandItem().isEmpty()) {
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(MELEE.equals(combatRole) ? Items.IRON_SWORD : Items.CROSSBOW));
+        }
+        return spawnData;
     }
 
     @Override

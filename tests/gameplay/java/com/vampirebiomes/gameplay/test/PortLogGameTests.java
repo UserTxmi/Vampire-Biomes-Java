@@ -185,6 +185,7 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_vampire_hunter_spawn_roles", VampireHunterTests::spawnRoles);
         register("port_vampire_hunter_stored_roles", VampireHunterTests::storedRoles);
         register("port_vampire_hunter_legacy_role_absent", VampireHunterTests::legacyRoleAbsent);
+        register("port_vampire_hunter_spawn_equipment", VampireHunterTests::spawnEquipment);
         for (int group : List.of(1, 2, 3, 4, 5, 6, 7, 8, 9)) {
             register("port_profane_dry_lake_" + group, test -> ProfaneDryLakePlacementTests.placeRotations(test, group));
         }

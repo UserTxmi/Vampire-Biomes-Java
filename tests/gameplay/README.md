@@ -119,6 +119,8 @@ Both PNGs are unchanged source assets. The Java model uses the vanilla cross (do
 
 - `vampirebiomes:port_vampire_hunter_player_retaliation` first checks that Hunters ignore an ordinary Survival player. After native server damage, both active roles must select that player as their attacker, while a role-absent Hunter and active-role Hunters hit by a nonplayer must remain without a target. The test checks the native damage and target results and requires no damage in return.
 
+- `vampirebiomes:port_vampire_hunter_melee_action` checks that a Hunter ignores an ordinary, unprovoking Survival player, then approaches from outside melee reach and deals attributed damage once the player is tagged `isVampire`. It checks base attack damage of 6 separately from the Java sword modifier, not an exact equipped damage total. The `port_vampire_hunter_ranged_no_melee_action` and `port_vampire_hunter_legacy_no_melee_action` tests use the same equipped sword and skin but require no damage. The selection-only fixtures keep the player visible on an unreachable platform so their no-damage checks remain meaningful.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

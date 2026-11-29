@@ -188,6 +188,9 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_vampire_hunter_spawn_equipment", VampireHunterTests::spawnEquipment);
         register("port_vampire_hunter_tagged_player_acquisition", HunterTargetTests::taggedPlayerAcquisition);
         register("port_vampire_hunter_player_retaliation", HunterTargetTests::playerRetaliation);
+        register("port_vampire_hunter_melee_action", test -> HunterTargetTests.meleeAction(test, "melee"));
+        register("port_vampire_hunter_ranged_no_melee_action", test -> HunterTargetTests.meleeAction(test, "ranged"));
+        register("port_vampire_hunter_legacy_no_melee_action", test -> HunterTargetTests.meleeAction(test, null));
         for (int group : List.of(1, 2, 3, 4, 5, 6, 7, 8, 9)) {
             register("port_profane_dry_lake_" + group, test -> ProfaneDryLakePlacementTests.placeRotations(test, group));
         }

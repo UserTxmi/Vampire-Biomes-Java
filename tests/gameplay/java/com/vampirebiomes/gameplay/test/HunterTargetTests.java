@@ -12,7 +12,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -41,7 +45,7 @@ final class HunterTargetTests {
             channel.finishAndReleaseAll();
         };
         try {
-            connectPlayer(test, connection, player);
+            connectPlayer(test, connection, player, 6);
             // Deliberately mismatch the active roles and skins; a visual variant is not a combat role.
             hunters[0] = spawn(test, 1, 0, "melee");
             hunters[1] = spawn(test, 3, 1, "ranged");
@@ -96,7 +100,7 @@ final class HunterTargetTests {
             channel.finishAndReleaseAll();
         };
         try {
-            connectPlayer(test, connection, player);
+            connectPlayer(test, connection, player, 6);
             test.assertFalse(player.entityTags().contains(VAMPIRE_TAG), "retaliation fixture needs an ordinary player");
             // Leave floor behind the victims for native knockback.
             hunters[0] = spawn(test, 2, 3, 0, "melee");
@@ -148,6 +152,79 @@ final class HunterTargetTests {
         }
     }
 
+    static void meleeAction(GameTestHelper test, String role) {
+        prepareRoom(test);
+        var level = test.getLevel();
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var player = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
+        var channel = new EmbeddedChannel(connection);
+        var players = level.getServer().getPlayerList();
+        var hunter = spawn(test, 3, 0, role);
+        Runnable cleanup = () -> {
+            hunter.discard();
+            if (players.getPlayers().contains(player)) players.remove(player);
+            channel.finishAndReleaseAll();
+        };
+        try {
+            connectPlayer(test, connection, player, 2);
+            // The same sword and skin in every case isolate the persisted role gate.
+            hunter.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            var start = hunter.position();
+            double distance = hunter.distanceToSqr(player);
+            float health = player.getHealth();
+            boolean melee = "melee".equals(role);
+            test.assertTrue(player.getHealth() > 0 && !player.entityTags().contains(VAMPIRE_TAG)
+                            && !hunter.isWithinMeleeAttackRange(player) && hunter.hasLineOfSight(player),
+                    "melee fixture requires a visible ordinary player initially beyond reach");
+            var approached = new boolean[1];
+            test.onEachTick(() -> {
+                try {
+                    long tick = test.getTick();
+                    test.assertTrue(hunter.getLastHurtByMob() == null, "melee fixture must not provoke retaliation");
+                    if (tick <= TAG_TICK) {
+                        test.assertTrue(hunter.getTarget() == null, "Hunter targeted an ordinary unprovoking player");
+                        test.assertValueEqual(player.getHealth(), health, "Hunter damaged an ordinary unprovoking player");
+                        if (tick == TAG_TICK) {
+                            test.assertTrue(hunter.tickCount >= TAG_TICK - 1, "Hunter did not tick in the world");
+                            player.addTag(VAMPIRE_TAG);
+                        }
+                    } else if (melee) {
+                        if (player.getHealth() < health) {
+                            test.assertTrue(approached[0], "melee Hunter inflicted damage before approaching");
+                            test.assertTrue(player.getLastHurtByMob() == hunter, "melee damage was not attributed to the Hunter");
+                            test.assertValueEqual(hunter.getAttributeBaseValue(Attributes.ATTACK_DAMAGE), 6.0,
+                                    "melee Hunter base damage before the Java sword modifier");
+                            cleanup.run();
+                            test.succeed();
+                            return;
+                        }
+                        approached[0] |= hunter.getTarget() == player && hunter.position().distanceToSqr(start) > 1
+                                && hunter.distanceToSqr(player) < distance;
+                    } else {
+                        test.assertValueEqual(player.getHealth(), health, "non-melee Hunter damaged the tagged player");
+                    }
+                    if (tick == CHECK_TICK) {
+                        if (melee) {
+                            test.assertTrue(hunter.getTarget() == player, "melee Hunter did not select the tagged player");
+                            test.assertTrue(approached[0], "melee Hunter did not approach the tagged player");
+                            test.fail("melee Hunter did not damage the tagged player");
+                        }
+                        test.assertTrue(hunter.getTarget() == (role == null ? null : player),
+                                "non-melee fixture did not preserve the expected target selection");
+                        cleanup.run();
+                        test.succeed();
+                    }
+                } catch (RuntimeException | AssertionError failure) {
+                    cleanup.run();
+                    throw failure;
+                }
+            });
+        } catch (RuntimeException | AssertionError failure) {
+            cleanup.run();
+            throw failure;
+        }
+    }
+
     private static void prepareRoom(GameTestHelper test) {
         for (int x = 1; x <= 5; x++) {
             for (int z = 1; z <= 6; z++) {
@@ -157,11 +234,13 @@ final class HunterTargetTests {
         }
     }
 
-    private static void connectPlayer(GameTestHelper test, Connection connection, ServerPlayer player) {
+    private static void connectPlayer(GameTestHelper test, Connection connection, ServerPlayer player, int y) {
         var level = test.getLevel();
         level.getServer().getPlayerList().placeNewPlayer(connection, player,
                 CommonListenerCookie.createInitial(player.getGameProfile(), false));
-        player.setPos(Vec3.atBottomCenterOf(test.absolutePos(new BlockPos(3, 2, 6))));
+        // The floating step is above melee reach but keeps the player's eyes below the GameTest barrier ceiling.
+        if (y > 2) test.setBlock(3, y - 1, 6, Blocks.STONE);
+        player.setPos(Vec3.atBottomCenterOf(test.absolutePos(new BlockPos(3, y, 6))));
         test.assertTrue(level.players().contains(player) && !player.isCreative() && !player.isSpectator(),
                 "target fixture requires a tracked Survival player");
     }

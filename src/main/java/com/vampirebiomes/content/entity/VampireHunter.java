@@ -16,6 +16,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
@@ -71,6 +72,17 @@ public final class VampireHunter extends Monster {
         // Bedrock assigns autonomous player targeting priority 2 for ranged and 3 for melee.
         registerTaggedPlayerGoal(2, RANGED);
         registerTaggedPlayerGoal(3, MELEE);
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, true) {
+            @Override
+            public boolean canUse() {
+                return MELEE.equals(combatRole) && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return MELEE.equals(combatRole) && super.canContinueToUse();
+            }
+        });
     }
 
     private void registerTaggedPlayerGoal(int priority, String role) {
@@ -114,6 +126,7 @@ public final class VampireHunter extends Monster {
         int spawnChoice = getRandom().nextInt(VARIANT_COUNT);
         entityData.set(VARIANT, spawnChoice);
         combatRole = spawnChoice == 1 ? MELEE : RANGED;
+        applyRoleAttackDefault();
         var spawnData = super.finalizeSpawn(level, difficulty, reason, data);
         if (getMainHandItem().isEmpty()) {
             setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(MELEE.equals(combatRole) ? Items.IRON_SWORD : Items.CROSSBOW));
@@ -130,10 +143,18 @@ public final class VampireHunter extends Monster {
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
+        String role = input.getStringOr(COMBAT_ROLE_KEY, "");
+        combatRole = MELEE.equals(role) || RANGED.equals(role) ? role : null;
+        // Apply the role default before vanilla restores explicit saved attributes.
+        applyRoleAttackDefault();
         super.readAdditionalSaveData(input);
         int variant = input.getIntOr(VARIANT_KEY, 0);
         entityData.set(VARIANT, variant >= 0 && variant < VARIANT_COUNT ? variant : 0);
-        String role = input.getStringOr(COMBAT_ROLE_KEY, "");
-        combatRole = MELEE.equals(role) || RANGED.equals(role) ? role : null;
+    }
+
+    private void applyRoleAttackDefault() {
+        if (MELEE.equals(combatRole)) {
+            getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(6.0);
+        }
     }
 }

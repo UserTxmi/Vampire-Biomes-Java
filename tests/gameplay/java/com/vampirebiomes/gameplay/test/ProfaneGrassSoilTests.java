@@ -9,13 +9,16 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -28,13 +31,21 @@ final class ProfaneGrassSoilTests {
     }
 
     static void properties(GameTestHelper test) {
-        var soil = block(test, SOIL);
-        var item = BuiltInRegistries.ITEM.getOptional(id(SOIL))
-                .orElseThrow(() -> test.assertionException(SOIL + " item not registered"));
+        properties(test, SOIL);
+    }
+
+    static void deadProperties(GameTestHelper test) {
+        properties(test, "dead_grass");
+    }
+
+    private static void properties(GameTestHelper test, String name) {
+        var soil = block(test, name);
+        var item = BuiltInRegistries.ITEM.getOptional(id(name))
+                .orElseThrow(() -> test.assertionException(name + " item not registered"));
         test.assertTrue(item instanceof BlockItem blockItem && blockItem.getBlock() == soil && soil.asItem() == item,
-                SOIL + " block/item mapping");
+                name + " block/item mapping");
         if (!(soil.getStateDefinition().getProperty("placed") instanceof BooleanProperty placed)) {
-            throw test.assertionException(SOIL + " missing boolean placed state");
+            throw test.assertionException(name + " missing boolean placed state");
         }
         test.assertFalse(soil.defaultBlockState().getValue(placed), "natural soil is not player-placed");
         var level = test.getLevel();
@@ -174,6 +185,110 @@ final class ProfaneGrassSoilTests {
             level.getServer().getPlayerList().remove(player);
         }
         test.succeed();
+    }
+
+    static void deadLoot(GameTestHelper test) {
+        var soil = block(test, "dead_grass");
+        var dirt = block(test, "dead_dirt").asItem();
+        var level = test.getLevel();
+        var absolute = test.absolutePos(POS);
+        var area = new AABB(absolute).inflate(1);
+        test.assertValueEqual(test.getBounds().intersect(area), area, "drop query inside fixture");
+        var chunk = ChunkPos.containing(absolute);
+        test.assertTrue(level.areEntitiesActuallyLoadedAndTicking(chunk), "Mining chunk not ready: " + chunk);
+        test.assertTrue(level.getGameRules().get(GameRules.BLOCK_DROPS), "Dead Grass test needs block drops enabled");
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            prepare(test, player);
+            for (var tool : List.of(ItemStack.EMPTY, new ItemStack(Items.IRON_SHOVEL), new ItemStack(Items.IRON_PICKAXE))) {
+                test.setBlock(POS, soil);
+                player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+                test.assertTrue(player.gameMode.destroyBlock(absolute), "Dead Grass did not break with " + tool);
+                test.assertBlockPresent(Blocks.AIR, POS);
+                var drops = level.getEntitiesOfClass(ItemEntity.class, area);
+                test.assertValueEqual(drops.size(), 1, "Dead Grass drop entities for " + tool);
+                test.assertItemEntityCountIs(dirt, POS, 1, 1);
+                drops.forEach(ItemEntity::discard);
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
+    }
+
+    static void deadTools(GameTestHelper test) {
+        var soil = block(test, "dead_grass");
+        var path = block(test, "vampire_path");
+        var level = test.getLevel();
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            prepare(test, player);
+            test.setBlock(POS, soil);
+            test.setBlock(POS.above(), Blocks.STONE);
+            rejectTill(test, player, new ItemStack(Items.IRON_PICKAXE), soil, "non-shovel and non-hoe");
+            for (var tool : List.of(Items.STONE_SHOVEL, Items.IRON_HOE)) {
+                test.setBlock(POS, soil);
+                var held = new ItemStack(tool);
+                test.assertTrue(use(test, player, held, POS, Direction.WEST), "Dead Grass did not respond to " + tool);
+                test.assertBlockPresent(tool == Items.STONE_SHOVEL ? path : Blocks.FARMLAND, POS);
+                test.assertBlockPresent(Blocks.STONE, POS.above());
+                var after = player.getMainHandItem();
+                test.assertTrue(after.is(tool), "interaction replaced " + tool);
+                test.assertValueEqual(after.getCount(), 1, "interaction consumed " + tool);
+                test.assertValueEqual(after.getDamageValue(), 1, "interaction must damage " + tool + " once");
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
+    }
+
+    static void deadCover(GameTestHelper test) {
+        var soil = block(test, "dead_grass");
+        var dirt = block(test, "dead_dirt");
+        var original = soil.defaultBlockState();
+        if (!(soil.getStateDefinition().getProperty("placed") instanceof BooleanProperty placed)) {
+            throw test.assertionException("Dead Grass missing boolean placed state");
+        }
+        var positions = List.of(POS.west(3), POS.west(), POS.east(), POS.east(3));
+        var covers = List.of(dirt, soil, dirt, Blocks.DIRT);
+        var level = test.getLevel();
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            prepare(test, player);
+            for (int i = 0; i < positions.size(); i++) {
+                var lower = positions.get(i);
+                test.setBlock(lower.below(), Blocks.STONE);
+                test.setBlock(lower, original);
+                test.setBlock(lower.above(), Blocks.AIR);
+                player.setPos(Vec3.atBottomCenterOf(test.absolutePos(lower.north(2))));
+                if (i == 0) {
+                    test.setBlock(lower, Blocks.AIR);
+                    place(test, player, new ItemStack(soil), lower.below());
+                    test.assertBlockState(lower, original.setValue(placed, true));
+                }
+                if (i == 2) {
+                    // Template-style writes do not dispatch the Bedrock player-place event.
+                    test.setBlock(lower.above(), covers.get(i));
+                } else {
+                    var held = new ItemStack(covers.get(i), 2);
+                    place(test, player, held, lower);
+                    test.assertValueEqual(held.getCount(), 1, "cover placement consumes one item");
+                }
+                test.assertBlockPresent(covers.get(i), lower.above());
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        // Check after the scheduled cover update, including the columns that must stay unchanged.
+        test.runAtTickTime(5, () -> {
+            for (int i = 0; i < positions.size(); i++) {
+                var lower = positions.get(i);
+                test.assertBlockState(lower, i < 2 ? dirt.defaultBlockState() : original);
+                test.assertBlockPresent(covers.get(i), lower.above());
+            }
+            test.succeed();
+        });
     }
 
     private static void rejectTill(GameTestHelper test, ServerPlayer player, ItemStack held, Block original,

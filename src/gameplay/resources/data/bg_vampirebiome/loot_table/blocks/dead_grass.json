@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:inverted",
+        "term": "minecraft:tool/can_silk_touch"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bg_vampirebiome:dead_dirt"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bg_vampirebiome:blocks/dead_grass"
+}

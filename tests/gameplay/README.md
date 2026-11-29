@@ -111,6 +111,13 @@ Both PNGs are unchanged source assets. The Java model uses the vanilla cross (do
 
 `vampirebiomes:dead_dirt_interactions` checks native block/item registration and Natural Blocks membership, the four source names, Survival placement and consumption, full-cube collision, mining speeds, light dampening, and blast resistance. It checks one self-drop from normal hand or shovel mining (the source specifies no loot-table override) and the scripted shovel conversion to Vampire Path at one durability. The fixture requires an entity-ready mining chunk before checking exact drops. It does not check Dead Grass cover conversion or natural spawning.
 
+## Dead Grass
+
+- `vampirebiomes:port_dead_grass_soil_properties` checks native block/item registration, the default and player-placed states, Survival placement and consumption, collision, light dampening, blast resistance, and shovel mining speeds.
+- `vampirebiomes:port_dead_grass_soil_loot` checks exactly one Dead Dirt item from ordinary Survival mining by hand, shovel, or pickaxe in an entity-ready chunk. It does not specify Silk Touch fallback.
+- `vampirebiomes:port_dead_grass_soil_tools` checks side-face shovel and hoe use even with a block above: Vampire Path or farmland respectively, one durability, and no item consumption. A pickaxe must leave the block unchanged.
+- `vampirebiomes:port_dead_grass_soil_cover` checks that placing a custom dirt or grass cover converts the lower Dead Grass to Dead Dirt, whether the lower block is player-placed or in its default state. Direct template-style cover placement alone and player placement of vanilla Dirt do not trigger this conversion. This does not claim parity for other update sources, ambience, or natural spawning.
+
 ## Vampire Hunter spawn and persistence GameTests
 
 - `vampirebiomes:port_vampire_hunter_spawn_roles` runs native fresh-spawn initialization with fixed entity RNG seeds. It requires exactly the source pairs `0/ranged`, `1/melee`, and `2/ranged` across those seeds, but does not pin a particular seed to a pair or measure spawn probabilities.

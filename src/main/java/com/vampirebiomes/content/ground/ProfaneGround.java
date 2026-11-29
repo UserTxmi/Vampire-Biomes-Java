@@ -48,6 +48,8 @@ public final class ProfaneGround {
             Identifier.fromNamespaceAndPath(NAMESPACE, "profane_dirt"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "profane_dirt_bones"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "profane_grass"),
+            Identifier.fromNamespaceAndPath(NAMESPACE, "dead_dirt"),
+            Identifier.fromNamespaceAndPath(NAMESPACE, "dead_grass"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "vampire_path"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "skull_block"));
 
@@ -61,8 +63,11 @@ public final class ProfaneGround {
         ((GroundBlock) dirt.getBlock()).setShovelTarget(path.getBlock());
         var deadDirt = register("dead_dirt", properties -> new GroundBlock(properties.mapColor(MapColor.TERRACOTTA_BROWN)));
         ((GroundBlock) deadDirt.getBlock()).setShovelTarget(path.getBlock());
-        var grass = register("profane_grass", properties -> new ProfaneGrassBlock(
+        var grass = register("profane_grass", properties -> new GrassSoilBlock(
                 properties.mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.GRASS), dirt.getBlock()));
+        var deadGrass = register("dead_grass", properties -> new GrassSoilBlock(
+                properties.mapColor(MapColor.TERRACOTTA_GRAY).sound(SoundType.GRASS), deadDirt.getBlock()));
+        ((GroundBlock) deadGrass.getBlock()).setShovelTarget(path.getBlock());
         var natural = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"));
         CreativeModeTabEvents.modifyOutputEvent(natural).register(output -> {
             output.accept(dirt);
@@ -70,6 +75,7 @@ public final class ProfaneGround {
             output.accept(path);
             output.accept(grass);
             output.accept(deadDirt);
+            output.accept(deadGrass);
         });
     }
 
@@ -95,16 +101,16 @@ public final class ProfaneGround {
             return;
         }
         var below = coverPos.below();
-        if (!server.isOutsideBuildHeight(below) && server.getBlockState(below).getBlock() instanceof ProfaneGrassBlock grass) {
+        if (!server.isOutsideBuildHeight(below) && server.getBlockState(below).getBlock() instanceof GrassSoilBlock grass) {
             server.scheduleTick(below, grass, 1);
         }
     }
 
-    private static final class ProfaneGrassBlock extends GroundBlock {
+    private static final class GrassSoilBlock extends GroundBlock {
         private static final BooleanProperty PLACED = BooleanProperty.create("placed");
         private final Block dirt;
 
-        private ProfaneGrassBlock(Properties properties, Block dirt) {
+        private GrassSoilBlock(Properties properties, Block dirt) {
             super(properties);
             this.dirt = dirt;
             registerDefaultState(defaultBlockState().setValue(PLACED, false));

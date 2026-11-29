@@ -1,0 +1,14 @@
+{
+  "category": "building",
+  "key": {
+    "A": "bg_vampirebiome:dead_planks"
+  },
+  "pattern": [
+    "AAA"
+  ],
+  "result": {
+    "count": 6,
+    "id": "bg_vampirebiome:dead_planks_slab"
+  },
+  "type": "minecraft:crafting_shaped"
+}

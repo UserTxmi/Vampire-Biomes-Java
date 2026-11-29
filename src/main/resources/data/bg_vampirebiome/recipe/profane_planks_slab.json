@@ -1,0 +1,14 @@
+{
+  "category": "building",
+  "key": {
+    "A": "bg_vampirebiome:profane_planks"
+  },
+  "pattern": [
+    "AAA"
+  ],
+  "result": {
+    "count": 6,
+    "id": "bg_vampirebiome:profane_planks_slab"
+  },
+  "type": "minecraft:crafting_shaped"
+}

@@ -19,6 +19,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -26,6 +27,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -69,6 +75,18 @@ public final class PortLogGameTests implements ModInitializer {
                 List.of(DEAD_LOG, STRIPPED_DEAD_LOG, DEAD_WOOD, STRIPPED_DEAD_WOOD)));
         register("port_plank_chiseled_recipe", PortLogGameTests::chiseledPlankRecipe);
         register("port_plank_no_branch_recipes", PortLogGameTests::noBranchPlankRecipes);
+        registerPlankShapes("dead", DEAD_PLANKS, PROFANE_PLANKS);
+        registerPlankShapes("profane", PROFANE_PLANKS, DEAD_PLANKS);
+    }
+
+    private static void registerPlankShapes(String family, Identifier plank, Identifier otherPlank) {
+        var slab = logId(plank.getPath() + "_slab");
+        var stair = logId(plank.getPath() + "_stair");
+        var prefix = "port_plank_shape_" + family;
+        register(prefix + "_slab_placement", test -> plankSlabPlacement(test, slab));
+        register(prefix + "_stair_placement", test -> plankStairPlacement(test, stair));
+        register(prefix + "_slab_recipe", test -> plankShapeRecipe(test, slab, plank, otherPlank, false));
+        register(prefix + "_stair_recipe", test -> plankShapeRecipe(test, stair, plank, otherPlank, true));
     }
 
     private static void register(String name, Consumer<GameTestHelper> test) {
@@ -298,6 +316,102 @@ public final class PortLogGameTests implements ModInitializer {
             test.assertTrue(manager.byKey(key).isEmpty(), id + " branch recipe is active");
         }
         test.succeed();
+    }
+
+    private static void plankShapeRecipe(GameTestHelper test, Identifier id, Identifier plankId,
+                                         Identifier otherId, boolean stair) {
+        var plank = new ItemStack(block(test, plankId).asItem());
+        var other = new ItemStack(block(test, otherId).asItem());
+        var empty = ItemStack.EMPTY;
+        if (stair) {
+            assertPlankCraft(test, id, stairInput(plank, plank), 4);
+            assertNoPlankCraft(test, id, stairInput(other, other));
+            assertNoPlankCraft(test, id, stairInput(plank, other));
+            assertNoPlankCraft(test, id, stairInput(plank, empty));
+            assertNoPlankCraft(test, id, CraftingInput.of(3, 2, List.of(plank, plank, plank, plank, plank, plank)));
+        } else {
+            assertPlankCraft(test, id, CraftingInput.of(3, 1, List.of(plank, plank, plank)), 6);
+            assertNoPlankCraft(test, id, CraftingInput.of(3, 1, List.of(other, other, other)));
+            assertNoPlankCraft(test, id, CraftingInput.of(3, 1, List.of(plank, plank, other)));
+            assertNoPlankCraft(test, id, CraftingInput.of(2, 1, List.of(plank, plank)));
+            assertNoPlankCraft(test, id, CraftingInput.of(1, 3, List.of(plank, plank, plank)));
+        }
+        assertPlankUnlock(test, id, plank, List.of(other, new ItemStack(Items.OAK_PLANKS)));
+        test.succeed();
+    }
+
+    private static CraftingInput stairInput(ItemStack plank, ItemStack last) {
+        var empty = ItemStack.EMPTY;
+        return CraftingInput.of(3, 3, List.of(plank, empty, empty, plank, plank, empty, plank, plank, last));
+    }
+
+    private static void plankSlabPlacement(GameTestHelper test, Identifier id) {
+        var slab = shapeBlock(test, id, SlabBlock.class);
+        var state = slab.defaultBlockState().setValue(SlabBlock.WATERLOGGED, false);
+        for (var face : List.of(Direction.UP, Direction.DOWN)) {
+            var half = face == Direction.UP ? SlabType.BOTTOM : SlabType.TOP;
+            var support = POS.relative(face.getOpposite());
+            test.setBlock(POS, Blocks.AIR);
+            test.setBlock(support, Blocks.STONE);
+            var held = new ItemStack(slab, 2);
+            var player = test.makeMockPlayer(GameType.SURVIVAL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+            placeShape(test, player, support, face, face == Direction.UP ? 1 : 0);
+            test.assertBlockState(POS, state.setValue(SlabBlock.TYPE, half));
+            test.assertValueEqual(held.getCount(), 1, "single slab consumes one item");
+            placeShape(test, player, POS, face, 0.5);
+            test.assertBlockState(POS, state.setValue(SlabBlock.TYPE, SlabType.DOUBLE));
+            test.assertTrue(held.isEmpty(), "merging consumes the second slab");
+            test.setBlock(support, Blocks.AIR);
+        }
+        test.succeed();
+    }
+
+    private static void plankStairPlacement(GameTestHelper test, Identifier id) {
+        var stair = shapeBlock(test, id, StairBlock.class);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        player.setYRot(0); // South.
+        test.setBlock(POS.below(), Blocks.STONE);
+        test.setBlock(POS, Blocks.AIR);
+        var held = new ItemStack(stair, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        placeShape(test, player, POS.below(), Direction.UP, 1);
+        var straight = stair.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH)
+                .setValue(StairBlock.HALF, Half.BOTTOM).setValue(StairBlock.SHAPE, StairsShape.STRAIGHT)
+                .setValue(StairBlock.WATERLOGGED, false);
+        test.assertBlockState(POS, straight);
+        test.assertValueEqual(held.getCount(), 1, "straight stair consumes one item");
+
+        test.setBlock(POS, Blocks.WATER);
+        test.setBlock(POS.south(), Blocks.OAK_STAIRS.defaultBlockState()
+                .setValue(StairBlock.FACING, Direction.EAST).setValue(StairBlock.HALF, Half.BOTTOM));
+        placeShape(test, player, POS.below(), Direction.UP, 1);
+        test.assertBlockState(POS, straight.setValue(StairBlock.SHAPE, StairsShape.OUTER_LEFT)
+                .setValue(StairBlock.WATERLOGGED, true));
+        test.assertTrue(test.getLevel().getFluidState(test.absolutePos(POS)).isSource(),
+                "waterlogged stair retains source water");
+        test.assertTrue(held.isEmpty(), "corner stair consumes one item");
+        test.succeed();
+    }
+
+    private static Block shapeBlock(GameTestHelper test, Identifier id, Class<? extends Block> type) {
+        var block = block(test, id);
+        var item = BuiltInRegistries.ITEM.getOptional(id)
+                .orElseThrow(() -> test.assertionException(id + " item not registered"));
+        test.assertTrue(type.isInstance(block), id + " is not a native " + type.getSimpleName());
+        test.assertTrue(item instanceof BlockItem blockItem && blockItem.getBlock() == block,
+                id + " item does not place its registered block");
+        test.assertValueEqual(block.asItem(), item, id + " block-to-item mapping");
+        return block;
+    }
+
+    private static void placeShape(GameTestHelper test, net.minecraft.world.entity.player.Player player,
+                                   BlockPos pos, Direction face, double y) {
+        var absolute = test.absolutePos(pos);
+        var hit = new BlockHitResult(Vec3.atBottomCenterOf(absolute).add(0, y, 0), face, absolute, false);
+        var hand = InteractionHand.MAIN_HAND;
+        var result = player.getItemInHand(hand).useOn(new UseOnContext(player, hand, hit));
+        test.assertTrue(result.consumesAction(), "shape placement on " + face + ": " + result);
     }
 
     private static void click(GameTestHelper test, ServerPlayer player, ItemStack stack, BlockPos pos, Direction face) {

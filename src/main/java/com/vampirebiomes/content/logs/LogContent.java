@@ -24,6 +24,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -34,16 +36,30 @@ public final class LogContent implements ModInitializer {
     public void onInitialize() {
         registerPair("dead");
         registerPair("profane");
-        registerPlanks("dead_planks");
-        registerPlanks("profane_planks");
+        var deadPlanks = registerPlanks("dead_planks");
+        var profanePlanks = registerPlanks("profane_planks");
         registerPlanks("chiseled_dead_planks");
+        registerPlankShapes("dead_planks", deadPlanks);
+        registerPlankShapes("profane_planks", profanePlanks);
     }
 
-    private static void registerPlanks(String name) {
+    private static Block registerPlanks(String name) {
         var planks = register(name, Blocks.OAK_PLANKS, properties -> new Block(properties.strength(1.975F, 3F)),
                 "building_blocks");
         // The source gives no fire rates; use Java oak planks' rates.
         FlammableBlockRegistry.getDefaultInstance().add(planks, 5, 20);
+        return planks;
+    }
+
+    private static void registerPlankShapes(String name, Block planks) {
+        var slab = register(name + "_slab", planks, properties -> new SlabBlock(properties.strength(1.975F)),
+                "building_blocks");
+        var stair = register(name + "_stair", planks,
+                properties -> new StairBlock(planks.defaultBlockState(), properties.strength(1.975F)) {},
+                "building_blocks");
+        var flammability = FlammableBlockRegistry.getDefaultInstance();
+        flammability.add(slab, 5, 20);
+        flammability.add(stair, 5, 20);
     }
 
     private static void registerPair(String family) {

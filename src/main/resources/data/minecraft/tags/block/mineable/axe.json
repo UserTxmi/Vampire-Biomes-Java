@@ -11,6 +11,10 @@
     "bg_vampirebiome:stripped_profane_wood",
     "bg_vampirebiome:dead_planks",
     "bg_vampirebiome:profane_planks",
-    "bg_vampirebiome:chiseled_dead_planks"
+    "bg_vampirebiome:chiseled_dead_planks",
+    "bg_vampirebiome:dead_planks_slab",
+    "bg_vampirebiome:dead_planks_stair",
+    "bg_vampirebiome:profane_planks_slab",
+    "bg_vampirebiome:profane_planks_stair"
   ]
 }

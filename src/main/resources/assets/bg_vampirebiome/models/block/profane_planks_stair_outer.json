@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "bg_vampirebiome:block/profane_planks",
+    "side": "bg_vampirebiome:block/profane_planks",
+    "top": "bg_vampirebiome:block/profane_planks"
+  }
+}

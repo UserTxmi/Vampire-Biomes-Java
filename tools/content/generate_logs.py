@@ -17,7 +17,11 @@ PLANK_SOURCES = {
     'profane_planks': 'profane/planks',
     'chiseled_dead_planks': 'dead/chiseled_planks',
 }
-NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES)
+SHAPE_SOURCES = {
+    f'{family}_planks_{kind}': (family, kind)
+    for family in ('dead', 'profane') for kind in ('slab', 'stair')
+}
+NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES)
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 
 
@@ -38,6 +42,9 @@ def import_logs(archive):
     for name in NAMES:
         if name in PLANK_SOURCES:
             source = PLANK_SOURCES[name]
+        elif name in SHAPE_SOURCES:
+            family, kind = SHAPE_SOURCES[name]
+            source = f'{family}/{"stairs" if kind == "stair" else kind}'
         else:
             family, kind = name.removeprefix('stripped_').split('_')
             prefix = 'stripped_' if name.startswith('stripped_') else ''
@@ -59,6 +66,49 @@ def import_logs(archive):
                 'parent': 'minecraft:block/cube_all', 'textures': {'all': model},
             })
             variants = {'': {'model': model}}
+        elif name in SHAPE_SOURCES:
+            base = f'{family}_planks'
+            base_id = f'{NAMESPACE}:{base}'
+            base_model = f'{NAMESPACE}:block/{base}'
+            materials = definition['components']['minecraft:material_instances']
+            description = definition['description']
+            traits = {'minecraft:placement_position': {'enabled_states': ['minecraft:vertical_half']}}
+            states = {f'{NAMESPACE}:double': [False, True]}
+            if kind == 'stair':
+                traits['minecraft:placement_direction'] = {'enabled_states': ['minecraft:cardinal_direction']}
+                states = {f'{NAMESPACE}:weirdo_direction': list(range(9)),
+                          f'{NAMESPACE}:stair_checked': [False, True]}
+            if (set(materials) != {'*'} or materials['*']['texture'] != base_id
+                    or description['traits'] != traits or description['states'] != states):
+                raise ValueError(f'{source_definition} does not use the expected {base_id} texture and {kind} states')
+            if kind == 'slab':
+                parents = {'': 'slab', '_top': 'slab_top'}
+                variants = {'type=bottom': {'model': model}, 'type=top': {'model': f'{model}_top'},
+                            'type=double': {'model': base_model}}
+            else:
+                parents = {'': 'stairs', '_inner': 'inner_stairs', '_outer': 'outer_stairs'}
+                variants = {}
+                # Use the same facing, half, and corner rotations as the native rock stairs.
+                for facing, rotation in (('east', 0), ('south', 90), ('west', 180), ('north', 270)):
+                    for half in ('bottom', 'top'):
+                        for shape in ('straight', 'inner_left', 'inner_right', 'outer_left', 'outer_right'):
+                            suffix = '' if shape == 'straight' else '_' + shape.split('_')[0]
+                            variant = {'model': model + suffix}
+                            y = rotation - (90 if shape.endswith('_left') else 0)
+                            if half == 'top':
+                                variant['x'] = 180
+                                if shape != 'straight':
+                                    y += 90
+                            if y % 360:
+                                variant['y'] = y % 360
+                            if 'x' in variant or 'y' in variant:
+                                variant['uvlock'] = True
+                            variants[f'facing={facing},half={half},shape={shape}'] = variant
+            for suffix, parent in parents.items():
+                emit(f'{ASSETS}/models/block/{name}{suffix}.json', {
+                    'parent': f'minecraft:block/{parent}',
+                    'textures': dict.fromkeys(('bottom', 'side', 'top'), base_model),
+                })
         else:
             if kind == 'wood':
                 side = f'{prefix}{family}_log_side'
@@ -82,14 +132,18 @@ def import_logs(archive):
             }
         emit(f'{ASSETS}/blockstates/{name}.json', {'variants': variants})
         emit(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': model}})
+        entry = {'type': 'minecraft:item', 'name': block_id}
+        pool = {'conditions': [{'condition': 'minecraft:survives_explosion'}], 'entries': [entry], 'rolls': 1}
+        if name in SHAPE_SOURCES and kind == 'slab':
+            # Native single/double drops; parity with Bedrock's empty loot table and script is unconfirmed.
+            entry['modifier'] = [
+                {'type': 'minecraft:set_count', 'count': 2,
+                 'condition': {'type': 'minecraft:match_block', 'blocks': block_id, 'state': {'type': 'double'}}},
+                {'type': 'minecraft:explosion_decay'},
+            ]
+            del pool['conditions']
         emit(f'{DATA}/loot_table/blocks/{name}.json', {
-            'type': 'minecraft:block',
-            'pools': [{
-                'conditions': [{'condition': 'minecraft:survives_explosion'}],
-                'entries': [{'type': 'minecraft:item', 'name': block_id}],
-                'rolls': 1,
-            }],
-            'random_sequence': f'{NAMESPACE}:blocks/{name}',
+            'type': 'minecraft:block', 'pools': [pool], 'random_sequence': f'{NAMESPACE}:blocks/{name}',
         })
 
     for family in ('dead', 'profane'):
@@ -114,8 +168,13 @@ def import_logs(archive):
         'profane_planks': ('profane_wood', '#', {'tag': f'{NAMESPACE}:profane_wood'}),
         'chiseled_dead_planks': ('dead_planks', 'X', f'{NAMESPACE}:dead_planks'),
     }
+    for name, (family, kind) in SHAPE_SOURCES.items():
+        base = f'{family}_planks'
+        base_id = f'{NAMESPACE}:{base}'
+        recipes[name] = (base, 'A', {'item': base_id} if kind == 'slab' else base_id)
     for name, (unlock_name, symbol, source_key) in recipes.items():
-        recipe = read_json(f'{bp}/recipes/vp/blocks/{name}.json')['minecraft:recipe_shaped']
+        source_name = f'{name}s' if name.endswith('_stair') else name
+        recipe = read_json(f'{bp}/recipes/vp/blocks/{source_name}.json')['minecraft:recipe_shaped']
         item = f'{NAMESPACE}:{name}'
         result = recipe['result']
         result_item, count = (result, 1) if isinstance(result, str) else (result['item'], result['count'])
@@ -124,6 +183,10 @@ def import_logs(archive):
         unlock_item = f'{NAMESPACE}:{unlock_name}'
         if recipe['key'] != {symbol: source_key} or recipe['unlock'] != [{'item': unlock_item}]:
             raise ValueError(f'{item} must use {source_key} and unlock with {unlock_item}')
+        if name in SHAPE_SOURCES:
+            expected = (['AAA'], 6) if name.endswith('_slab') else (['A  ', 'AA ', 'AAA'], 4)
+            if (recipe['pattern'], count) != expected:
+                raise ValueError(f'{source_name} does not use the expected pattern and yield')
         key = f'#{source_key["tag"]}' if isinstance(source_key, dict) and 'tag' in source_key else unlock_item
         java_recipe = {
             'type': 'minecraft:crafting_shaped', 'category': 'building',
@@ -169,7 +232,7 @@ def main():
         print(f'Log import failed: {error}', file=sys.stderr)
         return 1
     print(f'Imported {len(outputs)} resources for {len(LOG_NAMES)} logs, {len(WOOD_NAMES)} wood blocks, '
-          f'and {len(PLANK_SOURCES)} plank blocks.')
+          f'{len(PLANK_SOURCES)} plank blocks, and {len(SHAPE_SOURCES)} plank shapes.')
     return 0
 
 

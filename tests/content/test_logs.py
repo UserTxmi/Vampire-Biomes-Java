@@ -6,12 +6,13 @@ import sys
 import tempfile
 import unittest
 
+from test_plank_shapes import SHAPE_NAMES
 from test_planks import NAMES as PLANK_NAMES
 
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_GENERATOR = ROOT / 'tools/content/generate_logs.py'
-LOG_REPORT = 'Imported 80 resources for 4 logs, 4 wood blocks, and 3 plank blocks.\n'
+LOG_REPORT = 'Imported 110 resources for 4 logs, 4 wood blocks, 3 plank blocks, and 4 plank shapes.\n'
 ASSETS = ROOT / 'src/main/resources/assets'
 NS = 'bg_vampirebiome'
 LOG_NAMES = {
@@ -62,7 +63,7 @@ class LogContentTest(unittest.TestCase):
             with self.subTest(locale=locale):
                 self.assertEqual(load(f'vampirebiomes_logs/lang/{locale}.json'), {
                     f'block.vampirebiomes_logs.{name}': translations[index]
-                    for name, translations in (LOG_NAMES | WOOD_NAMES | PLANK_NAMES).items()
+                    for name, translations in (LOG_NAMES | WOOD_NAMES | PLANK_NAMES | SHAPE_NAMES).items()
                 })
 
     def test_log_and_wood_models_and_textures(self):

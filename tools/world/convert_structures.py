@@ -34,6 +34,7 @@ SLICES = {
         ('fallen_logs', 'treelog_2', (10,)), ('fallen_logs', 'treelog_4', (12,)),
     )),
     'profane-trees': ('profane', (('trees', 'proftree_{}', range(1, 8)),)),
+    'profane-portals': ('profane', (('portals', 'profportal_1', (1,)),)),
 }
 PROFANE_ROCKS_STATELESS = {'bg_vampirebiome:profane_dirt', 'bg_vampirebiome:profane_dirt_bones'}
 STATELESS = {'minecraft:air', 'bg_vampirebiome:rocks', 'bg_vampirebiome:mossy_rocks'}
@@ -42,6 +43,11 @@ PROFANE_LEAF = 'bg_vampirebiome:profane_leaves'
 PROFANE_LOG = 'bg_vampirebiome:profane_log'
 FALLEN_LOG_AXES = {'west': 'x', 'east': 'x', 'up': 'y', 'south': 'z', 'north': 'z'}
 VINE_FACES = ('west', 'east', 'south', 'north')
+PORTAL_SLABS = {
+    'minecraft:tuff_brick_slab': 'minecraft:tuff_brick_slab',
+    'minecraft:tuff_brick_double_slab': 'minecraft:tuff_brick_slab',
+    'minecraft:polished_tuff_double_slab': 'minecraft:polished_tuff_slab',
+}
 BRANCH_FLAGS = ('east_connected', 'north_connected', 'south_connected', 'vertical_connected', 'west_connected')
 LEAVES = {PROFANE_LEAF, 'bg_vampirebiome:scary_profane_leaves'}
 LEAF_PROPERTIES = ('persistent_bit', 'placed', 'updated_bit')
@@ -150,24 +156,36 @@ def java_state(block, slice_name):
         if name == PROFANE_LEAF and (mapped := leaf_state(name, states)) is not None:
             return mapped
     elif slice_name in ('profane-fallen-logs', 'profane-vined-fallen-logs',
-                        'profane-leafy-fallen-logs', 'profane-trees'):
+                        'profane-leafy-fallen-logs', 'profane-trees', 'profane-portals'):
+        if slice_name == 'profane-portals':
+            if name in PORTAL_SLABS and states.keys() == {'minecraft:vertical_half'}:
+                half = states['minecraft:vertical_half']
+                if (name.endswith('_double_slab') and half == 'bottom') or (
+                        name == 'minecraft:tuff_brick_slab' and half in ('top', 'bottom')):
+                    return {'id': PORTAL_SLABS[name], 'properties': {
+                        'type': 'double' if name.endswith('_double_slab') else half, 'waterlogged': 'false'}}
+            if name in profane_ruins.TUFF or name in profane_ruins.STAIRS or name == profane_ruins.SLAB:
+                if (mapped := profane_ruins.map_state(name, states)) is not None:
+                    return mapped
         if slice_name == 'profane-trees' and name == 'minecraft:air' and not states:
             return {'id': name}
         if ((slice_name == 'profane-trees' and name in LEAVES)
-                or (slice_name == 'profane-leafy-fallen-logs' and name == PROFANE_LEAF)):
+                or (slice_name in ('profane-leafy-fallen-logs', 'profane-portals') and name == PROFANE_LEAF)):
             if (mapped := leaf_state(name, states)) is not None:
                 return mapped
         face_key = 'minecraft:block_face'
         face = states.get(face_key)
-        if name == PROFANE_LOG and states.keys() == {face_key} and isinstance(face, str):
+        axis_block = 'bg_vampirebiome:profane_wood' if slice_name == 'profane-portals' else PROFANE_LOG
+        if name == axis_block and states.keys() == {face_key} and isinstance(face, str):
             axis = 'y' if slice_name == 'profane-trees' and face == 'down' else FALLEN_LOG_AXES.get(face)
             if axis is not None:
                 return {'id': name, 'properties': {'axis': axis}}
         if slice_name != 'profane-fallen-logs':
-            if name == 'bg_vampirebiome:profane_vine' and states.keys() == {face_key} and face in VINE_FACES:
+            if (slice_name != 'profane-portals' and name == 'bg_vampirebiome:profane_vine'
+                    and states.keys() == {face_key} and face in VINE_FACES):
                 return {'id': name, 'properties': {'block_face': face}}
-            if (name == 'bg_vampirebiome:profane_branch'
-                    and (face in (*VINE_FACES, 'up') or (slice_name == 'profane-trees' and face == 'down'))):
+            if (name == 'bg_vampirebiome:profane_branch' and (face in (*VINE_FACES, 'up')
+                    or (slice_name in ('profane-trees', 'profane-portals') and face == 'down'))):
                 flags = {flag: f'bg_vampirebiome:{flag}' for flag in BRANCH_FLAGS}
                 if (states.keys() == {face_key, *flags.values()}
                         and all(type(states[key]) is int and states[key] in (0, 1) for key in flags.values())):
@@ -213,7 +231,7 @@ def convert(data, slice_name):
     # Check even unused entries, so an unsupported state cannot be hidden in an input palette.
     source_states = [java_state(entry, slice_name) for entry in palette['block_palette']]
     cells = occupied_cells(size, primary, source_states)
-    if slice_name == 'profane-ruins':
+    if slice_name in ('profane-ruins', 'profane-portals'):
         cells = profane_ruins.dry_stair_states(cells)
     java_palette, state_indices, blocks = [], {}, []
     for pos, state in cells:

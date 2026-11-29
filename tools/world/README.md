@@ -82,6 +82,13 @@ The three explicit air cells in variant 6, rotation 4 clear existing blocks;
 omitted cells leave them alone. This slice does not change natural generation
 or sapling growth.
 
+The `profane-portals` slice adds four manually placeable source saves. Use
+`/place template bg_vampirebiome:profane/portals/1/1 ~ ~ ~` with a final
+number from 1–4 and the default command rotation. Slabs (including doubles)
+and stairs are dry; stair corners are derived from saved neighbors. Omitted
+cells leave existing blocks alone. These are structure templates, not
+functional portals or natural generation.
+
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
@@ -103,14 +110,17 @@ python -B tools/world/convert_structures.py --slice profane-vined-fallen-logs "V
 python -B tools/world/convert_structures.py --slice profane-leafy-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Trees only: 28 templates
 python -B tools/world/convert_structures.py --slice profane-trees "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Portals only: 4 templates
+python -B tools/world/convert_structures.py --slice profane-portals "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
+python -B tests/world/test_profane_portals.py
 ```
 
 Omit `--slice` to select `dead`, or specify it once to select `dead`,
 `black-roots`, `profane-rocks`, `profane-ruins`, `profane-bushes`,
 `profane-fallen-logs`, `profane-vined-fallen-logs`, `profane-leafy-fallen-logs`,
-or `profane-trees`. Repeating `--slice`, even with the same value, is a CLI
-error (exit status 2) and leaves output unchanged.
+`profane-trees`, or `profane-portals`. Repeating `--slice`, even with the same
+value, is a CLI error (exit status 2) and leaves output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in

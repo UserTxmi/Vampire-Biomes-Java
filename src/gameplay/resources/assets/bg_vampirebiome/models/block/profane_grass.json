@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "bg_vampirebiome:block/profane_dirt",
+    "side": "bg_vampirebiome:block/profane_grass_side",
+    "top": "bg_vampirebiome:block/profane_grass_top"
+  }
+}

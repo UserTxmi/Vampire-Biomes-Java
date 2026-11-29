@@ -1,18 +1,24 @@
 package com.vampirebiomes.content;
 
+import com.vampirebiomes.content.ground.ProfaneGround;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 
@@ -39,8 +45,14 @@ public final class PortContent {
         registerWall("rocks_wall");
         registerWall("mossy_rocks_wall");
         registerWall("plasmatic_bricks_wall");
-        registerBlock("skull_block", BlockBehaviour.Properties.of()
-                .strength(0.65F).sound(SoundType.GRAVEL).mapColor(MapColor.TERRACOTTA_LIGHT_GRAY));
+        registerBlock("skull_block", properties -> new Block(properties) {
+            @Override
+            public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+                super.setPlacedBy(level, pos, state, placer, stack);
+                ProfaneGround.scheduleCoverCheck(level, pos, state, placer);
+            }
+        }, BlockBehaviour.Properties.of().strength(0.65F).sound(SoundType.GRAVEL).mapColor(MapColor.TERRACOTTA_LIGHT_GRAY),
+                new Item.Properties().useBlockDescriptionPrefix());
     }
 
     private static void registerWall(String name) {

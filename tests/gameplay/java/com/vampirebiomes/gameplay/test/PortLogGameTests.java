@@ -129,6 +129,11 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_profane_long_grass_placement", test -> ProfaneShortGrassTests.placement(test, longGrass));
         register("port_profane_long_grass_water", test -> ProfaneShortGrassTests.water(test, longGrass));
         register("port_profane_long_grass_loot", test -> ProfaneShortGrassTests.loot(test, longGrass));
+        register("port_profane_grass_soil_properties", ProfaneGrassSoilTests::properties);
+        register("port_profane_grass_soil_plants", ProfaneGrassSoilTests::plants);
+        register("port_profane_grass_soil_loot", ProfaneGrassSoilTests::loot);
+        register("port_profane_grass_soil_hoe", ProfaneGrassSoilTests::hoe);
+        register("port_profane_grass_soil_cover", ProfaneGrassSoilTests::cover);
         register("port_profane_sapling_placement", ProfaneSaplingTests::placement);
         register("port_profane_sapling_water", ProfaneSaplingTests::water);
         register("port_profane_sapling_pot", ProfaneSaplingPotTests::potting);

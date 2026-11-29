@@ -35,3 +35,12 @@ python -B tests/content/test_profane_short_grass.py
 ```
 
 The generator copies the archive's terrain and item sprites without duplicating a shared sprite, and emits the cross model, inventory model, and four locale files. Each separately maintained loot table rolls a 15% chance for one wheat seed independently of the guaranteed self-drop with shears.
+
+## Profane Grass soil
+
+```sh
+python -B tools/content/generate_profane_grass.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_profane_grass.py
+```
+
+The cube model copies the source top and side sprites and reuses the existing Profane Dirt bottom sprite. The main content generator owns the shared shovel tag. Bedrock's custom loot drops Profane Dirt without Silk Touch and explicitly skips its player-break handler with Silk Touch. The referenced `loot_tables/empty.json` is absent from the archive, so the built-in Bedrock fallback is unverified. The Java loot table ports the verified drop only; it does not add a Silk Touch self-drop.

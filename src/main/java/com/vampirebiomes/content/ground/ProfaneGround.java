@@ -1,5 +1,6 @@
 package com.vampirebiomes.content.ground;
 
+import java.util.Set;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.BlockPos;
@@ -12,21 +13,27 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.material.MapColor;
@@ -36,6 +43,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class ProfaneGround {
     private static final String NAMESPACE = "bg_vampirebiome";
+    // The registered members of Bedrock's custom_dirt and custom_grass tags.
+    private static final Set<Identifier> GRASS_COVERS = Set.of(
+            Identifier.fromNamespaceAndPath(NAMESPACE, "profane_dirt"),
+            Identifier.fromNamespaceAndPath(NAMESPACE, "profane_dirt_bones"),
+            Identifier.fromNamespaceAndPath(NAMESPACE, "profane_grass"),
+            Identifier.fromNamespaceAndPath(NAMESPACE, "vampire_path"),
+            Identifier.fromNamespaceAndPath(NAMESPACE, "skull_block"));
 
     private ProfaneGround() {
     }
@@ -45,11 +59,14 @@ public final class ProfaneGround {
         var bones = register("profane_dirt_bones", GroundBlock::new);
         var path = register("vampire_path", properties -> new VampirePathBlock(properties, dirt));
         ((GroundBlock) dirt.getBlock()).setShovelTarget(path.getBlock());
+        var grass = register("profane_grass", properties -> new ProfaneGrassBlock(
+                properties.mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.GRASS), dirt.getBlock()));
         var natural = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"));
         CreativeModeTabEvents.modifyOutputEvent(natural).register(output -> {
             output.accept(dirt);
             output.accept(bones);
             output.accept(path);
+            output.accept(grass);
         });
     }
 
@@ -64,6 +81,71 @@ public final class ProfaneGround {
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         return Registry.register(BuiltInRegistries.ITEM, itemKey,
                 new BlockItem(block, new Item.Properties().setId(itemKey).overrideDescription(description)));
+    }
+
+    private static boolean isGrassCover(BlockState state) {
+        return GRASS_COVERS.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+    }
+
+    public static void scheduleCoverCheck(Level level, BlockPos coverPos, BlockState cover, LivingEntity placer) {
+        if (!(level instanceof ServerLevel server) || !(placer instanceof Player) || !isGrassCover(cover)) {
+            return;
+        }
+        var below = coverPos.below();
+        if (!server.isOutsideBuildHeight(below) && server.getBlockState(below).getBlock() instanceof ProfaneGrassBlock grass) {
+            server.scheduleTick(below, grass, 1);
+        }
+    }
+
+    private static final class ProfaneGrassBlock extends GroundBlock {
+        private static final BooleanProperty PLACED = BooleanProperty.create("placed");
+        private final Block dirt;
+
+        private ProfaneGrassBlock(Properties properties, Block dirt) {
+            super(properties);
+            this.dirt = dirt;
+            registerDefaultState(defaultBlockState().setValue(PLACED, false));
+        }
+
+        @Override
+        protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            if (level.getBlockState(pos).is(this) && isGrassCover(level.getBlockState(pos.above()))) {
+                level.setBlockAndUpdate(pos, dirt.defaultBlockState());
+            }
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(PLACED);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            return defaultBlockState().setValue(PLACED, context.getPlayer() != null);
+        }
+
+        @Override
+        protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+            if (hand != InteractionHand.MAIN_HAND || !stack.is(ItemTags.HOES)) {
+                return super.useItemOn(stack, state, level, pos, player, hand, hit);
+            }
+            if (!player.getAbilities().mayBuild && !stack.canPlaceOnBlockInAdventureMode(new BlockInWorld(level, pos, false))) {
+                return InteractionResult.PASS;
+            }
+            if (level instanceof ServerLevel server) {
+                if (!server.mayInteract(player, pos) || server.getBlockState(pos) != state) {
+                    return InteractionResult.FAIL;
+                }
+                var farmland = Blocks.FARMLAND.defaultBlockState();
+                if (!server.setBlockAndUpdate(pos, farmland)) {
+                    return InteractionResult.FAIL;
+                }
+                server.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, farmland));
+                stack.hurtAndBreak(1, player, hand);
+            }
+            return InteractionResult.SUCCESS_SERVER;
+        }
     }
 
     private static final class VampirePathBlock extends GroundBlock {
@@ -103,6 +185,12 @@ public final class ProfaneGround {
 
         private void setShovelTarget(Block target) {
             shovelTarget = target;
+        }
+
+        @Override
+        public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+            super.setPlacedBy(level, pos, state, placer, stack);
+            scheduleCoverCheck(level, pos, state, placer);
         }
 
         @Override

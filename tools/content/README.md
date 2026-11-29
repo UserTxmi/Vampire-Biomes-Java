@@ -36,6 +36,15 @@ python -B tests/content/test_profane_short_grass.py
 
 The generator copies the archive's terrain and item sprites without duplicating a shared sprite, and emits the cross model, inventory model, and four locale files. Each separately maintained loot table rolls a 15% chance for one wheat seed independently of the guaranteed self-drop with shears.
 
+## Dead Grass assets
+
+```sh
+python -B tools/content/generate_dead_grass.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_dead_grass.py
+```
+
+The importer resolves the top, side, and bottom sprites through the Bedrock block definition and terrain atlas. It copies the three PNGs unchanged and writes the Java blockstate, cube model, item definition, and four exact translations. The Dead Dirt PNG is used only as the underside texture. Neither block is registered by this tool, and it does not implement placement, loot, or natural spawning.
+
 ## Profane Grass soil
 
 ```sh

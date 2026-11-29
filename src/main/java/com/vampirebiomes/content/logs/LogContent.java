@@ -44,6 +44,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class LogContent implements ModInitializer {
@@ -73,6 +74,9 @@ public final class LogContent implements ModInitializer {
                 properties.mapColor(MapColor.TERRACOTTA_RED).noCollision().noOcclusion().replaceable().strength(0.5F)));
         registerSapling("profane_sapling", ProfaneTreeGrowth.Family.PROFANE);
         registerSapling("dead_sapling", ProfaneTreeGrowth.Family.DEAD);
+        register("profane_short_grass", Blocks.SHORT_GRASS, properties -> new SoilPlantBlock(properties
+                .mapColor(MapColor.TERRACOTTA_BROWN).noCollision().noOcclusion().replaceable().strength(0F)
+                .pushReaction(PushReaction.POPPED)));
     }
 
     private static void registerSapling(String name, ProfaneTreeGrowth.Family family) {

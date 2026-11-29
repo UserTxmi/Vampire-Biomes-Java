@@ -25,3 +25,12 @@ python -B tests/content/test_dead_foliage.py
 ```
 
 The generator owns these blocks' visual assets and four locale files. It reads the Bedrock terrain and item atlases for the sprites. The Java-only potted state reuses the Dead Sapling block sprite and has no inventory model of its own. The native loot tables are maintained separately. Dead Leaves drop themselves with shears and have a separate 2.5% chance to drop Dead Sapling without shears. Bedrock's shared stick/apple pool has a top-level `sequence` with neither `item` nor `tag`, so the source loot resolver never selects it. Dead Side Flower and Dead Sapling use native self-drops; the potted sapling uses vanilla-style pot and sapling drops.
+
+## Profane Short Grass
+
+```sh
+python -B tools/content/generate_profane_short_grass.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_profane_short_grass.py
+```
+
+The generator copies the archive's terrain and item sprites without duplicating a shared sprite, and emits the cross model, inventory model, and four locale files. The separately maintained loot table rolls a 15% chance for one wheat seed independently of the guaranteed self-drop with shears.

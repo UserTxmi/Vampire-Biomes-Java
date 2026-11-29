@@ -14,6 +14,33 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:inverted",
+            "term": {
+              "predicate": {
+                "items": "minecraft:shears"
+              },
+              "type": "minecraft:match_tool"
+            }
+          },
+          {
+            "type": "minecraft:random_chance",
+            "chance": 0.025
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "bg_vampirebiome:dead_sapling",
+          "type": "minecraft:item"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "bg_vampirebiome:blocks/dead_leaves",

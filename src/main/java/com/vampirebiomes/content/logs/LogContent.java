@@ -71,10 +71,17 @@ public final class LogContent implements ModInitializer {
                 properties.mapColor(MapColor.TERRACOTTA_BROWN).noCollision().noOcclusion().strength(0F)));
         register("profane_vine", Blocks.VINE, properties -> new ProfaneVineBlock(
                 properties.mapColor(MapColor.TERRACOTTA_RED).noCollision().noOcclusion().replaceable().strength(0.5F)));
-        var sapling = register("profane_sapling", Blocks.OAK_SAPLING,
-                properties -> new ProfaneSaplingBlock(properties.noCollision().noOcclusion().strength(0F).randomTicks()));
-        var potId = Identifier.fromNamespaceAndPath("bg_vampirebiome", "potted_profane_sapling");
-        registerBlock(potId, "block.vampirebiomes_pots.potted_profane_sapling", Blocks.POTTED_OAK_SAPLING,
+        registerSapling("profane_sapling", ProfaneTreeGrowth.Family.PROFANE);
+        registerSapling("dead_sapling", ProfaneTreeGrowth.Family.DEAD);
+    }
+
+    private static void registerSapling(String name, ProfaneTreeGrowth.Family family) {
+        var sapling = register(name, Blocks.OAK_SAPLING,
+                properties -> new ProfaneSaplingBlock(properties.noCollision().noOcclusion().strength(0F).randomTicks(),
+                        family));
+        var potName = "potted_" + name;
+        var potId = Identifier.fromNamespaceAndPath("bg_vampirebiome", potName);
+        registerBlock(potId, "block.vampirebiomes_pots." + potName, Blocks.POTTED_OAK_SAPLING,
                 properties -> new FlowerPotBlock(sapling, properties));
     }
 

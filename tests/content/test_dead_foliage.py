@@ -20,10 +20,12 @@ class DeadFoliage(unittest.TestCase):
         assets = 'assets/bg_vampirebiome'
         paths = {f'{assets}/{folder}/{name}.json'
                  for folder in ('blockstates', 'models/block', 'items')
-                 for name in ('dead_leaves', 'dead_side_flower')}
+                 for name in ('dead_leaves', 'dead_side_flower', 'dead_sapling')}
         paths.update({f'{assets}/{path}' for path in (
             'models/item/dead_side_flower.json', 'textures/block/dead_leaves.png',
             'textures/block/dead_side_flower.png', 'textures/item/dead_side_flower.png',
+            'models/item/dead_sapling.json', 'textures/block/dead_sapling.png',
+            'blockstates/potted_dead_sapling.json', 'models/block/potted_dead_sapling.json',
         )})
         paths.update(f'assets/vampirebiomes_dead_foliage/lang/{locale}.json'
                      for locale in ('en_us', 'es_es', 'es_mx', 'pt_br'))
@@ -36,6 +38,7 @@ class DeadFoliage(unittest.TestCase):
                 ('block/dead_leaves', 'blocks/dead_leaves'),
                 ('block/dead_side_flower', 'blocks/dead/log_flower'),
                 ('item/dead_side_flower', 'items/dead_side_flower'),
+                ('block/dead_sapling', 'blocks/dead/sapling'),
             ):
                 self.assertEqual(generated[f'{assets}/textures/{target}.png'],
                                  archive.read(f'{rp}/textures/wypnt/vb/{source}.png'))
@@ -48,15 +51,26 @@ class DeadFoliage(unittest.TestCase):
             path = RESOURCE / f'data/bg_vampirebiome/loot_table/blocks/{name}.json'
             return json.loads(path.read_text(encoding='utf-8'))
 
-        for name, condition in (
-            ('dead_leaves', {'type': 'minecraft:match_tool', 'predicate': {'items': 'minecraft:shears'}}),
-            ('dead_side_flower', {'type': 'minecraft:survives_explosion'}),
+        shears = {'type': 'minecraft:match_tool', 'predicate': {'items': 'minecraft:shears'}}
+        survives = {'type': 'minecraft:survives_explosion'}
+
+        def pool(item, condition):
+            return {'rolls': 1, 'condition': condition, 'entries': [{'type': 'minecraft:item', 'name': item}]}
+
+        for name, pools in (
+            ('dead_leaves', [pool('bg_vampirebiome:dead_leaves', shears),
+                             pool('bg_vampirebiome:dead_sapling', {'type': 'minecraft:all_of', 'terms': [
+                                 {'type': 'minecraft:inverted', 'term': shears},
+                                 {'type': 'minecraft:random_chance', 'chance': 0.025},
+                             ]})]),
+            ('dead_side_flower', [pool('bg_vampirebiome:dead_side_flower', survives)]),
+            ('dead_sapling', [pool('bg_vampirebiome:dead_sapling', survives)]),
+            ('potted_dead_sapling', [pool('minecraft:flower_pot', survives),
+                                    pool('bg_vampirebiome:dead_sapling', survives)]),
         ):
             with self.subTest(name=name):
                 self.assertEqual(loot(name), {
-                    'type': 'minecraft:block', 'random_sequence': f'bg_vampirebiome:blocks/{name}',
-                    'pools': [{'rolls': 1, 'condition': condition,
-                               'entries': [{'type': 'minecraft:item', 'name': f'bg_vampirebiome:{name}'}]}],
+                    'type': 'minecraft:block', 'random_sequence': f'bg_vampirebiome:blocks/{name}', 'pools': pools,
                 })
 
 

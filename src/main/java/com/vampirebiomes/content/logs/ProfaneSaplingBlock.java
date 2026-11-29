@@ -39,8 +39,11 @@ final class ProfaneSaplingBlock extends Block implements LiquidBlockContainer, B
             Identifier.fromNamespaceAndPath("bg_vampirebiome", "dead_dirt"),
             Identifier.fromNamespaceAndPath("bg_vampirebiome", "dead_dirt_bones"));
 
-    ProfaneSaplingBlock(Properties properties) {
+    private final ProfaneTreeGrowth.Family family;
+
+    ProfaneSaplingBlock(Properties properties, ProfaneTreeGrowth.Family family) {
         super(properties);
+        this.family = family;
     }
 
     @Override
@@ -48,7 +51,7 @@ final class ProfaneSaplingBlock extends Block implements LiquidBlockContainer, B
         var above = pos.above();
         if (!level.isOutsideBuildHeight(above) && level.isLoaded(above)
                 && ProfaneTreeGrowth.isAirOrWater(level.getBlockState(above)) && random.nextFloat() < 0.125F) {
-            ProfaneTreeGrowth.grow(level, pos, random);
+            ProfaneTreeGrowth.grow(level, pos, random, family);
         }
     }
 
@@ -67,7 +70,7 @@ final class ProfaneSaplingBlock extends Block implements LiquidBlockContainer, B
     @Override
     public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state,
                                 BonemealSource source) {
-        ProfaneTreeGrowth.grow(level, pos, random);
+        ProfaneTreeGrowth.grow(level, pos, random, family);
     }
 
     @Override

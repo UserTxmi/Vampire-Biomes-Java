@@ -16,9 +16,20 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 final class ProfaneTreeGrowth {
-    private static final List<Tree> TREES = List.of(
-            new Tree(1, 4, 4), new Tree(2, 4, 4), new Tree(3, 5, 6), new Tree(4, 6, 5),
-            new Tree(5, 6, 6), new Tree(6, 6, 6), new Tree(7, 9, 8));
+    enum Family {
+        PROFANE("profane", List.of(new Anchor(4, 4), new Anchor(4, 4), new Anchor(5, 6),
+                new Anchor(6, 5), new Anchor(6, 6), new Anchor(6, 6), new Anchor(9, 8))),
+        DEAD("dead", List.of(new Anchor(2, 3), new Anchor(4, 3), new Anchor(4, 5),
+                new Anchor(6, 5), new Anchor(5, 4), new Anchor(5, 4), new Anchor(5, 5)));
+
+        private final String path;
+        private final List<Anchor> anchors;
+
+        Family(String path, List<Anchor> anchors) {
+            this.path = path;
+            this.anchors = anchors;
+        }
+    }
     private static final List<Rotation> ROTATIONS = List.of(Rotation.NONE, Rotation.CLOCKWISE_90,
             Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90);
     // The source declares this tag on the base definition of each block below.
@@ -47,10 +58,12 @@ final class ProfaneTreeGrowth {
         return state.isAir() || state.is(Blocks.WATER);
     }
 
-    static void grow(ServerLevel level, BlockPos pos, RandomSource random) {
-        var tree = TREES.get(random.nextInt(TREES.size()));
+    static void grow(ServerLevel level, BlockPos pos, RandomSource random, Family family) {
+        int index = random.nextInt(family.anchors.size());
+        var tree = family.anchors.get(index);
         var rotation = ROTATIONS.get(random.nextInt(ROTATIONS.size()));
-        var template = level.getStructureTemplateManager().get(tree.id).orElse(null);
+        var templateId = id(family.path + "/trees/" + (index + 1) + "/1");
+        var template = level.getStructureTemplateManager().get(templateId).orElse(null);
         if (template == null) {
             return;
         }
@@ -82,9 +95,5 @@ final class ProfaneTreeGrowth {
         return Identifier.fromNamespaceAndPath("bg_vampirebiome", path);
     }
 
-    private record Tree(Identifier id, int x, int z) {
-        private Tree(int group, int x, int z) {
-            this(ProfaneTreeGrowth.id("profane/trees/" + group + "/1"), x, z);
-        }
-    }
+    private record Anchor(int x, int z) {}
 }

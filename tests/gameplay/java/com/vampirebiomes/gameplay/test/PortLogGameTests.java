@@ -128,6 +128,11 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_profane_sapling_growth_random_tick", ProfaneSaplingGrowthTests::randomGrowth);
         register("port_profane_sapling_growth_bonemeal", ProfaneSaplingGrowthTests::bonemealGrowth);
         register("port_profane_sapling_growth_rejection", ProfaneSaplingGrowthTests::rejection);
+        register("port_dead_sapling_placement", DeadSaplingTests::placement);
+        register("port_dead_sapling_pot", DeadSaplingTests::potting);
+        register("port_dead_sapling_growth", DeadSaplingTests::randomGrowth);
+        register("port_dead_sapling_bonemeal", DeadSaplingTests::bonemealGrowth);
+        register("port_dead_sapling_obstruction", DeadSaplingTests::obstruction);
         register("port_profane_leaves_placement", ProfaneLeavesTests::placement);
         register("port_profane_leaves_shears", ProfaneLeavesTests::shears);
         register("port_profane_leaves_decay", ProfaneLeavesTests::decay);

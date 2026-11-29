@@ -1,5 +1,6 @@
 package com.vampirebiomes.gameplay.test;
 
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -24,14 +26,20 @@ final class ProfaneSaplingTests {
     }
 
     static void placement(GameTestHelper test) {
-        var sapling = sapling(test);
+        placement(test, ID);
+    }
+
+    static void placement(GameTestHelper test, Identifier id, Block... additionalSoils) {
+        var sapling = sapling(test, id);
+        var soils = new ArrayList<>(List.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL,
+                Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT, Blocks.MYCELIUM));
+        soils.addAll(List.of(additionalSoils));
         var level = test.getLevel();
         var player = test.makeMockServerPlayerInLevel();
         try {
             player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             player.setPos(Vec3.atBottomCenterOf(test.absolutePos(POS.west(2))));
-            for (var soil : List.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL, Blocks.COARSE_DIRT,
-                    Blocks.ROOTED_DIRT, Blocks.MYCELIUM)) {
+            for (var soil : soils) {
                 test.setBlock(POS, Blocks.AIR);
                 test.setBlock(POS.below(), soil);
                 var held = new ItemStack(sapling, 2);
@@ -59,7 +67,7 @@ final class ProfaneSaplingTests {
     }
 
     static void water(GameTestHelper test) {
-        var sapling = sapling(test);
+        var sapling = sapling(test, ID);
         var level = test.getLevel();
         var source = POS.east();
         test.setBlock(POS.below(), Blocks.DIRT);
@@ -89,13 +97,13 @@ final class ProfaneSaplingTests {
         });
     }
 
-    private static BlockItem sapling(GameTestHelper test) {
-        var block = BuiltInRegistries.BLOCK.getOptional(ID)
-                .orElseThrow(() -> test.assertionException(ID + " block not registered"));
-        var item = BuiltInRegistries.ITEM.getOptional(ID)
-                .orElseThrow(() -> test.assertionException(ID + " item not registered"));
+    private static BlockItem sapling(GameTestHelper test, Identifier id) {
+        var block = BuiltInRegistries.BLOCK.getOptional(id)
+                .orElseThrow(() -> test.assertionException(id + " block not registered"));
+        var item = BuiltInRegistries.ITEM.getOptional(id)
+                .orElseThrow(() -> test.assertionException(id + " item not registered"));
         if (!(item instanceof BlockItem blockItem) || blockItem.getBlock() != block || block.asItem() != item) {
-            throw test.assertionException(ID + " block/item mapping does not match");
+            throw test.assertionException(id + " block/item mapping does not match");
         }
         return blockItem;
     }

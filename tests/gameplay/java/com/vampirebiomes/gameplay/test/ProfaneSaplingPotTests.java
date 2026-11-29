@@ -26,8 +26,12 @@ final class ProfaneSaplingPotTests {
     }
 
     static void potting(GameTestHelper test) {
-        var item = BuiltInRegistries.ITEM.getOptional(SAPLING)
-                .orElseThrow(() -> test.assertionException(SAPLING + " item not registered"));
+        potting(test, SAPLING, POTTED);
+    }
+
+    static void potting(GameTestHelper test, Identifier saplingId, Identifier pottedId) {
+        var item = BuiltInRegistries.ITEM.getOptional(saplingId)
+                .orElseThrow(() -> test.assertionException(saplingId + " item not registered"));
         var level = test.getLevel();
         var absolute = test.absolutePos(POS);
         var dropArea = new AABB(absolute).inflate(1);
@@ -41,10 +45,10 @@ final class ProfaneSaplingPotTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 2));
             test.assertValueEqual(countItem(player, item), 2, "initial sapling count");
             usePot(test, player);
-            var potted = BuiltInRegistries.BLOCK.getOptional(POTTED)
-                    .orElseThrow(() -> test.assertionException(POTTED + " block not registered"));
+            var potted = BuiltInRegistries.BLOCK.getOptional(pottedId)
+                    .orElseThrow(() -> test.assertionException(pottedId + " block not registered"));
             test.assertBlockPresent(potted, POS);
-            test.assertTrue(BuiltInRegistries.ITEM.getOptional(POTTED).isEmpty(), "potted block has a registered item");
+            test.assertTrue(BuiltInRegistries.ITEM.getOptional(pottedId).isEmpty(), "potted block has a registered item");
             test.assertValueEqual(potted.asItem(), Items.AIR, "potted block has an inventory form");
             test.assertTrue(player.getMainHandItem().is(item), "potting changed the held item type");
             test.assertValueEqual(player.getMainHandItem().getCount(), 1, "potting consumes exactly one sapling");

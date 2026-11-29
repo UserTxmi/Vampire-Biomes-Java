@@ -17,11 +17,11 @@ Plasmatic Bricks use two rows of three individual Nether Brick items (Bedrock `m
 
 The hearts and bone are registered materials, but their original creature/chest acquisition and ritual uses are not implemented yet. Stair, slab, and wall recipes are outside this generator slice. The checked-in plain and mossy Rocks Stairs, slabs, and walls are owned by `src/gameplay/resources`; the generator emits only their entries in the shared pickaxe tag. No substitute recipes or loot sources are added.
 
-## Dead Leaves and Dead Side Flower
+## Dead Leaves, Dead Side Flower, and Dead Sapling
 
 ```sh
 python -B tools/content/generate_dead_foliage.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
 python -B tests/content/test_dead_foliage.py
 ```
 
-The generator owns the visual assets and four locale files for these two blocks. The native loot tables are maintained separately. Dead Leaves drop themselves with shears. Bedrock's shared stick/apple pool has a top-level `sequence` with neither `item` nor `tag`, so the source loot resolver never selects it. The independent 2.5% non-shears roll for `bg_vampirebiome:dead_sapling` remains deferred until that block and item are ported; Profane Sapling is not a substitute. Dead Side Flower uses a native self-drop because the source has no custom loot declaration or script override.
+The generator owns these blocks' visual assets and four locale files. It reads the Bedrock terrain and item atlases for the sprites. The Java-only potted state reuses the Dead Sapling block sprite and has no inventory model of its own. The native loot tables are maintained separately. Dead Leaves drop themselves with shears and have a separate 2.5% chance to drop Dead Sapling without shears. Bedrock's shared stick/apple pool has a top-level `sequence` with neither `item` nor `tag`, so the source loot resolver never selects it. Dead Side Flower and Dead Sapling use native self-drops; the potted sapling uses vanilla-style pot and sapling drops.

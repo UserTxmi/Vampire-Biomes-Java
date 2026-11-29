@@ -1,0 +1,7 @@
+{
+  "ambientocclusion": false,
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "bg_vampirebiome:block/dead_sapling"
+  }
+}

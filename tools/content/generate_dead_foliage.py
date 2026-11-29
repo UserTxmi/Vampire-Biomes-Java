@@ -1,4 +1,4 @@
-"""Import the visual resources and names for Dead Leaves and Dead Side Flower."""
+"""Import the visual resources and names for Dead Leaves, Side Flower, and Sapling."""
 
 import argparse
 import json
@@ -11,6 +11,9 @@ NS = 'bg_vampirebiome'
 ASSETS = f'assets/{NS}'
 LEAVES = 'dead_leaves'
 FLOWER = 'dead_side_flower'
+SAPLING = 'dead_sapling'
+POTTED = 'potted_dead_sapling'
+POTTED_NAMES = ('Potted Dead Sapling', 'Retoño muerto en maceta', 'Retoño muerto en maceta', 'Muda Morta em Vaso')
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 
 
@@ -28,7 +31,7 @@ def import_dead_foliage(archive):
 
     terrain = read_json(f'{rp}/textures/terrain_texture.json')['texture_data']
     items = read_json(f'{rp}/textures/item_texture.json')['texture_data']
-    for name, source in ((LEAVES, 'leaves'), (FLOWER, 'side_flower')):
+    for name, source in ((LEAVES, 'leaves'), (FLOWER, 'side_flower'), (SAPLING, 'sapling')):
         definition = read_json(f'{bp}/blocks/vb/dead/{source}.json')['minecraft:block']
         block_id = f'{NS}:{name}'
         if definition['description']['identifier'] != block_id:
@@ -44,6 +47,32 @@ def import_dead_foliage(archive):
             })
             variants = {'': {'model': model}}
             item_model = model
+        elif name == SAPLING:
+            item = read_json(f'{bp}/items/bg/dead/sapling.json')['minecraft:item']
+            item_components = item['components']
+            if (components['minecraft:geometry'] != 'minecraft:geometry.cross'
+                    or 'minecraft:flower_pottable' not in components or 'minecraft:loot' in components
+                    or item['description']['identifier'] != block_id
+                    or item_components['minecraft:block_placer']['block'] != block_id):
+                raise ValueError(f'Unexpected block or item definition for {block_id}')
+            icon = item_components['minecraft:icon']['textures']['default']
+            icon_sprite = items[icon]['textures']
+            icon_model = model
+            if icon_sprite != sprite:
+                outputs[f'{ASSETS}/textures/item/{name}.png'] = archive.read(f'{rp}/{icon_sprite}.png')
+                icon_model = f'{NS}:item/{name}'
+            item_model = f'{NS}:item/{name}'
+            emit(f'{ASSETS}/models/item/{name}.json', {
+                'parent': 'minecraft:item/generated', 'textures': {'layer0': icon_model},
+            })
+            emit(f'{ASSETS}/models/block/{name}.json', {
+                'parent': 'minecraft:block/cross', 'ambientocclusion': False, 'textures': {'cross': model},
+            })
+            variants = {'': {'model': model}}
+            emit(f'{ASSETS}/models/block/{POTTED}.json', {
+                'parent': 'minecraft:block/flower_pot_cross', 'textures': {'plant': model},
+            })
+            emit(f'{ASSETS}/blockstates/{POTTED}.json', {'variants': {'': {'model': f'{NS}:block/{POTTED}'}}})
         else:
             item = read_json(f'{bp}/items/bg/nature/{name}.json')['minecraft:item']
             item_components = item['components']
@@ -65,7 +94,7 @@ def import_dead_foliage(archive):
         emit(f'{ASSETS}/blockstates/{name}.json', {'variants': variants})
         emit(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': item_model}})
 
-    for locale in LOCALES:
+    for locale, potted_label in zip(LOCALES, POTTED_NAMES):
         names = dict(line.split('=', 1) for line in archive.read(f'{rp}/texts/{locale}.lang')
                      .decode('utf-8-sig').splitlines() if line and not line.startswith('#') and '=' in line)
         flower_label = names[f'tile.{NS}:{FLOWER}.name']
@@ -74,6 +103,8 @@ def import_dead_foliage(archive):
         emit(f'assets/vampirebiomes_dead_foliage/lang/{locale.lower()}.json', {
             f'block.vampirebiomes_foliage.{LEAVES}': names[f'tile.{NS}:{LEAVES}.name'],
             f'block.vampirebiomes_logs.{FLOWER}': flower_label,
+            f'block.vampirebiomes_logs.{SAPLING}': names[f'tile.{NS}:{SAPLING}.name'],
+            f'block.vampirebiomes_pots.{POTTED}': potted_label,
         })
     return outputs
 
@@ -122,7 +153,7 @@ def main():
     except (BadZipFile, KeyError, ValueError, OSError) as error:
         print(f'Dead foliage import failed: {error}', file=sys.stderr)
         return 1
-    print(f'Imported {len(outputs)} visual and language resources for Dead Leaves and Dead Side Flower.')
+    print(f'Imported {len(outputs)} visual and language resources for Dead Leaves, Side Flower, and Sapling.')
     return 0
 
 

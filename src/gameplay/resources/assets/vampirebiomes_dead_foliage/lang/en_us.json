@@ -1,4 +1,6 @@
 {
   "block.vampirebiomes_foliage.dead_leaves": "Dead Leaves",
-  "block.vampirebiomes_logs.dead_side_flower": "Dead Side Flower"
+  "block.vampirebiomes_logs.dead_sapling": "Dead Sapling",
+  "block.vampirebiomes_logs.dead_side_flower": "Dead Side Flower",
+  "block.vampirebiomes_pots.potted_dead_sapling": "Potted Dead Sapling"
 }

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_dead_sapling_growth",
+  "max_ticks": 1,
+  "setup_ticks": 1,
+  "structure": "vampirebiomes:dead_tree_fixture"
+}

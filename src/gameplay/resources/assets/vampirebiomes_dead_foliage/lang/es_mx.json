@@ -1,4 +1,6 @@
 {
   "block.vampirebiomes_foliage.dead_leaves": "hojas muertas",
-  "block.vampirebiomes_logs.dead_side_flower": "Flor del lado muerto"
+  "block.vampirebiomes_logs.dead_sapling": "Árbol joven muerto",
+  "block.vampirebiomes_logs.dead_side_flower": "Flor del lado muerto",
+  "block.vampirebiomes_pots.potted_dead_sapling": "Retoño muerto en maceta"
 }

@@ -1,4 +1,6 @@
 {
   "block.vampirebiomes_foliage.dead_leaves": "Folhas Mortas",
-  "block.vampirebiomes_logs.dead_side_flower": "Flor do Lado Morto"
+  "block.vampirebiomes_logs.dead_sapling": "Muda Morta",
+  "block.vampirebiomes_logs.dead_side_flower": "Flor do Lado Morto",
+  "block.vampirebiomes_pots.potted_dead_sapling": "Muda Morta em Vaso"
 }

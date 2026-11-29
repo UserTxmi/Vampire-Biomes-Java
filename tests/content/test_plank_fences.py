@@ -27,11 +27,12 @@ class PlankFenceContentTest(unittest.TestCase):
         for tag, suffix in (('wooden_fences', 'fence'), ('fence_gates', 'fence_gate')):
             with self.subTest(tag=tag):
                 self.assertEqual(load(tags / f'{tag}.json'), {
-                    'replace': False, 'values': [f'{NS}:dead_planks_{suffix}', f'{NS}:profane_planks_{suffix}'],
+                    'replace': False,
+                    'values': [f'{NS}:{family}_planks_{suffix}' for family in ('dead', 'profane', 'plasmatic')],
                 })
 
     def test_fence_post_sides_and_inventory_reuse_base_planks(self):
-        for family in ('dead', 'profane'):
+        for family in ('dead', 'profane', 'plasmatic'):
             name = f'{family}_planks_fence'
             model = f'{NS}:block/{name}'
             with self.subTest(family=family):
@@ -57,7 +58,7 @@ class PlankFenceContentTest(unittest.TestCase):
             'in_wall=true,open=false': '_wall', 'in_wall=true,open=true': '_wall_open',
         }
         rotations = {'south': {}, 'west': {'y': 90}, 'north': {'y': 180}, 'east': {'y': 270}}
-        for family in ('dead', 'profane'):
+        for family in ('dead', 'profane', 'plasmatic'):
             name = f'{family}_planks_fence_gate'
             model = f'{NS}:block/{name}'
             with self.subTest(family=family):
@@ -75,7 +76,7 @@ class PlankFenceContentTest(unittest.TestCase):
                     })
 
     def test_recipes_preserve_pattern_yield_and_plank_unlock(self):
-        for family in ('dead', 'profane'):
+        for family in ('dead', 'profane', 'plasmatic'):
             plank = f'{NS}:{family}_planks'
             for kind, row, count in (('fence', 'ABA', 3), ('fence_gate', 'BAB', 1)):
                 name = f'{family}_planks_{kind}'

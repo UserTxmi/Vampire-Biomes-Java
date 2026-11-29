@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import unittest
 
+from test_plasmatic_logs import PLASMATIC_SHAPES
+
 
 ROOT = Path(__file__).resolve().parents[2]
 NS = 'bg_vampirebiome'
@@ -22,7 +24,7 @@ def load(path):
 
 class PlankShapeContentTest(unittest.TestCase):
     def test_models_match_native_rock_states_and_reuse_base_plank_textures(self):
-        for name in SHAPE_NAMES:
+        for name in (*SHAPE_NAMES, *PLASMATIC_SHAPES):
             base, kind = name.rsplit('_', 1)
             with self.subTest(name=name):
                 model = f'{NS}:block/{name}'
@@ -44,7 +46,7 @@ class PlankShapeContentTest(unittest.TestCase):
                     })
 
     def test_recipes_preserve_shape_yield_and_specific_ingredient_unlock(self):
-        for name in SHAPE_NAMES:
+        for name in (*SHAPE_NAMES, *PLASMATIC_SHAPES):
             base, kind = name.rsplit('_', 1)
             ingredient, output = f'{NS}:{base}', f'{NS}:{name}'
             pattern, count = (['AAA'], 6) if kind == 'slab' else (['A  ', 'AA ', 'AAA'], 4)
@@ -62,7 +64,7 @@ class PlankShapeContentTest(unittest.TestCase):
                 })
 
     def test_single_and_double_slab_loot(self):
-        for name in ('dead_planks_slab', 'profane_planks_slab'):
+        for name in ('dead_planks_slab', 'profane_planks_slab', 'plasmatic_planks_slab'):
             with self.subTest(name=name):
                 item = f'{NS}:{name}'
                 self.assertEqual(load(DATA / f'loot_table/blocks/{name}.json'), {

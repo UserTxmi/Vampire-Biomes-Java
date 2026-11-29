@@ -57,6 +57,10 @@ public final class LogContent implements ModInitializer {
         registerPlankShapes("profane_planks", profanePlanks);
         registerFencePair("dead_planks");
         registerFencePair("profane_planks");
+
+        var plasmaticPlanks = registerPlanks("plasmatic_planks");
+        registerPlankShapes("plasmatic_planks", plasmaticPlanks);
+        registerFencePair("plasmatic_planks");
     }
 
     private static Block registerPlanks(String name) {

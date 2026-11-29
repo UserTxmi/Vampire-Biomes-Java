@@ -10,6 +10,10 @@ ASSETS = ROOT / 'src/main/resources/assets'
 NS = 'bg_vampirebiome'
 PLASMATIC_NAMES = ('plasmatic_log', 'stripped_plasmatic_log', 'plasmatic_wood', 'stripped_plasmatic_wood')
 PLASMATIC_WOOD = {name for name in PLASMATIC_NAMES if name.endswith('_wood')}
+PLASMATIC_PLANK = 'plasmatic_planks'
+PLASMATIC_SHAPES = ('plasmatic_planks_slab', 'plasmatic_planks_stair')
+PLASMATIC_FENCES = ('plasmatic_planks_fence', 'plasmatic_planks_fence_gate')
+PLASMATIC_PLANK_NAMES = (PLASMATIC_PLANK, *PLASMATIC_SHAPES, *PLASMATIC_FENCES)
 
 
 class PlasmaticLogSourceTest(unittest.TestCase):
@@ -20,11 +24,13 @@ class PlasmaticLogSourceTest(unittest.TestCase):
             rp = atlas_path.split('/', 1)[0]
             atlas = json.loads(archive.read(atlas_path).decode('utf-8-sig'))['texture_data']
             for java, source in (('plasmatic_log', 'plasmatic_log'),
-                                 ('stripped_plasmatic_log', 'plasmatic_stripped_log')):
-                for face in ('side', 'top'):
-                    with self.subTest(name=java, face=face):
-                        sprite = atlas[f'{NS}:{source}_{face}']['textures']
-                        output = ASSETS / NS / f'textures/block/{java}_{face}.png'
+                                 ('stripped_plasmatic_log', 'plasmatic_stripped_log'),
+                                 (PLASMATIC_PLANK, PLASMATIC_PLANK)):
+                suffixes = ('',) if java == PLASMATIC_PLANK else ('_side', '_top')
+                for suffix in suffixes:
+                    with self.subTest(name=java, suffix=suffix):
+                        sprite = atlas[f'{NS}:{source}{suffix}']['textures']
+                        output = ASSETS / NS / f'textures/block/{java}{suffix}.png'
                         self.assertEqual(output.read_bytes(), archive.read(f'{rp}/{sprite}.png'))
 
     @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
@@ -36,7 +42,7 @@ class PlasmaticLogSourceTest(unittest.TestCase):
                              if line and not line.startswith('#') and '=' in line)
                 output = ASSETS / f'vampirebiomes_logs/lang/{locale.lower()}.json'
                 translated = json.loads(output.read_text(encoding='utf-8'))
-                for name in PLASMATIC_NAMES:
+                for name in (*PLASMATIC_NAMES, *PLASMATIC_PLANK_NAMES):
                     with self.subTest(locale=locale, name=name):
                         self.assertEqual(translated[f'block.vampirebiomes_logs.{name}'],
                                          names[f'tile.{NS}:{name}.name'])

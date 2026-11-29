@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "bg_vampirebiome:block/plasmatic_planks_slab"
+    },
+    "type=double": {
+      "model": "bg_vampirebiome:block/plasmatic_planks"
+    },
+    "type=top": {
+      "model": "bg_vampirebiome:block/plasmatic_planks_slab_top"
+    }
+  }
+}

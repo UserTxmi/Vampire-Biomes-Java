@@ -1,4 +1,4 @@
-"""Import Dead and Profane log, wood, and plank resources and Plasmatic logs and wood from the local .mcaddon."""
+"""Import scoped Dead, Profane, and Plasmatic wood-family resources from the local .mcaddon."""
 
 import argparse
 import json
@@ -16,14 +16,16 @@ PLANK_SOURCES = {
     'dead_planks': 'dead/planks',
     'profane_planks': 'profane/planks',
     'chiseled_dead_planks': 'dead/chiseled_planks',
+    'plasmatic_planks': 'plasmatic/planks',
 }
+PLANK_FAMILIES = ('dead', 'profane', 'plasmatic')
 SHAPE_SOURCES = {
     f'{family}_planks_{kind}': (family, kind)
-    for family in ('dead', 'profane') for kind in ('slab', 'stair')
+    for family in PLANK_FAMILIES for kind in ('slab', 'stair')
 }
 FENCE_SOURCES = {
     f'{family}_planks_{kind}': (family, kind)
-    for family in ('dead', 'profane') for kind in ('fence', 'fence_gate')
+    for family in PLANK_FAMILIES for kind in ('fence', 'fence_gate')
 }
 PLASMATIC_NAMES = ('plasmatic_log', 'stripped_plasmatic_log', 'plasmatic_wood', 'stripped_plasmatic_wood')
 NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES, *PLASMATIC_NAMES)
@@ -206,7 +208,7 @@ def import_logs(archive):
             'type': 'minecraft:block', 'pools': [pool], 'random_sequence': f'{NAMESPACE}:blocks/{name}',
         })
 
-    for family in ('dead', 'profane'):
+    for family in PLANK_FAMILIES:
         tag = f'{NAMESPACE}:{family}_wood'
         values = []
         for variant in ('log', 'stripped_log', 'wood', 'stripped_wood'):
@@ -228,6 +230,7 @@ def import_logs(archive):
         'dead_planks': ('dead_wood', '#', {'tag': f'{NAMESPACE}:dead_wood'}),
         'profane_planks': ('profane_wood', '#', {'tag': f'{NAMESPACE}:profane_wood'}),
         'chiseled_dead_planks': ('dead_planks', 'X', f'{NAMESPACE}:dead_planks'),
+        'plasmatic_planks': ('plasmatic_wood', '#', {'tag': f'{NAMESPACE}:plasmatic_wood'}),
     }
     for name, (family, kind) in SHAPE_SOURCES.items():
         base = f'{family}_planks'
@@ -250,6 +253,8 @@ def import_logs(archive):
             source_keys['B'] = {'item': 'minecraft:stick'}
         if recipe['key'] != source_keys or recipe['unlock'] != [{'item': unlock_item}]:
             raise ValueError(f'{item} must use {source_keys} and unlock with {unlock_item}')
+        if name == 'plasmatic_planks' and (recipe['pattern'], count, recipe.get('group')) != (['#'], 4, 'planks'):
+            raise ValueError(f'{source_name} does not use the expected pattern, yield, and group')
         if name == 'plasmatic_wood' and (recipe['pattern'], count) != (['AA', 'AA'], 3):
             raise ValueError(f'{source_name} does not use the expected pattern and yield')
         if name in SHAPE_SOURCES:

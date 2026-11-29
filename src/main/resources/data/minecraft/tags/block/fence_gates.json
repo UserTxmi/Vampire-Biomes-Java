@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "bg_vampirebiome:dead_planks_fence_gate",
-    "bg_vampirebiome:profane_planks_fence_gate"
+    "bg_vampirebiome:profane_planks_fence_gate",
+    "bg_vampirebiome:plasmatic_planks_fence_gate"
   ]
 }

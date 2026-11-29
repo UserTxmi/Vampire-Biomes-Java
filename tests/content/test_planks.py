@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import unittest
 
+from test_plasmatic_logs import PLASMATIC_PLANK
+
 
 RESOURCES = Path(__file__).resolve().parents[2] / 'src/main/resources'
 NS = 'bg_vampirebiome'
@@ -32,7 +34,7 @@ class PlanksContentTest(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(texture.read_bytes()).hexdigest(), digest)
 
     def test_block_and_item_models_use_the_source_sprite(self):
-        for name in TEXTURES:
+        for name in (*TEXTURES, PLASMATIC_PLANK):
             with self.subTest(name=name):
                 model = f'{NS}:block/{name}'
                 self.assertEqual(load(ASSETS / f'blockstates/{name}.json'), {'variants': {'': {'model': model}}})
@@ -51,7 +53,7 @@ class PlanksContentTest(unittest.TestCase):
                     self.assertEqual(names.get(f'block.vampirebiomes_logs.{name}'), translations[index])
 
     def test_wood_item_tags_contain_only_the_four_matching_variants(self):
-        for family in ('dead', 'profane'):
+        for family in ('dead', 'profane', 'plasmatic'):
             with self.subTest(family=family):
                 tag = load(DATA / f'tags/item/{family}_wood.json')
                 self.assertEqual(sorted(tag['values']), sorted([
@@ -69,7 +71,7 @@ class PlanksContentTest(unittest.TestCase):
         })
 
     def test_tagged_plank_recipes_unlock_from_the_unstripped_wood_item(self):
-        for family in ('dead', 'profane'):
+        for family in ('dead', 'profane', 'plasmatic'):
             with self.subTest(family=family):
                 name = f'{family}_planks'
                 wood = f'{NS}:{family}_wood'

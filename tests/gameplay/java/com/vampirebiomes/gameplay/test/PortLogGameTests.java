@@ -55,6 +55,7 @@ public final class PortLogGameTests implements ModInitializer {
     private static final Identifier DEAD_PLANKS = logId("dead_planks");
     private static final Identifier PROFANE_PLANKS = logId("profane_planks");
     private static final Identifier CHISELED_DEAD_PLANKS = logId("chiseled_dead_planks");
+    private static final Identifier PLASMATIC_PLANKS = logId("plasmatic_planks");
 
     @Override
     public void onInitialize() {
@@ -95,6 +96,37 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_plasmatic_wood_recipe", test -> woodRecipe(test, PLASMATIC_WOOD, PLASMATIC_LOG,
                 STRIPPED_PLASMATIC_LOG, DEAD_LOG));
         register("port_plasmatic_no_stripped_wood_recipe", PortLogGameTests::noStrippedPlasmaticWoodRecipe);
+        registerPlasmaticPlanks();
+    }
+
+    private static void registerPlasmaticPlanks() {
+        var slab = logId("plasmatic_planks_slab");
+        var stair = logId("plasmatic_planks_stair");
+        var fence = logId("plasmatic_planks_fence");
+        var gate = logId("plasmatic_planks_fence_gate");
+        register("port_plasmatic_plank_recipe", test -> plankRecipe(test, PLASMATIC_PLANKS, PLASMATIC_WOOD,
+                List.of(PLASMATIC_LOG, STRIPPED_PLASMATIC_LOG, STRIPPED_PLASMATIC_WOOD),
+                List.of(DEAD_LOG, STRIPPED_DEAD_LOG, DEAD_WOOD, STRIPPED_DEAD_WOOD,
+                        PROFANE_LOG, STRIPPED_PROFANE_LOG, PROFANE_WOOD, STRIPPED_PROFANE_WOOD)));
+        register("port_plasmatic_plank_placement", PortLogGameTests::plasmaticPlankPlacement);
+        register("port_plasmatic_plank_slab_placement", test -> plankSlabPlacement(test, slab));
+        register("port_plasmatic_plank_stair_placement", test -> plankStairPlacement(test, stair));
+        register("port_plasmatic_plank_fence_interaction", test -> fenceInteraction(test, fence, gate));
+        register("port_plasmatic_plank_slab_recipe", test -> plankShapeRecipe(test, slab, PLASMATIC_PLANKS,
+                DEAD_PLANKS, false, PROFANE_PLANKS));
+        register("port_plasmatic_plank_stair_recipe", test -> plankShapeRecipe(test, stair, PLASMATIC_PLANKS,
+                DEAD_PLANKS, true, PROFANE_PLANKS));
+        register("port_plasmatic_plank_fence_recipe", test -> fenceRecipe(test, fence, PLASMATIC_PLANKS,
+                DEAD_PLANKS, false, PROFANE_PLANKS));
+        register("port_plasmatic_plank_gate_recipe", test -> fenceRecipe(test, gate, PLASMATIC_PLANKS,
+                DEAD_PLANKS, true, PROFANE_PLANKS));
+        register("port_plasmatic_plank_no_branch_recipe", test -> {
+            var id = logId("plasmatic_planks_small");
+            var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, id);
+            test.assertTrue(test.getLevel().getServer().getRecipeManager().byKey(key).isEmpty(),
+                    id + " branch recipe is active");
+            test.succeed();
+        });
     }
 
     private static void registerFences(String family, Identifier plank, Identifier otherPlank) {
@@ -359,7 +391,7 @@ public final class PortLogGameTests implements ModInitializer {
     }
 
     private static void plankShapeRecipe(GameTestHelper test, Identifier id, Identifier plankId,
-                                         Identifier otherId, boolean stair) {
+                                         Identifier otherId, boolean stair, Identifier... additionalSpecies) {
         var plank = new ItemStack(block(test, plankId).asItem());
         var other = new ItemStack(block(test, otherId).asItem());
         var empty = ItemStack.EMPTY;
@@ -376,13 +408,35 @@ public final class PortLogGameTests implements ModInitializer {
             assertNoPlankCraft(test, id, CraftingInput.of(2, 1, List.of(plank, plank)));
             assertNoPlankCraft(test, id, CraftingInput.of(1, 3, List.of(plank, plank, plank)));
         }
-        assertPlankUnlock(test, id, plank, List.of(other, new ItemStack(Items.OAK_PLANKS)));
+        var rejectedUnlocks = new ArrayList<>(List.of(other, new ItemStack(Items.OAK_PLANKS)));
+        for (var species : additionalSpecies) {
+            var wrong = new ItemStack(block(test, species).asItem());
+            assertNoPlankCraft(test, id, stair ? stairInput(wrong, wrong)
+                    : CraftingInput.of(3, 1, List.of(wrong, wrong, wrong)));
+            assertNoPlankCraft(test, id, stair ? stairInput(plank, wrong)
+                    : CraftingInput.of(3, 1, List.of(plank, plank, wrong)));
+            rejectedUnlocks.add(wrong);
+        }
+        assertPlankUnlock(test, id, plank, rejectedUnlocks);
         test.succeed();
     }
 
     private static CraftingInput stairInput(ItemStack plank, ItemStack last) {
         var empty = ItemStack.EMPTY;
         return CraftingInput.of(3, 3, List.of(plank, empty, empty, plank, plank, empty, plank, plank, last));
+    }
+
+    private static void plasmaticPlankPlacement(GameTestHelper test) {
+        var plank = shapeBlock(test, PLASMATIC_PLANKS, Block.class);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        test.setBlock(POS.below(), Blocks.STONE);
+        test.setBlock(POS, Blocks.AIR);
+        var held = new ItemStack(plank);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        placeShape(test, player, POS.below(), Direction.UP, 1);
+        test.assertBlockPresent(plank, POS);
+        test.assertTrue(held.isEmpty(), "plank placement consumes one item");
+        test.succeed();
     }
 
     private static void plankSlabPlacement(GameTestHelper test, Identifier id) {
@@ -474,7 +528,7 @@ public final class PortLogGameTests implements ModInitializer {
     }
 
     private static void fenceRecipe(GameTestHelper test, Identifier id, Identifier plankId,
-                                    Identifier otherId, boolean gate) {
+                                    Identifier otherId, boolean gate, Identifier... additionalSpecies) {
         var plank = new ItemStack(block(test, plankId).asItem());
         var other = new ItemStack(block(test, otherId).asItem());
         var stick = new ItemStack(Items.STICK);
@@ -485,7 +539,14 @@ public final class PortLogGameTests implements ModInitializer {
         assertNoPlankCraft(test, id, fenceInput(plank, other, stick, gate));
         assertNoPlankCraft(test, id, fenceInput(plank, ItemStack.EMPTY, stick, gate));
         assertNoPlankCraft(test, id, fenceInput(plank, plank, stick, !gate));
-        assertPlankUnlock(test, id, plank, List.of(stick, other, oak));
+        var rejectedUnlocks = new ArrayList<>(List.of(stick, other, oak));
+        for (var species : additionalSpecies) {
+            var wrong = new ItemStack(block(test, species).asItem());
+            assertNoPlankCraft(test, id, fenceInput(wrong, wrong, stick, gate));
+            assertNoPlankCraft(test, id, fenceInput(plank, wrong, stick, gate));
+            rejectedUnlocks.add(wrong);
+        }
+        assertPlankUnlock(test, id, plank, rejectedUnlocks);
         test.succeed();
     }
 

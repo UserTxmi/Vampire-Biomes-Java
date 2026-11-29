@@ -53,3 +53,12 @@ python -B tests/content/test_profane_bushes.py
 ```
 
 Both source definitions use cross geometry; each variant has its own sprite shared between its block and item. The generator includes only these two ported members in `profane_flowers`. The separately maintained loot tables roll a 15% wheat seed chance independently of the shears self-drop. No recipe is generated.
+
+## Dark Mushroom
+
+```sh
+python -B tools/content/generate_dark_mushroom.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_dark_mushroom.py
+```
+
+The Bedrock block uses cross geometry and shares one sprite with its inventory item. The Java potted model reuses that sprite and has no separate inventory model. The base block and item names come from the archive; the potted labels are Java additions. The source block has no explicit loot table and its script references use the mushroom as an ingredient, not as a loot override. Native loot therefore uses a self-drop and vanilla-style pot plus mushroom drops.

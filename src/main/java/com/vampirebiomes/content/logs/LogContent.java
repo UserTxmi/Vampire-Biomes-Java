@@ -78,10 +78,12 @@ public final class LogContent implements ModInitializer {
         registerSoilPlant("profane_long_grass", MapColor.TERRACOTTA_BROWN);
         registerSoilPlant("profane_bush", MapColor.TERRACOTTA_RED);
         registerSoilPlant("messy_profane_bush", MapColor.TERRACOTTA_RED);
+        var darkMushroom = registerSoilPlant("dark_mushroom", MapColor.TERRACOTTA_BLACK);
+        registerPottedPlant("dark_mushroom", darkMushroom);
     }
 
-    private static void registerSoilPlant(String name, MapColor color) {
-        register(name, Blocks.SHORT_GRASS, properties -> new SoilPlantBlock(properties
+    private static Block registerSoilPlant(String name, MapColor color) {
+        return register(name, Blocks.SHORT_GRASS, properties -> new SoilPlantBlock(properties
                 .mapColor(color).noCollision().noOcclusion().replaceable().strength(0F)
                 .pushReaction(PushReaction.POPPED)));
     }
@@ -90,10 +92,14 @@ public final class LogContent implements ModInitializer {
         var sapling = register(name, Blocks.OAK_SAPLING,
                 properties -> new ProfaneSaplingBlock(properties.noCollision().noOcclusion().strength(0F).randomTicks(),
                         family));
+        registerPottedPlant(name, sapling);
+    }
+
+    private static void registerPottedPlant(String name, Block plant) {
         var potName = "potted_" + name;
         var potId = Identifier.fromNamespaceAndPath("bg_vampirebiome", potName);
         registerBlock(potId, "block.vampirebiomes_pots." + potName, Blocks.POTTED_OAK_SAPLING,
-                properties -> new FlowerPotBlock(sapling, properties));
+                properties -> new FlowerPotBlock(plant, properties));
     }
 
     private static void registerBranch(String name) {

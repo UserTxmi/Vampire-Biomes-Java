@@ -131,6 +131,8 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_profane_leaves_placement", ProfaneLeavesTests::placement);
         register("port_profane_leaves_shears", ProfaneLeavesTests::shears);
         register("port_profane_leaves_decay", ProfaneLeavesTests::decay);
+        register("port_dead_tree_block_leaves", DeadTreeBlockTests::leaves);
+        register("port_dead_tree_block_side_flower", DeadTreeBlockTests::sideFlower);
         for (int group : List.of(1, 4, 5, 8, 9, 11)) {
             register("port_vined_fallen_log_" + group, test -> VinedFallenLogTests.placeRotations(test, group, false));
         }
@@ -140,6 +142,7 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_profane_portals", ProfanePortalPlacementTests::placeRotations);
         for (int group : List.of(1, 2, 3, 4, 5, 6, 7)) {
             register("port_profane_tree_" + group, test -> ProfaneTreePlacementTests.placeRotations(test, group));
+            register("port_dead_tree_placement_" + group, test -> DeadTreePlacementTests.placeRotations(test, group));
         }
         for (int group : List.of(2, 6)) {
             register("port_fallen_log_" + group + "_1", test -> fallenLog(test, group, 1, true, ".xxx.y", ".....y"));

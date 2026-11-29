@@ -82,8 +82,17 @@ public final class FoliageGameTests implements ModInitializer {
         test.assertValueEqual(sheared.size(), 1, name + " shears loot entries");
         test.assertTrue(sheared.getFirst().is(item) && sheared.getFirst().getCount() == 1,
                 name + " shears must drop exactly one matching leaf block");
-        test.assertTrue(Block.getDrops(state, level, worldPos, null, player, ItemStack.EMPTY).isEmpty(),
-                name + " bare hand must not drop leaves");
+        var unsheared = Block.getDrops(state, level, worldPos, null, player, ItemStack.EMPTY);
+        if (name.equals("profane_leaves")) {
+            var sapling = BuiltInRegistries.ITEM.getOptional(id("profane_sapling"))
+                    .orElseThrow(() -> test.assertionException("profane_sapling item is not registered"));
+            // The non-shears pool can drop one sapling. Neither RNG outcome may drop a leaf block.
+            test.assertTrue(unsheared.isEmpty() || (unsheared.size() == 1
+                            && unsheared.getFirst().is(sapling) && unsheared.getFirst().getCount() == 1),
+                    name + " bare hand must drop nothing or one Profane Sapling, got " + unsheared);
+        } else {
+            test.assertTrue(unsheared.isEmpty(), name + " bare hand must not drop anything, got " + unsheared);
+        }
 
         var decayCandidate = state.setValue(updated, true);
         var other = requireBlock(test, otherName);

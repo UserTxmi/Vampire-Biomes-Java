@@ -16,3 +16,12 @@ Plasmatic Bone uses the registered gameplay Plasma Drop: eight Drops around one 
 Plasmatic Bricks use two rows of three individual Nether Brick items (Bedrock `minecraft:netherbrick`, Java `minecraft:nether_brick`) around a row of three Plasma Drops to craft three blocks. Only picking up a Plasma Drop unlocks the recipe. The generator copies the original sprite and preserves its English, Spanish (Spain and Mexico), and Brazilian Portuguese labels. The checked-in [Plasmatic Bricks Slab](../../tests/gameplay/README.md#plasmatic-bricks-slab) and [Plasmatic Bricks Stairs](../../tests/gameplay/README.md#plasmatic-bricks-stairs) are owned by `src/gameplay/resources` apart from their entries in the generated pickaxe tag.
 
 The hearts and bone are registered materials, but their original creature/chest acquisition and ritual uses are not implemented yet. Stair, slab, and wall recipes are outside this generator slice. The checked-in plain and mossy Rocks Stairs, slabs, and walls are owned by `src/gameplay/resources`; the generator emits only their entries in the shared pickaxe tag. No substitute recipes or loot sources are added.
+
+## Dead Leaves and Dead Side Flower
+
+```sh
+python -B tools/content/generate_dead_foliage.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_dead_foliage.py
+```
+
+The generator owns the visual assets and four locale files for these two blocks. The native loot tables are maintained separately. Dead Leaves drop themselves with shears. Bedrock's shared stick/apple pool has a top-level `sequence` with neither `item` nor `tag`, so the source loot resolver never selects it. The independent 2.5% non-shears roll for `bg_vampirebiome:dead_sapling` remains deferred until that block and item are ported; Profane Sapling is not a substitute. Dead Side Flower uses a native self-drop because the source has no custom loot declaration or script override.

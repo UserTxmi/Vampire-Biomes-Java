@@ -20,6 +20,7 @@ BP_STRUCTURES = 'structures/bg_vb'
 JAVA_STRUCTURES = Path('data/bg_vampirebiome/structure')
 SLICES = {
     'dead': ('dead', (('bones', 'bones_{}', range(1, 7)), ('rocks', 'deadrocks_{}', range(1, 7)))),
+    'dead-trees': ('dead', (('trees', 'deadtree_{}', range(1, 8)),)),
     'black-roots': ('profane', (('black_roots', 'or_{}', range(1, 5)),)),
     'profane-rocks': ('profane', (('rocks', 'rock_{}', range(1, 5)),)),
     'profane-ruins': ('profane', (('ruins', 'profruin_{}', (1,)),)),
@@ -156,7 +157,14 @@ def java_state(block, slice_name):
         if name == PROFANE_LEAF and (mapped := leaf_state(name, states)) is not None:
             return mapped
     elif slice_name in ('profane-fallen-logs', 'profane-vined-fallen-logs',
-                        'profane-leafy-fallen-logs', 'profane-trees', 'profane-portals'):
+                        'profane-leafy-fallen-logs', 'profane-trees', 'profane-portals', 'dead-trees'):
+        if slice_name == 'dead-trees':
+            if name == 'bg_vampirebiome:dead_leaves' and (mapped := leaf_state(name, states)) is not None:
+                return mapped
+            if name == profane_ruins.MOSS and states.keys() == {'bg_vampirebiome:block_bit'}:
+                bit = states['bg_vampirebiome:block_bit']
+                if bit in ('tip', 'middle'):
+                    return {'id': name, 'properties': {'block_bit': bit}}
         if slice_name == 'profane-portals':
             if name in PORTAL_SLABS and states.keys() == {'minecraft:vertical_half'}:
                 half = states['minecraft:vertical_half']
@@ -176,15 +184,21 @@ def java_state(block, slice_name):
         face_key = 'minecraft:block_face'
         face = states.get(face_key)
         axis_block = 'bg_vampirebiome:profane_wood' if slice_name == 'profane-portals' else PROFANE_LOG
-        if name == axis_block and states.keys() == {face_key} and isinstance(face, str):
+        if slice_name == 'dead-trees':
+            if name == 'bg_vampirebiome:dead_log' and states == {face_key: 'down'}:
+                return {'id': name, 'properties': {'axis': 'y'}}
+            if name == 'bg_vampirebiome:dead_side_flower' and states.keys() == {face_key} and face in VINE_FACES:
+                return {'id': name, 'properties': {'block_face': face}}
+        elif name == axis_block and states.keys() == {face_key} and isinstance(face, str):
             axis = 'y' if slice_name == 'profane-trees' and face == 'down' else FALLEN_LOG_AXES.get(face)
             if axis is not None:
                 return {'id': name, 'properties': {'axis': axis}}
         if slice_name != 'profane-fallen-logs':
-            if (slice_name != 'profane-portals' and name == 'bg_vampirebiome:profane_vine'
+            if (slice_name not in ('profane-portals', 'dead-trees') and name == 'bg_vampirebiome:profane_vine'
                     and states.keys() == {face_key} and face in VINE_FACES):
                 return {'id': name, 'properties': {'block_face': face}}
-            if (name == 'bg_vampirebiome:profane_branch' and (face in (*VINE_FACES, 'up')
+            branch = 'bg_vampirebiome:dead_branch' if slice_name == 'dead-trees' else 'bg_vampirebiome:profane_branch'
+            if (name == branch and (face in (*VINE_FACES, 'up')
                     or (slice_name in ('profane-trees', 'profane-portals') and face == 'down'))):
                 flags = {flag: f'bg_vampirebiome:{flag}' for flag in BRANCH_FLAGS}
                 if (states.keys() == {face_key, *flags.values()}

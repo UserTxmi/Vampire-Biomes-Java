@@ -18,11 +18,13 @@ public final class FoliageContent implements ModInitializer {
     public void onInitialize() {
         var profane = register("profane_leaves", MapColor.TERRACOTTA_RED);
         var scary = register("scary_profane_leaves", MapColor.TERRACOTTA_BLACK);
+        var dead = register("dead_leaves", MapColor.TERRACOTTA_BROWN);
         ResourceKey<CreativeModeTab> natural = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
                 Identifier.withDefaultNamespace("natural_blocks"));
         CreativeModeTabEvents.modifyOutputEvent(natural).register(output -> {
             output.accept(profane);
             output.accept(scary);
+            output.accept(dead);
         });
     }
 

@@ -67,6 +67,8 @@ public final class LogContent implements ModInitializer {
         registerBranch("dead_branch");
         registerBranch("profane_branch");
         registerBranch("plasmatic_branch");
+        register("dead_side_flower", Blocks.POPPY, properties -> new DeadSideFlowerBlock(
+                properties.mapColor(MapColor.TERRACOTTA_BROWN).noCollision().noOcclusion().strength(0F)));
         register("profane_vine", Blocks.VINE, properties -> new ProfaneVineBlock(
                 properties.mapColor(MapColor.TERRACOTTA_RED).noCollision().noOcclusion().replaceable().strength(0.5F)));
         var sapling = register("profane_sapling", Blocks.OAK_SAPLING,

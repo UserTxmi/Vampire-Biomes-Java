@@ -89,11 +89,22 @@ and stairs are dry; stair corners are derived from saved neighbors. Omitted
 cells leave existing blocks alone. These are structure templates, not
 functional portals or natural generation.
 
+The `dead-trees` slice converts 28 saved trees (variants 1–7, rotations 1–4)
+for manual placement at `bg_vampirebiome:dead/trees/<variant>/<rotation>`.
+The source leaf definition declares `updated_bit` with a false default, but
+the saves omit it; the converter emits that default and preserves the two
+saved leaf flags. It also preserves side-flower faces, branch faces and
+connections, and moss tips and middles. Omitted cells remain untouched. The
+native Dead Leaves and Dead Side Flower blocks are required before these
+templates can be packaged and placed; this slice adds no natural generation.
+
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
 # Default: 48 Dead Biome templates
 python -B tools/world/convert_structures.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Dead Trees only: 28 templates (stage until the required native blocks are available)
+python -B tools/world/convert_structures.py --slice dead-trees "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" "$staging_resource_root"
 # Black Roots only: 16 templates
 python -B tools/world/convert_structures.py --slice black-roots "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Rocks only: 16 templates
@@ -114,9 +125,10 @@ python -B tools/world/convert_structures.py --slice profane-trees "Vampire Biome
 python -B tools/world/convert_structures.py --slice profane-portals "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 python -B tests/world/test_profane_portals.py
+python -B tests/world/test_dead_trees.py
 ```
 
-Omit `--slice` to select `dead`, or specify it once to select `dead`,
+Omit `--slice` to select `dead`, or specify it once to select `dead`, `dead-trees`,
 `black-roots`, `profane-rocks`, `profane-ruins`, `profane-bushes`,
 `profane-fallen-logs`, `profane-vined-fallen-logs`, `profane-leafy-fallen-logs`,
 `profane-trees`, or `profane-portals`. Repeating `--slice`, even with the same

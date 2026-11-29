@@ -61,7 +61,7 @@ class ProfanePortals(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(archive) as source:
             output = Path(temp)
             prior = {p: data for p, data in snapshot(RESOURCES).items() if p not in paths}
-            self.assertEqual(172, len(prior))
+            self.assertEqual(200, len(prior))
             for path, data in prior.items():
                 (output / path).parent.mkdir(parents=True, exist_ok=True)
                 (output / path).write_bytes(data)

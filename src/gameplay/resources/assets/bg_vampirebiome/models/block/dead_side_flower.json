@@ -1,0 +1,261 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#flower",
+          "uv": [
+            16.0,
+            0.0,
+            5.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#flower",
+          "uv": [
+            5.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        8,
+        0,
+        5
+      ],
+      "rotation": {
+        "angle": -27.5,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          16
+        ]
+      },
+      "shade": false,
+      "to": [
+        8,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#flower",
+          "uv": [
+            16.0,
+            0.0,
+            5.0,
+            16.0
+          ]
+        },
+        "west": {
+          "texture": "#flower",
+          "uv": [
+            5.0,
+            0.0,
+            16.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        8,
+        0,
+        5
+      ],
+      "rotation": {
+        "angle": 27.5,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          16
+        ]
+      },
+      "shade": false,
+      "to": [
+        8,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#flower",
+          "uv": [
+            0.0,
+            0.0,
+            3.0,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#flower",
+          "uv": [
+            0.0,
+            3.0,
+            3.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        6.49718,
+        3,
+        4.98513
+      ],
+      "rotation": {
+        "angle": 27.5,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          16
+        ]
+      },
+      "shade": false,
+      "to": [
+        9.49718,
+        6,
+        4.98513
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#flower",
+          "uv": [
+            3.0,
+            0.0,
+            0.0,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#flower",
+          "uv": [
+            3.0,
+            3.0,
+            0.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        6.50282,
+        9,
+        6.98513
+      ],
+      "rotation": {
+        "angle": -27.5,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          16
+        ]
+      },
+      "shade": false,
+      "to": [
+        9.50282,
+        12,
+        6.98513
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#flower",
+          "uv": [
+            3.0,
+            0.0,
+            0.0,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#flower",
+          "uv": [
+            3.0,
+            3.0,
+            0.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        6.50282,
+        0,
+        7.98513
+      ],
+      "rotation": {
+        "angle": -27.5,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          16
+        ]
+      },
+      "shade": false,
+      "to": [
+        9.50282,
+        3,
+        7.98513
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#flower",
+          "uv": [
+            0.0,
+            0.0,
+            3.0,
+            3.0
+          ]
+        },
+        "south": {
+          "texture": "#flower",
+          "uv": [
+            0.0,
+            3.0,
+            3.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        6.49718,
+        13,
+        9.98513
+      ],
+      "rotation": {
+        "angle": 27.5,
+        "axis": "y",
+        "origin": [
+          8,
+          0,
+          16
+        ]
+      },
+      "shade": false,
+      "to": [
+        9.49718,
+        16,
+        9.98513
+      ]
+    }
+  ],
+  "textures": {
+    "flower": "bg_vampirebiome:block/dead_side_flower",
+    "particle": "#flower"
+  }
+}

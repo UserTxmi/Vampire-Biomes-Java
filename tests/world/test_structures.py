@@ -63,6 +63,11 @@ LEAFY_FALLEN_LOG_MEMBERS = {
 ALL_FALLEN_LOG_KEYS = FALLEN_LOG_MEMBERS.keys() | VINED_FALLEN_LOG_MEMBERS.keys() | LEAFY_FALLEN_LOG_MEMBERS.keys()
 TREES = Path('data/bg_vampirebiome/structure/profane/trees')
 TREE_SOURCE = '/structures/bg_vb/profane/trees/'
+DEAD_TREES = STRUCTURES / 'trees'
+DEAD_TREE_MEMBERS = {
+    (variant, rotation): f'{variant}/bg_vp_deadtree_{variant}_rotation_{rotation}.mcstructure'
+    for variant in range(1, 8) for rotation in range(1, 5)
+}
 PORTALS = Path('data/bg_vampirebiome/structure/profane/portals/1')
 PORTAL_MEMBERS = {rotation: f'bg_vp_profportal_1_rotation_{rotation}.mcstructure' for rotation in range(1, 5)}
 TREE_MEMBERS = {
@@ -375,6 +380,7 @@ class WorldStructures(unittest.TestCase):
                      for variant, rotation in ALL_FALLEN_LOG_KEYS}
         expected |= {TREES / path for path in TREE_MEMBERS}
         expected |= {PORTALS / f'{rotation}.nbt' for rotation in PORTAL_MEMBERS}
+        expected |= {DEAD_TREES / f'{variant}/{rotation}.nbt' for variant, rotation in DEAD_TREE_MEMBERS}
         self.assertEqual(expected, {p.relative_to(RESOURCES) for p in RESOURCES.rglob('*') if p.is_file()})
         count = 0
         bone_axes = set()
@@ -627,7 +633,7 @@ class WorldStructures(unittest.TestCase):
             expected = {FALLEN_LOGS / f'{variant}/{rotation}.nbt' for variant, rotation in FALLEN_LOG_MEMBERS}
             prior = {path.relative_to(RESOURCES): path.read_bytes() for path in RESOURCES.rglob('*.nbt')
                      if path.relative_to(RESOURCES) not in expected}
-            self.assertEqual(168, len(prior))
+            self.assertEqual(196, len(prior))
             for path, data in prior.items():
                 (output / path).parent.mkdir(parents=True, exist_ok=True)
                 (output / path).write_bytes(data)
@@ -743,7 +749,7 @@ class WorldStructures(unittest.TestCase):
             self.assertEqual(24, len(new_paths))
             prior = {p.relative_to(RESOURCES): p.read_bytes() for p in RESOURCES.rglob('*.nbt')
                      if p.relative_to(RESOURCES) not in new_paths}
-            self.assertEqual(152, len(prior))
+            self.assertEqual(180, len(prior))
             self.assertLessEqual({FALLEN_LOGS / f'{variant}/{rotation}.nbt' for variant, rotation in FALLEN_LOG_MEMBERS},
                                  prior.keys())
             for path, data in prior.items():
@@ -823,7 +829,7 @@ class WorldStructures(unittest.TestCase):
                     source.writestr('Synthetic BP' + FALLEN_LOG_SOURCE + member, b'invalid')
             prior = {p.relative_to(RESOURCES): p.read_bytes() for p in RESOURCES.rglob('*.nbt')
                      if p.relative_to(RESOURCES) not in paths}
-            self.assertEqual(160, len(prior))
+            self.assertEqual(188, len(prior))
             prior_logs = FALLEN_LOG_MEMBERS.keys() | VINED_FALLEN_LOG_MEMBERS.keys()
             self.assertLessEqual({FALLEN_LOGS / f'{v}/{r}.nbt' for v, r in prior_logs}, prior.keys())
             for path, data in prior.items():
@@ -904,7 +910,7 @@ class WorldStructures(unittest.TestCase):
             self.assertEqual(28, len(new_paths))
             prior = {p.relative_to(RESOURCES): p.read_bytes() for p in RESOURCES.rglob('*.nbt')
                      if p.relative_to(RESOURCES) not in new_paths}
-            self.assertEqual(148, len(prior))
+            self.assertEqual(176, len(prior))
             for path, data in prior.items():
                 (output / path).parent.mkdir(parents=True, exist_ok=True)
                 (output / path).write_bytes(data)

@@ -7,7 +7,7 @@ import unittest
 import zipfile
 
 from test_structures import (
-    ALL_FALLEN_LOG_KEYS, FALLEN_LOGS, PROFANE, RESOURCES, ROOT, SCARY, TOOL,
+    ALL_FALLEN_LOG_KEYS, FALLEN_LOGS, PROFANE, RESOURCES, ROOT, SCARY, TOOL, TREE_MEMBERS, TREES,
     locations, make_bedrock, read_java, read_nbt,
 )
 
@@ -49,7 +49,9 @@ class ProfaneBushes(unittest.TestCase):
             self.assertEqual({FALLEN_LOGS / f'{variant}/{rotation}.nbt'
                               for variant, rotation in ALL_FALLEN_LOG_KEYS},
                              fallen_logs)
-            self.assertEqual(84, len(originals.keys() - fallen_logs))
+            trees = {path for path in originals if path.is_relative_to(TREES)}
+            self.assertEqual({TREES / path for path in TREE_MEMBERS}, trees)
+            self.assertEqual(84, len(originals.keys() - fallen_logs - trees))
             for path, data in originals.items():
                 target = output / path
                 target.parent.mkdir(parents=True, exist_ok=True)

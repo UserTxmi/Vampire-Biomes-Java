@@ -133,6 +133,9 @@ public final class PortLogGameTests implements ModInitializer {
         for (int group : List.of(3, 7, 10, 12)) {
             register("port_leafy_fallen_log_" + group, test -> VinedFallenLogTests.placeRotations(test, group, true));
         }
+        for (int group : List.of(1, 2, 3, 4, 5, 6, 7)) {
+            register("port_profane_tree_" + group, test -> ProfaneTreePlacementTests.placeRotations(test, group));
+        }
         for (int group : List.of(2, 6)) {
             register("port_fallen_log_" + group + "_1", test -> fallenLog(test, group, 1, true, ".xxx.y", ".....y"));
             register("port_fallen_log_" + group + "_2", test -> fallenLog(test, group, 2, false, "y.zzz.", "y....."));

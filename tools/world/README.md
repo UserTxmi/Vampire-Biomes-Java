@@ -73,6 +73,15 @@ vine, and branch states and preserves natural Profane Leaves with
 `persistent_bit`, `placed`, and `updated_bit` all false. Omitted cells stay
 untouched; no natural generation is added.
 
+The `profane-trees` slice adds 28 manually placeable templates: variants 1–7
+and saved rotations 1–4. Place one with
+`/place template bg_vampirebiome:profane/trees/6/4 ~ ~ ~`; leave the command
+rotation at its default to keep the saved orientation. Both Profane Leaves
+variants, log axes, vine and branch faces, and branch connections are kept.
+The three explicit air cells in variant 6, rotation 4 clear existing blocks;
+omitted cells leave them alone. This slice does not change natural generation
+or sapling growth.
+
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
@@ -92,14 +101,16 @@ python -B tools/world/convert_structures.py --slice profane-fallen-logs "Vampire
 python -B tools/world/convert_structures.py --slice profane-vined-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Leafy Fallen Logs only: 16 templates
 python -B tools/world/convert_structures.py --slice profane-leafy-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Trees only: 28 templates
+python -B tools/world/convert_structures.py --slice profane-trees "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 ```
 
 Omit `--slice` to select `dead`, or specify it once to select `dead`,
 `black-roots`, `profane-rocks`, `profane-ruins`, `profane-bushes`,
-`profane-fallen-logs`, `profane-vined-fallen-logs`, or
-`profane-leafy-fallen-logs`. Repeating `--slice`, even with the same value, is
-a CLI error (exit status 2) and leaves output unchanged.
+`profane-fallen-logs`, `profane-vined-fallen-logs`, `profane-leafy-fallen-logs`,
+or `profane-trees`. Repeating `--slice`, even with the same value, is a CLI
+error (exit status 2) and leaves output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in

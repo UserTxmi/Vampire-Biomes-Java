@@ -10,8 +10,6 @@ RESOURCES = ROOT / 'src/gameplay/resources'
 ARCHIVE_NAME = 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
 ARCHIVE = next((path / ARCHIVE_NAME for path in (ROOT, *ROOT.parents) if (path / ARCHIVE_NAME).is_file()),
                ROOT / ARCHIVE_NAME)
-NAME = 'profane_short_grass'
-ID = f'bg_vampirebiome:{NAME}'
 ASSETS = 'assets/bg_vampirebiome'
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 sys.path.insert(0, str(ROOT / 'tools/content'))
@@ -22,35 +20,47 @@ class ProfaneShortGrass(unittest.TestCase):
     def test_source_visuals_and_names_regenerate_exactly(self):
         from generate_profane_short_grass import import_short_grass
 
+        self.assert_visuals('short', import_short_grass)
+
+    @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive unavailable')
+    def test_long_grass_visuals_and_names_regenerate_exactly(self):
+        from generate_profane_short_grass import import_long_grass
+
+        self.assert_visuals('long', import_long_grass)
+
+    def assert_visuals(self, variant, importer):
+        name = f'profane_{variant}_grass'
+        block_id = f'bg_vampirebiome:{name}'
+
         with ZipFile(ARCHIVE) as archive:
-            generated = import_short_grass(archive)
+            generated = importer(archive)
             rp, = {path.split('/')[0] for path in archive.namelist() if path.split('/')[0].endswith(' RP')}
 
             def sprite(atlas):
                 entries = json.loads(archive.read(f'{rp}/textures/{atlas}_texture.json'))['texture_data']
-                return entries[ID]['textures']
+                return entries[block_id]['textures']
 
             terrain, icon = sprite('terrain'), sprite('item')
-            texture = f'{ASSETS}/textures/block/{NAME}.png'
+            texture = f'{ASSETS}/textures/block/{name}.png'
             expected = {texture: archive.read(f'{rp}/{terrain}.png')}
             if terrain != icon:
-                expected[f'{ASSETS}/textures/item/{NAME}.png'] = archive.read(f'{rp}/{icon}.png')
-            block_model, item_model = (f'bg_vampirebiome:{folder}/{NAME}' for folder in ('block', 'item'))
+                expected[f'{ASSETS}/textures/item/{name}.png'] = archive.read(f'{rp}/{icon}.png')
+            block_model, item_model = (f'bg_vampirebiome:{folder}/{name}' for folder in ('block', 'item'))
             models = {
-                f'{ASSETS}/blockstates/{NAME}.json': {'variants': {'': {'model': block_model}}},
-                f'{ASSETS}/items/{NAME}.json': {'model': {'type': 'minecraft:model', 'model': item_model}},
-                f'{ASSETS}/models/block/{NAME}.json': {
+                f'{ASSETS}/blockstates/{name}.json': {'variants': {'': {'model': block_model}}},
+                f'{ASSETS}/items/{name}.json': {'model': {'type': 'minecraft:model', 'model': item_model}},
+                f'{ASSETS}/models/block/{name}.json': {
                     'parent': 'minecraft:block/cross', 'ambientocclusion': False, 'textures': {'cross': block_model},
                 },
-                f'{ASSETS}/models/item/{NAME}.json': {
+                f'{ASSETS}/models/item/{name}.json': {
                     'parent': 'minecraft:item/generated', 'textures': {'layer0': block_model if icon == terrain else item_model},
                 },
             }
             for locale in LOCALES:
                 lines = archive.read(f'{rp}/texts/{locale}.lang').decode('utf-8-sig').splitlines()
-                label, = (line.split('=', 1)[1] for line in lines if line.startswith(f'tile.{ID}.name='))
-                models[f'assets/vampirebiomes_short_grass/lang/{locale.lower()}.json'] = {
-                    f'block.vampirebiomes_logs.{NAME}': label,
+                label, = (line.split('=', 1)[1] for line in lines if line.startswith(f'tile.{block_id}.name='))
+                models[f'assets/vampirebiomes_{variant}_grass/lang/{locale.lower()}.json'] = {
+                    f'block.vampirebiomes_logs.{name}': label,
                 }
         self.assertEqual(set(generated), set(expected) | set(models))
         for path, data in expected.items():
@@ -61,14 +71,21 @@ class ProfaneShortGrass(unittest.TestCase):
             self.assertEqual((RESOURCES / path).read_bytes(), data, path)
 
     def test_loot_has_independent_seed_and_shears_pools(self):
-        path = RESOURCES / f'data/bg_vampirebiome/loot_table/blocks/{NAME}.json'
+        self.assert_loot('profane_short_grass')
+
+    def test_long_grass_loot_has_independent_seed_and_shears_pools(self):
+        self.assert_loot('profane_long_grass')
+
+    def assert_loot(self, name):
+        block_id = f'bg_vampirebiome:{name}'
+        path = RESOURCES / f'data/bg_vampirebiome/loot_table/blocks/{name}.json'
         self.assertEqual(json.loads(path.read_text(encoding='utf-8')), {
-            'type': 'minecraft:block', 'random_sequence': f'bg_vampirebiome:blocks/{NAME}',
+            'type': 'minecraft:block', 'random_sequence': f'bg_vampirebiome:blocks/{name}',
             'pools': [
                 {'rolls': 1, 'condition': {'type': 'minecraft:random_chance', 'chance': 0.15},
                  'entries': [{'type': 'minecraft:item', 'name': 'minecraft:wheat_seeds'}]},
                 {'rolls': 1, 'condition': {'type': 'minecraft:match_tool', 'predicate': {'items': 'minecraft:shears'}},
-                 'entries': [{'type': 'minecraft:item', 'name': ID}]},
+                 'entries': [{'type': 'minecraft:item', 'name': block_id}]},
             ],
         })
 

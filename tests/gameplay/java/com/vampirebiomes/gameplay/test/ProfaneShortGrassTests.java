@@ -28,7 +28,11 @@ final class ProfaneShortGrassTests {
     }
 
     static void placement(GameTestHelper test) {
-        var grass = grass(test);
+        placement(test, ID);
+    }
+
+    static void placement(GameTestHelper test, Identifier id) {
+        var grass = grass(test, id);
         test.assertValueEqual(new ItemStack(grass).getMaxStackSize(), 64, "grass item stack limit");
         var level = test.getLevel();
         var player = test.makeMockServerPlayerInLevel();
@@ -48,12 +52,12 @@ final class ProfaneShortGrassTests {
 
             var state = test.getBlockState(POS);
             var absolute = test.absolutePos(POS);
-            test.assertTrue(state.getCollisionShape(level, absolute).isEmpty(), "short grass has collision");
+            test.assertTrue(state.getCollisionShape(level, absolute).isEmpty(), id + " has collision");
             test.assertValueEqual(state.getShape(level, absolute).bounds(),
                     new AABB(2 / 16.0, 0, 2 / 16.0, 14 / 16.0, 12 / 16.0, 14 / 16.0), "selection box");
             test.assertValueEqual(state.getDestroySpeed(level, absolute), 0F, "instant mining hardness");
             test.assertValueEqual(grass.getExplosionResistance(), 0F, "explosion resistance");
-            test.assertValueEqual(state.getPistonPushReaction(), PushReaction.POPPED, "pistons pop short grass");
+            test.assertValueEqual(state.getPistonPushReaction(), PushReaction.POPPED, "pistons pop " + id);
 
             var stone = new ItemStack(Blocks.STONE, 2);
             test.assertTrue(useOn(test, player, stone, POS.below(), Direction.UP), "stone could not replace grass");
@@ -77,7 +81,11 @@ final class ProfaneShortGrassTests {
     }
 
     static void water(GameTestHelper test) {
-        var grass = grass(test);
+        water(test, ID);
+    }
+
+    static void water(GameTestHelper test, Identifier id) {
+        var grass = grass(test, id);
         var level = test.getLevel();
         var source = POS.east();
         test.setBlock(POS.below(), Blocks.DIRT);
@@ -107,7 +115,11 @@ final class ProfaneShortGrassTests {
     }
 
     static void loot(GameTestHelper test) {
-        var grass = grass(test);
+        loot(test, ID);
+    }
+
+    static void loot(GameTestHelper test, Identifier id) {
+        var grass = grass(test, id);
         var level = test.getLevel();
         var player = test.makeMockPlayer(GameType.SURVIVAL);
         test.setBlock(POS.below(), Blocks.DIRT);
@@ -123,10 +135,10 @@ final class ProfaneShortGrassTests {
                 } else if (drop.is(Items.WHEAT_SEEDS)) {
                     seedCount += drop.getCount();
                 } else {
-                    throw test.assertionException("unexpected short grass drop for " + tool + ": " + drop);
+                    throw test.assertionException("unexpected " + id + " drop for " + tool + ": " + drop);
                 }
             }
-            test.assertValueEqual(grassCount, tool.is(Items.SHEARS) ? 1 : 0, "short grass drop count for " + tool);
+            test.assertValueEqual(grassCount, tool.is(Items.SHEARS) ? 1 : 0, id + " drop count for " + tool);
             // WHEAT_LOOT is a separate chance pool, so both seed outcomes are valid with either tool.
             test.assertTrue(seedCount == 0 || seedCount == 1, "wheat seed count for " + tool + ": " + seedCount);
         }
@@ -156,12 +168,12 @@ final class ProfaneShortGrassTests {
         return player.gameMode.useItemOn(player, test.getLevel(), held, hand, hit).consumesAction();
     }
 
-    private static Block grass(GameTestHelper test) {
-        var grass = block(test, ID);
-        var item = BuiltInRegistries.ITEM.getOptional(ID)
-                .orElseThrow(() -> test.assertionException(ID + " item not registered"));
+    private static Block grass(GameTestHelper test, Identifier id) {
+        var grass = block(test, id);
+        var item = BuiltInRegistries.ITEM.getOptional(id)
+                .orElseThrow(() -> test.assertionException(id + " item not registered"));
         test.assertTrue(item instanceof BlockItem blockItem && blockItem.getBlock() == grass && grass.asItem() == item,
-                ID + " block/item mapping");
+                id + " block/item mapping");
         return grass;
     }
 

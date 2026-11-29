@@ -99,6 +99,15 @@ python -B tests/content/test_vampire_hunter.py
 
 The active Bedrock controller indexes the three 128×128 base skins by `skin_id`: 0 = default, 1 = green, 2 = brown. Its geometry array contains only `Geometry.default`; it does not select the separate brown or green geometry files. Those files are not identical to the active model: the default has 26 bones and 64 cuboids, while the alternate files each have 21 bones and 52 cuboids and omit the default arrow rig. Brown changes the hat and dagger pivots; green has a different right-hand attachment name and pivot. The renderer handoff should use the active model as the reference, not infer geometry from the texture suffix. The imported color sprites and four names do not verify rendered parity. The skin generator does not import geometry, animations, heightmaps, sounds, or a spawn egg.
 
+### Vampire Hunter spawn egg assets
+
+```sh
+python -B tools/content/generate_vampire_hunter_spawn_egg.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_vampire_hunter_spawn_egg.py
+```
+
+The separate generator follows the client entity's `spawn_egg.texture` key through the Bedrock item atlas and copies the original 16×16 PNG unchanged. It writes the Java item definition and generated sprite model for `bg_vampirebiome:vampire_hunter_spawn_egg`, plus four exact names under `assets/vampirebiomes_hunter_spawn_egg/lang/`. It leaves the base skin generator and its locale files unchanged. This tool generates assets only; it does not register the item.
+
 ### Vampire Hunter geometry
 
 ```sh

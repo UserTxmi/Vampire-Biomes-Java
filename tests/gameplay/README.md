@@ -123,6 +123,8 @@ Both PNGs are unchanged source assets. The Java model uses the vanilla cross (do
 
 - `vampirebiomes:port_vampire_hunter_ranged_action` starts with an uncharged vanilla crossbow and an ordinary, unprovoking Survival player. Once tagged `isVampire`, the visible player is within 16 blocks and beyond melee reach. The test observes two live `minecraft:arrow` entities owned by the Hunter, at least 50 ticks apart. The observation window bounds the test, not the exact Bedrock reload or projectile timing. Separate cases reject firing without a crossbow, for a melee Hunter holding a crossbow, and for a role-absent Hunter holding a crossbow. The selection-only tests give ranged Hunters sticks so their no-damage checks do not depend on blocking line of sight.
 
+- `vampirebiomes:port_vampire_hunter_spawn_egg` resolves `bg_vampirebiome:vampire_hunter_spawn_egg` through the item registry and uses it on solid ground in Survival and Creative. Each use must create one Hunter with a valid fresh skin/role pair and its role’s base main-hand item, leaving the offhand empty. Survival consumes one egg; Creative preserves the stack.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

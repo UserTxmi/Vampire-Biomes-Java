@@ -49,13 +49,15 @@ final class HunterMeleeCheck {
         boolean recovered = true;
         for (int variant : new int[]{1, 0, 2}) {
             var hunter = hunters[variant];
-            setup(living, hunter);
+            var state = setup(living, hunter);
             int age = hunter.tickCount;
+            String motion = " [age=" + age + ", " + HunterClientSmoke.describeGround(hunter)
+                    + ", walkSpeed=" + hunter.walkAnimation.speed() + ", sampledWalkSpeed=" + state.walkAnimationSpeed + "]";
             if (entry[variant] < 0 && hunter.isSwinging()) entry[variant] = age;
             if (entry[variant] >= 0 && age == entry[variant] + 6) {
                 if (!hunter.isSwinging()) throw new AssertionError("Hunter client smoke: swing ended before melee sample");
                 HunterMeshCheck.assertAnimatedMesh(living.getModel(), fixture, variant == 1 ? ATTACK : idle(variant, age),
-                        "melee variant=" + variant + " round=" + round + " elapsed=0.30s");
+                        "melee variant=" + variant + " round=" + round + " elapsed=0.30s" + motion);
                 sampled[variant] = true;
             }
             if (entry[variant] >= 0 && !hunter.isSwinging() && exit[variant] < 0) {
@@ -64,7 +66,7 @@ final class HunterMeleeCheck {
             }
             if (exit[variant] >= 0 && age == exit[variant] + 6) {
                 HunterMeshCheck.assertAnimatedMesh(living.getModel(), fixture, idle(variant, age),
-                        "melee recovery variant=" + variant + " round=" + round);
+                        "melee recovery variant=" + variant + " round=" + round + motion);
                 recoveredPose[variant] = true;
             }
             recovered &= recoveredPose[variant];
@@ -80,17 +82,16 @@ final class HunterMeleeCheck {
         return false;
     }
 
-    private static void setup(LivingEntityRenderer<VampireHunter, LivingEntityRenderState, ?> renderer,
-                              VampireHunter hunter) {
-        boolean grounded = hunter.onGround();
+    private static LivingEntityRenderState setup(LivingEntityRenderer<VampireHunter, LivingEntityRenderState, ?> renderer,
+                                                 VampireHunter hunter) {
         float speed = hunter.walkAnimation.speed();
         try {
-            hunter.setOnGround(true);
             hunter.walkAnimation.setSpeed(0F);
             hunter.walkAnimation.update(0F, 1F, 0F);
-            renderer.getModel().setupAnim(renderer.createRenderState(hunter, 0F));
+            var state = renderer.createRenderState(hunter, 0F);
+            renderer.getModel().setupAnim(state);
+            return state;
         } finally {
-            hunter.setOnGround(grounded);
             hunter.walkAnimation.setSpeed(speed);
         }
     }

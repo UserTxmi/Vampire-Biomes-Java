@@ -4,10 +4,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -15,8 +17,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 final class VampireHunterTests {
     private static final Identifier ID = Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_hunter");
@@ -119,6 +126,52 @@ final class VampireHunterTests {
         var sword = new ItemStack(Items.IRON_SWORD);
         sword.setDamageValue(9);
         assertRestored(test, 2, "ranged", sword, new ItemStack(Items.TORCH, 3));
+        test.succeed();
+    }
+
+    static void spawnEgg(GameTestHelper test) {
+        var eggId = Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_hunter_spawn_egg");
+        var egg = BuiltInRegistries.ITEM.getOptional(eggId)
+                .orElseThrow(() -> test.assertionException(eggId + " item not registered"));
+        var type = hunterType(test);
+        var level = test.getLevel();
+        var ground = new BlockPos(3, 1, 3);
+        test.setBlock(ground, Blocks.STONE);
+        for (int height = 1; height <= 3; height++) test.setBlock(ground.above(height), Blocks.AIR);
+        var clicked = test.absolutePos(ground);
+        var hit = new BlockHitResult(Vec3.atCenterOf(clicked).add(0, 0.5, 0), Direction.UP, clicked, false);
+        var hand = InteractionHand.MAIN_HAND;
+        for (var mode : List.of(GameType.SURVIVAL, GameType.CREATIVE)) {
+            var player = test.makeMockServerPlayer(mode);
+            var stack = new ItemStack(egg, 2);
+            player.setItemInHand(hand, stack);
+            test.assertTrue(level.getEntitiesOfClass(LivingEntity.class, test.getBounds(),
+                    entity -> entity.getType() == type).isEmpty(), mode + " spawn egg fixture already contains a Hunter");
+            var result = stack.useOn(new UseOnContext(player, hand, hit));
+            var hunters = level.getEntitiesOfClass(LivingEntity.class, test.getBounds(), entity -> entity.getType() == type);
+            try {
+                test.assertTrue(result.consumesAction(), mode + " spawn egg use did not succeed");
+                test.assertValueEqual(hunters.size(), 1, mode + " use must spawn exactly one Hunter");
+                var held = player.getItemInHand(hand);
+                test.assertTrue(held.is(egg), mode + " use changed the held item type");
+                test.assertValueEqual(held.getCount(), mode == GameType.SURVIVAL ? 1 : 2, mode + " egg count after use");
+                var hunter = hunters.getFirst();
+                var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                hunter.saveWithoutId(saved);
+                var tag = saved.buildResult();
+                String pair = tag.getIntOr(VARIANT, -1) + "/" + tag.getStringOr(COMBAT_ROLE, "<absent>");
+                var weapon = switch (pair) {
+                    case "1/melee" -> Items.IRON_SWORD;
+                    case "0/ranged", "2/ranged" -> Items.CROSSBOW;
+                    default -> throw test.assertionException(mode + " egg spawned a Hunter with invalid fresh pair " + pair);
+                };
+                test.assertTrue(ItemStack.matches(hunter.getMainHandItem(), new ItemStack(weapon)),
+                        mode + " Hunter " + pair + " has incorrect fresh main-hand gear");
+                test.assertTrue(hunter.getOffhandItem().isEmpty(), mode + " Hunter offhand should be empty");
+            } finally {
+                hunters.forEach(LivingEntity::discard);
+            }
+        }
         test.succeed();
     }
 

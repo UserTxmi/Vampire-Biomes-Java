@@ -1,6 +1,7 @@
 package com.vampirebiomes.content.entity;
 
 import java.util.EnumSet;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,8 +27,10 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
@@ -53,6 +56,13 @@ public final class VampireHunter extends Monster {
                 .add(Attributes.MAX_HEALTH, 26)
                 .add(Attributes.MOVEMENT_SPEED, 0.35)
                 .add(Attributes.FOLLOW_RANGE, 64));
+
+        var eggKey = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_hunter_spawn_egg"));
+        var egg = Registry.register(BuiltInRegistries.ITEM, eggKey,
+                new SpawnEggItem(new Item.Properties().setId(eggKey).spawnEgg(type)));
+        var spawnEggs = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("spawn_eggs"));
+        CreativeModeTabEvents.modifyOutputEvent(spawnEggs).register(output -> output.accept(egg));
     }
 
     private VampireHunter(EntityType<? extends VampireHunter> type, Level level) {

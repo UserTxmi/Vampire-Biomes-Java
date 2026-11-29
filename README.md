@@ -16,6 +16,8 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 | [Structure templates](tools/world/README.md) | **172 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), and 28 Profane Trees. Counts are template files, including saved variants and rotations. |
 | Recipes | **40 / 132** | Includes the three active Dead Wood, Profane Wood, and Plasmatic Wood recipes, three plank recipes, four plank slab and stair recipes, four Dead and Profane fence and fence gate recipes, and five active Plasmatic Planks recipes (base planks, slab, stairs, fence, and fence gate). Includes six registered branch recipes. Deprecated stripped-wood recipes are not counted. |
 
+The structure dependency audit decoded 295 of 311 source templates. The remaining 16 stopped at the NBT tag `TAG_Long` (4). Decoding is an audit result, not a port or natural-generation check.
+
 Dead and Profane Logs and Wood support axis-oriented placement and axe stripping that preserves the axis. These are block behaviors, not natural log or tree generation. The three plank blocks use standard Java opacity rather than Bedrock's light dampening value of 4. In Java, mining a single Dead or Profane Plank Slab drops one slab, and mining a double slab drops two. Bedrock loot parity for these slabs is unconfirmed.
 
 Each branch family has two registered recipes that use the same input: one branch of that family. All six recipes were checked independently by recipe ID; player selection between recipes with the same input was not verified. Each branch family was verified to burn for 300 ticks as fuel. Natural generation is unchanged.

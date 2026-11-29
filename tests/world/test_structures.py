@@ -186,6 +186,17 @@ class BedrockShorts(unittest.TestCase):
                 BedrockNBT(prefix + struct.pack('<i', count) + remaining).root()
 
 
+class BedrockFloats(unittest.TestCase):
+    def test_little_endian_float32_scalars_and_lists(self):
+        data = (b'\x0a\0\0\x05\x03\0pos' + struct.pack('<f', 1.25)
+                + b'\x05\x03\0neg' + struct.pack('<f', -2.75)
+                + b'\x09\x06\0values\x05' + struct.pack('<i2f', 2, 1.25, -2.75)
+                + b'\x09\x05\0empty\x05' + struct.pack('<i', 0)
+                + b'\x01\x04\0next\x2a\0')
+        self.assertEqual({'pos': 1.25, 'neg': -2.75, 'values': [1.25, -2.75], 'empty': [], 'next': 42},
+                         BedrockNBT(data).root())
+
+
 class WorldStructures(unittest.TestCase):
     def run_converter(self, archive, output, *options):
         return subprocess.run([sys.executable, '-B', str(TOOL), *options, str(archive), str(output)],
@@ -296,6 +307,7 @@ class WorldStructures(unittest.TestCase):
 
     def test_unsupported_content_leaves_output_unchanged(self):
         rock = ('bg_vampirebiome:rocks', {})
+        good = make_bedrock((1, 1, 1), [0], [-1], [rock])
         cases = [
             (make_bedrock((1, 1, 1), [0], [-1], [('example:unknown', {})]),
              'unsupported block state: example:unknown {}'),
@@ -307,12 +319,15 @@ class WorldStructures(unittest.TestCase):
                                                    {'deprecated': 0, 'pillar_axis': 'z'})]).replace(
                 b'\x01\x0a\0deprecated\0', b'\x02\x0a\0deprecated\0\0', 1),
              'unsupported Bedrock NBT tag 2'),
+            (good[:3] + b'\x05\x05\0value' + struct.pack('<f', 1.25) + good[3:],
+             'unsupported Bedrock NBT tag 5'),
+            (good[:3] + b'\x09\x05\0value\x05' + struct.pack('<if', 1, -2.75) + good[3:],
+             'unsupported Bedrock NBT list tag 5'),
             (make_bedrock((1, 1, 1), [0], [0], [rock]), 'secondary block layer is not empty'),
             (make_bedrock((1, 1, 1), [0], [-1], [rock], entities=[1]), 'entities are not supported'),
             (make_bedrock((1, 1, 1), [0], [-1], [rock], positions=['0']), 'block position data is not supported'),
             (make_bedrock((1, 1, 1), [1], [-1], [rock]), 'primary palette index out of range at 0: 1'),
         ]
-        good = make_bedrock((1, 1, 1), [0], [-1], [rock])
         for invalid, error in cases:
             with self.subTest(error=error), tempfile.TemporaryDirectory() as temp:
                 archive, output = Path(temp) / 'source.zip', Path(temp) / 'resources'

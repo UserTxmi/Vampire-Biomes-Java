@@ -146,9 +146,9 @@ each non-`minecraft` namespaced block in either layer. Repeated cells and
 palette entries count once per template; unreferenced palette entries do not
 count. This is an inventory of occupied cells, not of the whole palette and
 not a test of whether a template can be converted. For example, the audit
-can read signed little-endian `TAG_Short` values and lists of shorts, but the
-converter still rejects them rather than treating short block states as
-supported integers.
+can read signed little-endian `TAG_Short` and 32-bit `TAG_Float`, as scalars
+or list elements. The converter still rejects both tags; decoding them does
+not make a template eligible for conversion.
 
 Each family and the archive as a whole report `total = decoded + undecodable`.
 `undecodable_reasons` accounts for every undecodable entry, including entries

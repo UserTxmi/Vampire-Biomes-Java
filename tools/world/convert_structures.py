@@ -45,15 +45,16 @@ VINE_FACES = ('west', 'east', 'south', 'north')
 BRANCH_FLAGS = ('east_connected', 'north_connected', 'south_connected', 'vertical_connected', 'west_connected')
 LEAVES = {PROFANE_LEAF, 'bg_vampirebiome:scary_profane_leaves'}
 LEAF_PROPERTIES = ('persistent_bit', 'placed', 'updated_bit')
-BYTE, SHORT, INT, STRING, LIST, COMPOUND = 1, 2, 3, 8, 9, 10
+BYTE, SHORT, INT, FLOAT, STRING, LIST, COMPOUND = 1, 2, 3, 5, 8, 9, 10
+AUDIT_NUMBER_FORMATS = {SHORT: 'h', FLOAT: 'f'}
 
 
 class BedrockNBT:
     """Reader for the supported little-endian structure NBT tags."""
 
-    def __init__(self, data, *, allow_shorts=True):
+    def __init__(self, data, *, allow_audit_tags=True):
         self.stream = io.BytesIO(data)
-        self.allow_shorts = allow_shorts
+        self.audit_number_formats = AUDIT_NUMBER_FORMATS if allow_audit_tags else {}
 
     def take(self, count):
         data = self.stream.read(count)
@@ -72,19 +73,20 @@ class BedrockNBT:
             raise ValueError('NBT nesting limit exceeded')
         if tag == BYTE:
             return self.number('b')
-        if tag == SHORT and self.allow_shorts:
-            return self.number('h')
+        if tag in self.audit_number_formats:
+            return self.number(self.audit_number_formats[tag])
         if tag == INT:
             return self.number('i')
         if tag == STRING:
             return self.string()
         if tag == LIST:
             kind, count = self.number('B'), self.number('i')
-            short_list = kind == SHORT and self.allow_shorts
+            audit_format = self.audit_number_formats.get(kind)
+            item_width = struct.calcsize(audit_format) if audit_format else 1
             remaining = self.stream.getbuffer().nbytes - self.stream.tell()
-            if count < 0 or count * (2 if short_list else 1) > remaining:
+            if count < 0 or count * item_width > remaining:
                 raise ValueError('invalid NBT list length')
-            if not short_list and kind not in (BYTE, INT, STRING, LIST, COMPOUND) and (kind or count):
+            if not audit_format and kind not in (BYTE, INT, STRING, LIST, COMPOUND) and (kind or count):
                 raise ValueError(f'unsupported Bedrock NBT list tag {kind}')
             return [self.payload(kind, depth + 1) for _ in range(count)]
         if tag == COMPOUND:
@@ -182,8 +184,8 @@ def java_state(block, slice_name):
 
 
 def convert(data, slice_name):
-    # Keep audit-only tags out of conversion before their values can be mistaken for supported ints.
-    root = BedrockNBT(data, allow_shorts=False).root()
+    # Preserve the converter's tag allowlist even when the audit can read more tags.
+    root = BedrockNBT(data, allow_audit_tags=False).root()
     root = fields(root, 'structure root', 'format_version size structure structure_world_origin')
     if root['format_version'] != 1:
         raise ValueError('unsupported Bedrock structure format version')

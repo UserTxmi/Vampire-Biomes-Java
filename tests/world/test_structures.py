@@ -197,6 +197,21 @@ class BedrockFloats(unittest.TestCase):
                          BedrockNBT(data).root())
 
 
+class BedrockLongs(unittest.TestCase):
+    def test_signed_little_endian_long64_scalars_and_lists(self):
+        minimum, maximum = -(2**63), 2**63 - 1
+        samples = (minimum, -(2**53 + 1), 2**53 + 1, maximum)
+        data = (b'\x0a\0\0\x04\x03\0min' + struct.pack('<q', minimum)
+                + b'\x04\x03\0max' + struct.pack('<q', maximum)
+                + b'\x09\x06\0values\x04' + struct.pack('<i4q', len(samples), *samples)
+                + b'\x09\x05\0empty\x04' + struct.pack('<i', 0)
+                + b'\x01\x04\0next\x2a\0')
+        root = BedrockNBT(data).root()
+        self.assertEqual({'min': minimum, 'max': maximum, 'values': list(samples), 'empty': [], 'next': 42}, root)
+        for value in (root['min'], root['max'], *root['values']):
+            self.assertIs(type(value), int)
+
+
 class WorldStructures(unittest.TestCase):
     def run_converter(self, archive, output, *options):
         return subprocess.run([sys.executable, '-B', str(TOOL), *options, str(archive), str(output)],
@@ -323,6 +338,10 @@ class WorldStructures(unittest.TestCase):
              'unsupported Bedrock NBT tag 5'),
             (good[:3] + b'\x09\x05\0value\x05' + struct.pack('<if', 1, -2.75) + good[3:],
              'unsupported Bedrock NBT list tag 5'),
+            (good[:3] + b'\x04\x05\0value' + struct.pack('<q', 2**63 - 1) + good[3:],
+             'unsupported Bedrock NBT tag 4'),
+            (good[:3] + b'\x09\x05\0value\x04' + struct.pack('<iq', 1, -(2**63)) + good[3:],
+             'unsupported Bedrock NBT list tag 4'),
             (make_bedrock((1, 1, 1), [0], [0], [rock]), 'secondary block layer is not empty'),
             (make_bedrock((1, 1, 1), [0], [-1], [rock], entities=[1]), 'entities are not supported'),
             (make_bedrock((1, 1, 1), [0], [-1], [rock], positions=['0']), 'block position data is not supported'),

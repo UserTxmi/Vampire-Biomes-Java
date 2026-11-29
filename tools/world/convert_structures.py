@@ -45,8 +45,8 @@ VINE_FACES = ('west', 'east', 'south', 'north')
 BRANCH_FLAGS = ('east_connected', 'north_connected', 'south_connected', 'vertical_connected', 'west_connected')
 LEAVES = {PROFANE_LEAF, 'bg_vampirebiome:scary_profane_leaves'}
 LEAF_PROPERTIES = ('persistent_bit', 'placed', 'updated_bit')
-BYTE, SHORT, INT, FLOAT, STRING, LIST, COMPOUND = 1, 2, 3, 5, 8, 9, 10
-AUDIT_NUMBER_FORMATS = {SHORT: 'h', FLOAT: 'f'}
+BYTE, SHORT, INT, LONG, FLOAT, STRING, LIST, COMPOUND = 1, 2, 3, 4, 5, 8, 9, 10
+AUDIT_NUMBER_FORMATS = {SHORT: 'h', LONG: 'q', FLOAT: 'f'}
 
 
 class BedrockNBT:

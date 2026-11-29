@@ -11,7 +11,7 @@ from test_structures import ROOT, make_bedrock
 TOOL = ROOT / 'tools/world/audit_dependencies.py'
 SOURCE = 'Synthetic BP/structures/bg_vb/'
 REPORT = '''{
-  "decoded": 6,
+  "decoded": 8,
   "families": {
     "dead/bones": {
       "custom_blocks": {},
@@ -30,10 +30,22 @@ REPORT = '''{
       "undecodable": 2,
       "undecodable_reasons": {
         "truncated NBT": 1,
-        "unsupported Bedrock NBT tag 4": 1
+        "unsupported Bedrock NBT tag 6": 1
       }
     },
     "profane/float_fixtures": {
+      "custom_blocks": {
+        "bg_vampirebiome:profane_leaves": 2
+      },
+      "decoded": 2,
+      "total": 4,
+      "undecodable": 2,
+      "undecodable_reasons": {
+        "invalid NBT list length": 1,
+        "truncated NBT": 1
+      }
+    },
+    "profane/long_fixtures": {
       "custom_blocks": {
         "bg_vampirebiome:profane_leaves": 2
       },
@@ -56,12 +68,12 @@ REPORT = '''{
       "undecodable_reasons": {}
     }
   },
-  "total": 10,
-  "undecodable": 4,
+  "total": 14,
+  "undecodable": 6,
   "undecodable_reasons": {
-    "invalid NBT list length": 1,
-    "truncated NBT": 2,
-    "unsupported Bedrock NBT tag 4": 1
+    "invalid NBT list length": 2,
+    "truncated NBT": 3,
+    "unsupported Bedrock NBT tag 6": 1
   }
 }
 '''
@@ -77,14 +89,22 @@ class AuditDependencies(unittest.TestCase):
         ], entities=[1], positions=['0'])
         leaves = make_bedrock((1, 1, 1), [0], [-1], [('bg_vampirebiome:profane_leaves', {})])
         bones = make_bedrock((1, 1, 1), [0], [-1], [('minecraft:bone_block', {})])
-        # Insert valid TAG_Short and TAG_Long fields at the start of separate root compounds.
+        # Tag 6 is a well-formed TAG_Double; it remains unsupported by the audit.
         shorts = roots[:3] + b'\x02\x05\x00short\x00\x80' + roots[3:]
-        unsupported = roots[:3] + b'\x04\x04\x00long' + bytes(8) + roots[3:]
+        unsupported = roots[:3] + b'\x06\x06\x00double' + struct.pack('<d', 1.25) + roots[3:]
         scalar = b'\x05\x08\x00positive' + struct.pack('<f', 1.25)
         scalar += b'\x05\x08\x00negative' + struct.pack('<f', -2.75)
         floats = b'\x09\x06\x00floats\x05' + struct.pack('<i2f', 2, 1.25, -2.75)
         family = SOURCE + 'profane/float_fixtures/'
+        min_long, max_long = -(2**63), 2**63 - 1
+        long_scalar = b'\x04\x03\0min' + struct.pack('<q', min_long)
+        longs = b'\x09\x05\0longs\x04' + struct.pack('<i2q', 2, min_long, max_long)
+        long_family = SOURCE + 'profane/long_fixtures/'
         entries = [
+            (long_family + 'scalar.mcstructure', leaves[:3] + long_scalar + leaves[3:]),
+            (long_family + 'list.mcstructure', leaves[:3] + longs + leaves[3:]),
+            (long_family + 'truncated_scalar.mcstructure', leaves[:3] + long_scalar[:-1]),
+            (long_family + 'truncated_list.mcstructure', leaves[:3] + longs[:-1]),
             (family + 'scalars.mcstructure', leaves[:3] + scalar + leaves[3:]),
             (family + 'list.mcstructure', leaves[:3] + floats + leaves[3:]),
             (family + 'truncated_scalar.mcstructure', leaves[:3] + scalar[:-1]),

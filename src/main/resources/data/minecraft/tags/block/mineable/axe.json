@@ -15,6 +15,10 @@
     "bg_vampirebiome:dead_planks_slab",
     "bg_vampirebiome:dead_planks_stair",
     "bg_vampirebiome:profane_planks_slab",
-    "bg_vampirebiome:profane_planks_stair"
+    "bg_vampirebiome:profane_planks_stair",
+    "bg_vampirebiome:dead_planks_fence",
+    "bg_vampirebiome:dead_planks_fence_gate",
+    "bg_vampirebiome:profane_planks_fence",
+    "bg_vampirebiome:profane_planks_fence_gate"
   ]
 }

@@ -5,6 +5,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -14,21 +15,33 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class LogContent implements ModInitializer {
@@ -41,6 +54,8 @@ public final class LogContent implements ModInitializer {
         registerPlanks("chiseled_dead_planks");
         registerPlankShapes("dead_planks", deadPlanks);
         registerPlankShapes("profane_planks", profanePlanks);
+        registerFencePair("dead_planks");
+        registerFencePair("profane_planks");
     }
 
     private static Block registerPlanks(String name) {
@@ -60,6 +75,16 @@ public final class LogContent implements ModInitializer {
         var flammability = FlammableBlockRegistry.getDefaultInstance();
         flammability.add(slab, 5, 20);
         flammability.add(stair, 5, 20);
+    }
+
+    private static void registerFencePair(String name) {
+        var fence = register(name + "_fence", Blocks.OAK_FENCE,
+                properties -> new FenceBlock(properties.destroyTime(1.975F)), "building_blocks");
+        var gate = register(name + "_fence_gate", Blocks.OAK_FENCE_GATE,
+                properties -> new WaterloggedFenceGateBlock(properties.destroyTime(1.975F)), "building_blocks");
+        var flammability = FlammableBlockRegistry.getDefaultInstance();
+        flammability.add(fence, 5, 20);
+        flammability.add(gate, 5, 20);
     }
 
     private static void registerPair(String family) {
@@ -95,6 +120,41 @@ public final class LogContent implements ModInitializer {
         var tab = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace(tabName));
         CreativeModeTabEvents.modifyOutputEvent(tab).register(output -> output.accept(item));
         return block;
+    }
+
+    private static final class WaterloggedFenceGateBlock extends FenceGateBlock implements SimpleWaterloggedBlock {
+        private WaterloggedFenceGateBlock(Properties properties) {
+            super(WoodType.OAK, properties);
+            registerDefaultState(defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(BlockStateProperties.WATERLOGGED);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            return super.getStateForPlacement(context).setValue(BlockStateProperties.WATERLOGGED,
+                    context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER);
+        }
+
+        @Override
+        protected FluidState getFluidState(BlockState state) {
+            return state.getValue(BlockStateProperties.WATERLOGGED)
+                    ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        }
+
+        @Override
+        protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+                                         BlockPos pos, Direction direction, BlockPos neighborPos,
+                                         BlockState neighborState, RandomSource random) {
+            if (state.getValue(BlockStateProperties.WATERLOGGED)) {
+                ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            }
+            return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
+        }
     }
 
     private static final class StrippableLogBlock extends RotatedPillarBlock {

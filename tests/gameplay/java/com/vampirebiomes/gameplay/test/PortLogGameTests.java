@@ -26,9 +26,12 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
@@ -77,6 +80,17 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_plank_no_branch_recipes", PortLogGameTests::noBranchPlankRecipes);
         registerPlankShapes("dead", DEAD_PLANKS, PROFANE_PLANKS);
         registerPlankShapes("profane", PROFANE_PLANKS, DEAD_PLANKS);
+        registerFences("dead", DEAD_PLANKS, PROFANE_PLANKS);
+        registerFences("profane", PROFANE_PLANKS, DEAD_PLANKS);
+    }
+
+    private static void registerFences(String family, Identifier plank, Identifier otherPlank) {
+        var fence = logId(plank.getPath() + "_fence");
+        var gate = logId(plank.getPath() + "_fence_gate");
+        var prefix = "port_fence_" + family;
+        register(prefix + "_interaction", test -> fenceInteraction(test, fence, gate));
+        register(prefix + "_recipe", test -> fenceRecipe(test, fence, plank, otherPlank, false));
+        register(prefix + "_gate_recipe", test -> fenceRecipe(test, gate, plank, otherPlank, true));
     }
 
     private static void registerPlankShapes(String family, Identifier plank, Identifier otherPlank) {
@@ -392,6 +406,67 @@ public final class PortLogGameTests implements ModInitializer {
                 "waterlogged stair retains source water");
         test.assertTrue(held.isEmpty(), "corner stair consumes one item");
         test.succeed();
+    }
+
+    private static void fenceInteraction(GameTestHelper test, Identifier fenceId, Identifier gateId) {
+        var fence = shapeBlock(test, fenceId, FenceBlock.class);
+        var gate = shapeBlock(test, gateId, FenceGateBlock.class);
+        var gatePos = POS.east();
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(test.absolutePos(POS.west(2))));
+            player.setYRot(0); // South, across the fence-to-gate connection axis.
+            test.setBlock(gatePos.below(), Blocks.STONE);
+            test.setBlock(POS.below(), Blocks.STONE);
+            click(test, player, new ItemStack(gate), gatePos.below(), Direction.UP);
+            var closedGate = gate.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
+                    .setValue(BlockStateProperties.OPEN, false);
+            test.assertBlockState(gatePos, closedGate);
+            test.assertTrue(player.getMainHandItem().isEmpty(), "gate placement consumes one item");
+
+            test.setBlock(POS, Blocks.WATER);
+            click(test, player, new ItemStack(fence), POS.below(), Direction.UP);
+            var wetFence = fence.defaultBlockState().setValue(BlockStateProperties.EAST, true)
+                    .setValue(BlockStateProperties.WATERLOGGED, true);
+            test.assertBlockState(POS, wetFence);
+            test.assertTrue(test.getLevel().getFluidState(test.absolutePos(POS)).isSource(),
+                    "waterlogged fence retains source water");
+            test.assertTrue(player.getMainHandItem().isEmpty(), "fence placement consumes one item");
+
+            click(test, player, ItemStack.EMPTY, gatePos, Direction.UP);
+            test.assertBlockState(gatePos, closedGate.setValue(BlockStateProperties.OPEN, true));
+            test.assertBlockState(POS, wetFence);
+            click(test, player, ItemStack.EMPTY, gatePos, Direction.UP);
+            test.assertBlockState(gatePos, closedGate);
+            test.assertBlockState(POS, wetFence);
+        } finally {
+            test.getLevel().getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
+    }
+
+    private static void fenceRecipe(GameTestHelper test, Identifier id, Identifier plankId,
+                                    Identifier otherId, boolean gate) {
+        var plank = new ItemStack(block(test, plankId).asItem());
+        var other = new ItemStack(block(test, otherId).asItem());
+        var stick = new ItemStack(Items.STICK);
+        var oak = new ItemStack(Items.OAK_PLANKS);
+        assertPlankCraft(test, id, fenceInput(plank, plank, stick, gate), gate ? 1 : 3);
+        assertNoPlankCraft(test, id, fenceInput(other, other, stick, gate));
+        assertNoPlankCraft(test, id, fenceInput(oak, oak, stick, gate));
+        assertNoPlankCraft(test, id, fenceInput(plank, other, stick, gate));
+        assertNoPlankCraft(test, id, fenceInput(plank, ItemStack.EMPTY, stick, gate));
+        assertNoPlankCraft(test, id, fenceInput(plank, plank, stick, !gate));
+        assertPlankUnlock(test, id, plank, List.of(stick, other, oak));
+        test.succeed();
+    }
+
+    private static CraftingInput fenceInput(ItemStack plank, ItemStack lastPlank, ItemStack stick, boolean gate) {
+        return CraftingInput.of(3, 2, gate
+                ? List.of(stick, plank, stick, stick, lastPlank, stick)
+                : List.of(plank, stick, plank, plank, stick, lastPlank));
     }
 
     private static Block shapeBlock(GameTestHelper test, Identifier id, Class<? extends Block> type) {

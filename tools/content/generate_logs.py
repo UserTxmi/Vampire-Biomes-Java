@@ -21,7 +21,11 @@ SHAPE_SOURCES = {
     f'{family}_planks_{kind}': (family, kind)
     for family in ('dead', 'profane') for kind in ('slab', 'stair')
 }
-NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES)
+FENCE_SOURCES = {
+    f'{family}_planks_{kind}': (family, kind)
+    for family in ('dead', 'profane') for kind in ('fence', 'fence_gate')
+}
+NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES)
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 
 
@@ -45,6 +49,9 @@ def import_logs(archive):
         elif name in SHAPE_SOURCES:
             family, kind = SHAPE_SOURCES[name]
             source = f'{family}/{"stairs" if kind == "stair" else kind}'
+        elif name in FENCE_SOURCES:
+            family, kind = FENCE_SOURCES[name]
+            source = f'{family}/{"gate" if kind == "fence_gate" else kind}'
         else:
             family, kind = name.removeprefix('stripped_').split('_')
             prefix = 'stripped_' if name.startswith('stripped_') else ''
@@ -56,6 +63,7 @@ def import_logs(archive):
             raise ValueError(f'{source_definition} does not define {block_id}')
 
         model = f'{NAMESPACE}:block/{name}'
+        item_model = model
         if name in PLANK_SOURCES:
             sprite = f'textures/wypnt/vb/blocks/{name}'
             if (block_textures[block_id]['textures'] != block_id
@@ -109,6 +117,47 @@ def import_logs(archive):
                     'parent': f'minecraft:block/{parent}',
                     'textures': dict.fromkeys(('bottom', 'side', 'top'), base_model),
                 })
+        elif name in FENCE_SOURCES:
+            base_id = f'{NAMESPACE}:{family}_planks'
+            materials = definition['components']['minecraft:material_instances']
+            description = definition['description']
+            directions = ('north', 'east', 'south', 'west')
+            if kind == 'fence':
+                states = {f'{NAMESPACE}:{direction}_picket': [0, 1] for direction in directions}
+                states.update({f'{NAMESPACE}:is_fence_checked': [False, True],
+                               f'{NAMESPACE}:is_item_icon': [True, False]})
+                traits = {}
+                parents = {'_post': 'fence_post', '_side': 'fence_side', '_inventory': 'fence_inventory'}
+                item_model = f'{model}_inventory'
+                parts = [{'apply': {'model': f'{model}_post'}}]
+                for direction, rotation in zip(directions, (0, 90, 180, 270)):
+                    side = {'model': f'{model}_side', 'uvlock': True}
+                    if rotation:
+                        side['y'] = rotation
+                    parts.append({'when': {direction: 'true'}, 'apply': side})
+                state = {'multipart': parts}
+            else:
+                states = {f'{NAMESPACE}:open': [False, True], f'{NAMESPACE}:in_wall_bit': [False, True]}
+                traits = {'minecraft:placement_direction': {'enabled_states': ['minecraft:cardinal_direction']}}
+                suffixes = ('', '_open', '_wall', '_wall_open')
+                parents = {suffix: f'template_fence_gate{suffix}' for suffix in suffixes}
+                variants = {}
+                for direction, rotation in zip(directions, (180, 270, 0, 90)):
+                    for in_wall in ('false', 'true'):
+                        for opened in ('false', 'true'):
+                            suffix = ('_wall' if in_wall == 'true' else '') + ('_open' if opened == 'true' else '')
+                            variant = {'model': model + suffix, 'uvlock': True}
+                            if rotation:
+                                variant['y'] = rotation
+                            variants[f'facing={direction},in_wall={in_wall},open={opened}'] = variant
+                state = {'variants': variants}
+            if (set(materials) != {'*'} or materials['*']['texture'] != base_id
+                    or description.get('traits', {}) != traits or description['states'] != states):
+                raise ValueError(f'{source_definition} does not use the expected {base_id} texture and {kind} states')
+            for suffix, parent in parents.items():
+                emit(f'{ASSETS}/models/block/{name}{suffix}.json', {
+                    'parent': f'minecraft:block/{parent}', 'textures': {'texture': f'{NAMESPACE}:block/{family}_planks'},
+                })
         else:
             if kind == 'wood':
                 side = f'{prefix}{family}_log_side'
@@ -130,8 +179,8 @@ def import_logs(archive):
                 'axis=y': {'model': model},
                 'axis=z': {'model': f'{model}_horizontal', 'x': 90},
             }
-        emit(f'{ASSETS}/blockstates/{name}.json', {'variants': variants})
-        emit(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': model}})
+        emit(f'{ASSETS}/blockstates/{name}.json', state if name in FENCE_SOURCES else {'variants': variants})
+        emit(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': item_model}})
         entry = {'type': 'minecraft:item', 'name': block_id}
         pool = {'conditions': [{'condition': 'minecraft:survives_explosion'}], 'entries': [entry], 'rolls': 1}
         if name in SHAPE_SOURCES and kind == 'slab':
@@ -172,6 +221,9 @@ def import_logs(archive):
         base = f'{family}_planks'
         base_id = f'{NAMESPACE}:{base}'
         recipes[name] = (base, 'A', {'item': base_id} if kind == 'slab' else base_id)
+    for name, (family, _) in FENCE_SOURCES.items():
+        base = f'{family}_planks'
+        recipes[name] = (base, 'A', {'item': f'{NAMESPACE}:{base}'})
     for name, (unlock_name, symbol, source_key) in recipes.items():
         source_name = f'{name}s' if name.endswith('_stair') else name
         recipe = read_json(f'{bp}/recipes/vp/blocks/{source_name}.json')['minecraft:recipe_shaped']
@@ -181,16 +233,27 @@ def import_logs(archive):
         if recipe['description']['identifier'] != item or result_item != item or recipe['tags'] != ['crafting_table']:
             raise ValueError(f'{item} is not an active crafting-table recipe for itself')
         unlock_item = f'{NAMESPACE}:{unlock_name}'
-        if recipe['key'] != {symbol: source_key} or recipe['unlock'] != [{'item': unlock_item}]:
-            raise ValueError(f'{item} must use {source_key} and unlock with {unlock_item}')
+        source_keys = {symbol: source_key}
+        if name in FENCE_SOURCES:
+            source_keys['B'] = {'item': 'minecraft:stick'}
+        if recipe['key'] != source_keys or recipe['unlock'] != [{'item': unlock_item}]:
+            raise ValueError(f'{item} must use {source_keys} and unlock with {unlock_item}')
         if name in SHAPE_SOURCES:
             expected = (['AAA'], 6) if name.endswith('_slab') else (['A  ', 'AA ', 'AAA'], 4)
             if (recipe['pattern'], count) != expected:
                 raise ValueError(f'{source_name} does not use the expected pattern and yield')
-        key = f'#{source_key["tag"]}' if isinstance(source_key, dict) and 'tag' in source_key else unlock_item
+        if name in FENCE_SOURCES:
+            expected = (['ABA', 'ABA'], 3) if name.endswith('_fence') else (['BAB', 'BAB'], 1)
+            if (recipe['pattern'], count) != expected:
+                raise ValueError(f'{source_name} does not use the expected pattern and yield')
+        key = {
+            letter: ingredient if isinstance(ingredient, str) else
+            f'#{ingredient["tag"]}' if 'tag' in ingredient else ingredient['item']
+            for letter, ingredient in source_keys.items()
+        }
         java_recipe = {
             'type': 'minecraft:crafting_shaped', 'category': 'building',
-            'pattern': recipe['pattern'], 'key': {symbol: key},
+            'pattern': recipe['pattern'], 'key': key,
             'result': {'id': result_item, 'count': count},
         }
         if 'group' in recipe:
@@ -213,6 +276,12 @@ def import_logs(archive):
     emit('data/minecraft/tags/block/mineable/axe.json', {
         'replace': False, 'values': [f'{NAMESPACE}:{name}' for name in NAMES],
     })
+    # The vanilla fences tag already includes wooden_fences, which also controls wooden-fence connections.
+    for tag, kind in (('wooden_fences', 'fence'), ('fence_gates', 'fence_gate')):
+        emit(f'data/minecraft/tags/block/{tag}.json', {
+            'replace': False,
+            'values': [f'{NAMESPACE}:{name}' for name, (_, source_kind) in FENCE_SOURCES.items() if source_kind == kind],
+        })
     return outputs
 
 
@@ -232,7 +301,8 @@ def main():
         print(f'Log import failed: {error}', file=sys.stderr)
         return 1
     print(f'Imported {len(outputs)} resources for {len(LOG_NAMES)} logs, {len(WOOD_NAMES)} wood blocks, '
-          f'{len(PLANK_SOURCES)} plank blocks, and {len(SHAPE_SOURCES)} plank shapes.')
+          f'{len(PLANK_SOURCES)} plank blocks, {len(SHAPE_SOURCES)} plank shapes, '
+          f'and {len(FENCE_SOURCES)} plank fences and gates.')
     return 0
 
 

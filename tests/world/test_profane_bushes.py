@@ -7,8 +7,8 @@ import unittest
 import zipfile
 
 from test_structures import (
-    FALLEN_LOG_MEMBERS, FALLEN_LOGS, PROFANE, RESOURCES, ROOT, SCARY, TOOL,
-    VINED_FALLEN_LOG_MEMBERS, locations, make_bedrock, read_java, read_nbt,
+    ALL_FALLEN_LOG_KEYS, FALLEN_LOGS, PROFANE, RESOURCES, ROOT, SCARY, TOOL,
+    locations, make_bedrock, read_java, read_nbt,
 )
 
 BUSHES = Path('data/bg_vampirebiome/structure/profane/bushes')
@@ -47,7 +47,7 @@ class ProfaneBushes(unittest.TestCase):
             originals = {p: data for p, data in snapshot(RESOURCES).items() if not p.is_relative_to(BUSHES)}
             fallen_logs = {path for path in originals if path.is_relative_to(FALLEN_LOGS)}
             self.assertEqual({FALLEN_LOGS / f'{variant}/{rotation}.nbt'
-                              for variant, rotation in FALLEN_LOG_MEMBERS.keys() | VINED_FALLEN_LOG_MEMBERS.keys()},
+                              for variant, rotation in ALL_FALLEN_LOG_KEYS},
                              fallen_logs)
             self.assertEqual(84, len(originals.keys() - fallen_logs))
             for path, data in originals.items():

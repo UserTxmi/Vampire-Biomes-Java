@@ -64,7 +64,14 @@ directories 1, 4, 5, 8, 9, and 11, each with saved rotations 1–4. Place one wi
 `/place template bg_vampirebiome:profane/fallen_logs/9/1 ~ ~ ~`. It preserves
 log axes, vine and branch faces, and all five saved branch connection flags.
 Omitted cells remain untouched. The eight log-only templates stay in their
-original slice; this does not add natural generation or convert other variants.
+original slice; this does not add natural generation.
+
+The separate `profane-leafy-fallen-logs` slice adds 16 templates from directories
+3, 7, 10, and 12, each with saved rotations 1–4. Place one with
+`/place template bg_vampirebiome:profane/fallen_logs/3/1 ~ ~ ~`. It keeps log,
+vine, and branch states and preserves natural Profane Leaves with
+`persistent_bit`, `placed`, and `updated_bit` all false. Omitted cells stay
+untouched; no natural generation is added.
 
 To regenerate from the local archive and validate, from the repository root:
 
@@ -83,13 +90,16 @@ python -B tools/world/convert_structures.py --slice profane-bushes "Vampire Biom
 python -B tools/world/convert_structures.py --slice profane-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Vined Fallen Logs only: 24 templates
 python -B tools/world/convert_structures.py --slice profane-vined-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Leafy Fallen Logs only: 16 templates
+python -B tools/world/convert_structures.py --slice profane-leafy-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 ```
 
 Omit `--slice` to select `dead`, or specify it once to select `dead`,
 `black-roots`, `profane-rocks`, `profane-ruins`, `profane-bushes`,
-`profane-fallen-logs`, or `profane-vined-fallen-logs`. Repeating `--slice`,
-even with the same value, is a CLI error (exit status 2) and leaves output unchanged.
+`profane-fallen-logs`, `profane-vined-fallen-logs`, or
+`profane-leafy-fallen-logs`. Repeating `--slice`, even with the same value, is
+a CLI error (exit status 2) and leaves output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in

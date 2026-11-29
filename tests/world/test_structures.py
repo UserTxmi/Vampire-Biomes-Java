@@ -55,6 +55,13 @@ VINED_FALLEN_LOG_MEMBERS = {
                           (9, 'treelog_1'), (11, 'treelog_3'))
     for rotation in range(1, 5)
 }
+LEAFY_FALLEN_LOG_MEMBERS = {
+    (variant, rotation): f'{variant}/bg_vp_{stem}_rotation_{rotation}.mcstructure'
+    for variant, stem in ((3, 'ftl_3'), (7, 'ftl_3'), (10, 'treelog_2'), (12, 'treelog_4'))
+    for rotation in range(1, 5)
+}
+ALL_FALLEN_LOG_KEYS = FALLEN_LOG_MEMBERS.keys() | VINED_FALLEN_LOG_MEMBERS.keys() | LEAFY_FALLEN_LOG_MEMBERS.keys()
+NATURAL_LEAF_STATE = {'bg_vampirebiome:persistent_bit': 0, 'bg_vampirebiome:placed': 0}
 PROFANE_LOG = 'bg_vampirebiome:profane_log'
 PROFANE_VINE = 'bg_vampirebiome:profane_vine'
 PROFANE_BRANCH = 'bg_vampirebiome:profane_branch'
@@ -322,7 +329,7 @@ class WorldStructures(unittest.TestCase):
         expected |= {Path(f'data/bg_vampirebiome/structure/profane/bushes/{variant}/{rotation}.nbt')
                      for variant in range(1, 4) for rotation in range(1, 5)}
         expected |= {FALLEN_LOGS / f'{variant}/{rotation}.nbt'
-                     for variant, rotation in FALLEN_LOG_MEMBERS.keys() | VINED_FALLEN_LOG_MEMBERS.keys()}
+                     for variant, rotation in ALL_FALLEN_LOG_KEYS}
         self.assertEqual(expected, {p.relative_to(RESOURCES) for p in RESOURCES.rglob('*') if p.is_file()})
         count = 0
         bone_axes = set()
@@ -570,12 +577,12 @@ class WorldStructures(unittest.TestCase):
                     source.writestr('Synthetic BP' + FALLEN_LOG_SOURCE + member, fixtures[key])
                 for unselected in ('1/bg_vp_ftl_2_rotation_1.mcstructure',
                                    '6/bg_vp_ftl_6_rotation_1.mcstructure',
-                                   *VINED_FALLEN_LOG_MEMBERS.values()):
+                                   *VINED_FALLEN_LOG_MEMBERS.values(), *LEAFY_FALLEN_LOG_MEMBERS.values()):
                     source.writestr('Synthetic BP' + FALLEN_LOG_SOURCE + unselected, b'invalid')
             expected = {FALLEN_LOGS / f'{variant}/{rotation}.nbt' for variant, rotation in FALLEN_LOG_MEMBERS}
             prior = {path.relative_to(RESOURCES): path.read_bytes() for path in RESOURCES.rglob('*.nbt')
                      if path.relative_to(RESOURCES) not in expected}
-            self.assertEqual(120, len(prior))
+            self.assertEqual(136, len(prior))
             for path, data in prior.items():
                 (output / path).parent.mkdir(parents=True, exist_ok=True)
                 (output / path).write_bytes(data)
@@ -638,14 +645,16 @@ class WorldStructures(unittest.TestCase):
         states = []
         for entry in palette['block_palette']:
             name, block = entry['name'], entry['states']
-            face = block['minecraft:block_face']
             if name == PROFANE_LOG:
-                props = {'axis': axes[face]}
+                props = {'axis': axes[block['minecraft:block_face']]}
             elif name == PROFANE_VINE:
-                props = {'block_face': face}
+                props = {'block_face': block['minecraft:block_face']}
+            elif name == PROFANE:
+                self.assertEqual(NATURAL_LEAF_STATE, block)
+                props = dict.fromkeys(('persistent_bit', 'placed', 'updated_bit'), 'false')
             else:
                 self.assertEqual(PROFANE_BRANCH, name)
-                props = {'block_face': face}
+                props = {'block_face': block['minecraft:block_face']}
                 for flag in BRANCH_FLAGS:
                     props[flag] = {0: 'false', 1: 'true'}[block[f'bg_vampirebiome:{flag}']]
             states.append({'id': name, 'properties': props})
@@ -676,13 +685,14 @@ class WorldStructures(unittest.TestCase):
             with zipfile.ZipFile(archive, 'w') as source:
                 for member, data in fixtures.items():
                     source.writestr('Synthetic BP' + FALLEN_LOG_SOURCE + member, data)
-                for member in (*FALLEN_LOG_MEMBERS.values(), '5/bg_vp_ftl_5_rotation_1.mcstructure'):
+                for member in (*FALLEN_LOG_MEMBERS.values(), *LEAFY_FALLEN_LOG_MEMBERS.values(),
+                               '5/bg_vp_ftl_5_rotation_1.mcstructure'):
                     source.writestr('Synthetic BP' + FALLEN_LOG_SOURCE + member, b'invalid')
             new_paths = {FALLEN_LOGS / f'{variant}/{rotation}.nbt' for variant, rotation in VINED_FALLEN_LOG_MEMBERS}
             self.assertEqual(24, len(new_paths))
             prior = {p.relative_to(RESOURCES): p.read_bytes() for p in RESOURCES.rglob('*.nbt')
                      if p.relative_to(RESOURCES) not in new_paths}
-            self.assertEqual(104, len(prior))
+            self.assertEqual(120, len(prior))
             self.assertLessEqual({FALLEN_LOGS / f'{variant}/{rotation}.nbt' for variant, rotation in FALLEN_LOG_MEMBERS},
                                  prior.keys())
             for path, data in prior.items():
@@ -734,6 +744,78 @@ class WorldStructures(unittest.TestCase):
                                         invalid if key == (11, 4) else good)
                 result = self.run_converter(archive, output, '--slice', 'profane-vined-fallen-logs')
                 member = VINED_FALLEN_LOG_MEMBERS[11, 4]
+                error = f'conversion failed: fallen_logs/{member}: unsupported block state: {name} {states}\n'
+                self.assertEqual((1, '', error), (result.returncode, result.stdout, result.stderr))
+                self.assertEqual({target: b'existing'}, {p: p.read_bytes() for p in output.rglob('*') if p.is_file()})
+
+    def test_profane_leafy_fallen_logs_selects_16_paths_and_preserves_prior_templates(self):
+        leaf = (PROFANE, NATURAL_LEAF_STATE)
+        log = (PROFANE_LOG, {'minecraft:block_face': 'up'})
+        paths = {FALLEN_LOGS / f'{variant}/{rotation}.nbt': member
+                 for (variant, rotation), member in LEAFY_FALLEN_LOG_MEMBERS.items()}
+        self.assertEqual(16, len(paths))
+        with tempfile.TemporaryDirectory() as temp:
+            archive, output = Path(temp) / 'source.zip', Path(temp) / 'resources'
+            fixtures = {}
+            with zipfile.ZipFile(archive, 'w') as source:
+                for (variant, rotation), member in LEAFY_FALLEN_LOG_MEMBERS.items():
+                    primary = [-1] * 16
+                    leaf_cell = {3: 0, 7: 1, 10: 2, 12: 3}[variant]
+                    primary[leaf_cell], primary[11 + rotation] = 0, 1
+                    fixtures[member] = make_bedrock((2, 2, 4), primary, [-1] * 16, [leaf, log])
+                    source.writestr('Synthetic BP' + FALLEN_LOG_SOURCE + member, fixtures[member])
+                for member in (*FALLEN_LOG_MEMBERS.values(), *VINED_FALLEN_LOG_MEMBERS.values(),
+                               '7/bg_vp_ftl_7_rotation_1.mcstructure'):
+                    source.writestr('Synthetic BP' + FALLEN_LOG_SOURCE + member, b'invalid')
+            prior = {p.relative_to(RESOURCES): p.read_bytes() for p in RESOURCES.rglob('*.nbt')
+                     if p.relative_to(RESOURCES) not in paths}
+            self.assertEqual(128, len(prior))
+            prior_logs = FALLEN_LOG_MEMBERS.keys() | VINED_FALLEN_LOG_MEMBERS.keys()
+            self.assertLessEqual({FALLEN_LOGS / f'{v}/{r}.nbt' for v, r in prior_logs}, prior.keys())
+            for path, data in prior.items():
+                (output / path).parent.mkdir(parents=True, exist_ok=True)
+                (output / path).write_bytes(data)
+            self.assert_success(self.run_converter(archive, output, '--slice', 'profane-leafy-fallen-logs'), count=16)
+            actual = {p.relative_to(output): p.read_bytes() for p in output.rglob('*') if p.is_file()}
+            self.assertEqual(prior.keys() | paths.keys(), actual.keys())
+            self.assertEqual(prior, {path: actual[path] for path in prior})
+            for path, member in paths.items():
+                with self.subTest(member=member):
+                    self.assert_vined_fallen_log_grid(fixtures[member], output / path)
+
+    def test_profane_leafy_fallen_logs_regeneration_from_local_archive(self):
+        archive = ROOT / 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
+        if not archive.is_file():
+            self.skipTest('local source archive not present')
+        paths = {FALLEN_LOGS / f'{variant}/{rotation}.nbt': member
+                 for (variant, rotation), member in LEAFY_FALLEN_LOG_MEMBERS.items()}
+        with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(archive) as source:
+            output = Path(temp)
+            self.assert_success(self.run_converter(archive, output, '--slice', 'profane-leafy-fallen-logs'), count=16)
+            self.assertEqual(paths.keys(), {p.relative_to(output) for p in output.rglob('*') if p.is_file()})
+            for path, member in paths.items():
+                with self.subTest(member=member):
+                    name, = [name for name in source.namelist()
+                             if name.partition('/')[0].endswith(' BP') and name.endswith(FALLEN_LOG_SOURCE + member)]
+                    self.assert_vined_fallen_log_grid(source.read(name), output / path)
+
+    def test_profane_leafy_fallen_logs_rejects_unsupported_states_without_writing(self):
+        leaf = (PROFANE, NATURAL_LEAF_STATE)
+        good = make_bedrock((1, 1, 1), [0], [-1], [leaf])
+        for name, states in ((PROFANE, {**NATURAL_LEAF_STATE, 'bg_vampirebiome:placed': 2}),
+                             (SCARY, NATURAL_LEAF_STATE), (PROFANE_VINE, {'minecraft:block_face': 'up'})):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:
+                archive, output = Path(temp) / 'source.zip', Path(temp) / 'resources'
+                target = output / FALLEN_LOGS / '3/1.nbt'
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b'existing')
+                invalid = make_bedrock((1, 1, 1), [0], [-1], [leaf, (name, states)])
+                with zipfile.ZipFile(archive, 'w') as source:
+                    for key, member in LEAFY_FALLEN_LOG_MEMBERS.items():
+                        source.writestr('Synthetic BP' + FALLEN_LOG_SOURCE + member,
+                                        invalid if key == (12, 4) else good)
+                result = self.run_converter(archive, output, '--slice', 'profane-leafy-fallen-logs')
+                member = LEAFY_FALLEN_LOG_MEMBERS[12, 4]
                 error = f'conversion failed: fallen_logs/{member}: unsupported block state: {name} {states}\n'
                 self.assertEqual((1, '', error), (result.returncode, result.stdout, result.stderr))
                 self.assertEqual({target: b'existing'}, {p: p.read_bytes() for p in output.rglob('*') if p.is_file()})

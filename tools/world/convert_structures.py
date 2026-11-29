@@ -29,6 +29,10 @@ SLICES = {
         ('fallen_logs', 'ftl_1', (1, 5)), ('fallen_logs', 'ftl_4', (4, 8)),
         ('fallen_logs', 'treelog_1', (9,)), ('fallen_logs', 'treelog_3', (11,)),
     )),
+    'profane-leafy-fallen-logs': ('profane', (
+        ('fallen_logs', 'ftl_3', (3, 7)),
+        ('fallen_logs', 'treelog_2', (10,)), ('fallen_logs', 'treelog_4', (12,)),
+    )),
 }
 PROFANE_ROCKS_STATELESS = {'bg_vampirebiome:profane_dirt', 'bg_vampirebiome:profane_dirt_bones'}
 STATELESS = {'minecraft:air', 'bg_vampirebiome:rocks', 'bg_vampirebiome:mossy_rocks'}
@@ -142,12 +146,15 @@ def java_state(block, slice_name):
     elif slice_name == 'profane-bushes':
         if name == PROFANE_LEAF and (mapped := leaf_state(name, states)) is not None:
             return mapped
-    elif slice_name in ('profane-fallen-logs', 'profane-vined-fallen-logs'):
+    elif slice_name in ('profane-fallen-logs', 'profane-vined-fallen-logs', 'profane-leafy-fallen-logs'):
+        if slice_name == 'profane-leafy-fallen-logs' and name == PROFANE_LEAF:
+            if (mapped := leaf_state(name, states)) is not None:
+                return mapped
         face_key = 'minecraft:block_face'
         face = states.get(face_key)
         if name == PROFANE_LOG and states.keys() == {face_key} and isinstance(face, str) and face in FALLEN_LOG_AXES:
             return {'id': name, 'properties': {'axis': FALLEN_LOG_AXES[face]}}
-        if slice_name == 'profane-vined-fallen-logs':
+        if slice_name in ('profane-vined-fallen-logs', 'profane-leafy-fallen-logs'):
             if name == 'bg_vampirebiome:profane_vine' and states.keys() == {face_key} and face in VINE_FACES:
                 return {'id': name, 'properties': {'block_face': face}}
             if name == 'bg_vampirebiome:profane_branch' and face in (*VINE_FACES, 'up'):

@@ -14,6 +14,33 @@
         }
       ],
       "rolls": 1
+    },
+    {
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:inverted",
+            "term": {
+              "predicate": {
+                "items": "minecraft:shears"
+              },
+              "type": "minecraft:match_tool"
+            }
+          },
+          {
+            "chance": 0.025,
+            "type": "minecraft:random_chance"
+          }
+        ]
+      },
+      "entries": [
+        {
+          "name": "bg_vampirebiome:profane_sapling",
+          "type": "minecraft:item"
+        }
+      ],
+      "rolls": 1
     }
   ],
   "random_sequence": "bg_vampirebiome:blocks/profane_leaves",

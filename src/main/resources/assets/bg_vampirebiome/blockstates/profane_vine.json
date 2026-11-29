@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "block_face=east": {
+      "model": "bg_vampirebiome:block/profane_vine",
+      "y": 270
+    },
+    "block_face=north": {
+      "model": "bg_vampirebiome:block/profane_vine",
+      "y": 180
+    },
+    "block_face=south": {
+      "model": "bg_vampirebiome:block/profane_vine"
+    },
+    "block_face=west": {
+      "model": "bg_vampirebiome:block/profane_vine",
+      "y": 90
+    }
+  }
+}

@@ -16,7 +16,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,6 +27,7 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -41,6 +44,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -115,12 +119,125 @@ public final class PortLogGameTests implements ModInitializer {
             branchRecipes(test, "plasmatic");
             test.succeed();
         });
+        register("port_profane_vine_placement", PortLogGameTests::profaneVinePlacement);
+        register("port_profane_vine_water", PortLogGameTests::profaneVineWater);
+        register("port_profane_vine_mining", PortLogGameTests::profaneVineMining);
         for (int group : List.of(2, 6)) {
             register("port_fallen_log_" + group + "_1", test -> fallenLog(test, group, 1, true, ".xxx.y", ".....y"));
             register("port_fallen_log_" + group + "_2", test -> fallenLog(test, group, 2, false, "y.zzz.", "y....."));
             register("port_fallen_log_" + group + "_3", test -> fallenLog(test, group, 3, true, "y.xxx.", "y....."));
             register("port_fallen_log_" + group + "_4", test -> fallenLog(test, group, 4, false, ".zzz.y", ".....y"));
         }
+    }
+
+    private static void profaneVinePlacement(GameTestHelper test) {
+        var vine = shapeBlock(test, logId("profane_vine"), Block.class);
+        var level = test.getLevel();
+        var pos = test.absolutePos(POS);
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(test.absolutePos(POS.west(2))));
+            for (var face : Direction.values()) {
+                var support = POS.relative(face.getOpposite());
+                test.setBlock(POS, Blocks.AIR);
+                test.setBlock(support, Blocks.STONE);
+                var held = new ItemStack(vine);
+                if (face.getAxis() == Direction.Axis.Y) {
+                    var hand = InteractionHand.MAIN_HAND;
+                    player.setItemInHand(hand, held);
+                    var clicked = test.absolutePos(support);
+                    var hit = new BlockHitResult(Vec3.atCenterOf(clicked).relative(face, 0.5), face, clicked, false);
+                    var result = player.gameMode.useItemOn(player, level, held, hand, hit);
+                    test.assertFalse(result.consumesAction(), "vine accepted vertical face " + face);
+                    test.assertBlockPresent(Blocks.AIR, POS);
+                    test.assertValueEqual(held.getCount(), 1, "rejected placement consumes no vine");
+                } else {
+                    click(test, player, held, support, face);
+                    test.assertBlockPresent(vine, POS);
+                    assertBranchState(test, "block_face", face);
+                    test.assertTrue(held.isEmpty(), "successful placement consumes one vine");
+                    var state = test.getBlockState(POS);
+                    test.assertTrue(state.getCollisionShape(level, pos).isEmpty(), "vine collides on " + face);
+                    var expected = switch (face) {
+                        case NORTH -> new AABB(0, 0, 15 / 16.0, 1, 1, 1);
+                        case SOUTH -> new AABB(0, 0, 0, 1, 1, 1 / 16.0);
+                        case EAST -> new AABB(0, 0, 0, 1 / 16.0, 1, 1);
+                        case WEST -> new AABB(15 / 16.0, 0, 0, 1, 1, 1);
+                        default -> throw new AssertionError(face);
+                    };
+                    test.assertValueEqual(state.getShape(level, pos).bounds(), expected, "vine selection on " + face);
+                    var replacement = new ItemStack(Blocks.STONE);
+                    click(test, player, replacement, support, face);
+                    test.assertBlockPresent(Blocks.STONE, POS);
+                    test.assertTrue(replacement.isEmpty(), "replacement consumes one stone");
+                }
+                test.setBlock(support, Blocks.AIR);
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
+    }
+
+    private static void profaneVineMining(GameTestHelper test) {
+        var vine = shapeBlock(test, logId("profane_vine"), Block.class);
+        var level = test.getLevel();
+        var absolute = test.absolutePos(POS);
+        var area = new AABB(absolute).inflate(1);
+        test.assertValueEqual(test.getBounds().intersect(area), area, "drop query inside fixture");
+        test.assertTrue(level.areEntitiesActuallyLoadedAndTicking(ChunkPos.containing(absolute)),
+                "vine mining chunk is not ready");
+        var support = POS.east();
+        test.setBlock(support, Blocks.STONE);
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(test.absolutePos(POS.west(2))));
+            for (var tool : List.of(Items.AIR, Items.IRON_AXE, Items.SHEARS)) {
+                click(test, player, new ItemStack(vine), support, Direction.WEST);
+                test.assertBlockPresent(vine, POS);
+                player.setItemInHand(InteractionHand.MAIN_HAND,
+                        tool == Items.AIR ? ItemStack.EMPTY : new ItemStack(tool));
+                test.assertTrue(player.gameMode.destroyBlock(absolute), "vine was not broken with " + tool);
+                test.assertBlockPresent(Blocks.AIR, POS);
+                int count = tool == Items.SHEARS ? 1 : 0;
+                var drops = level.getEntitiesOfClass(ItemEntity.class, area);
+                test.assertValueEqual(drops.size(), count, "drop entities after mining with " + tool);
+                test.assertItemEntityCountIs(vine.asItem(), POS, 1, count);
+                drops.forEach(ItemEntity::discard);
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
+    }
+
+    private static void profaneVineWater(GameTestHelper test) {
+        var vine = block(test, logId("profane_vine"));
+        var source = POS.east();
+        for (var cell : List.of(POS, source)) {
+            test.setBlock(cell.below(), Blocks.STONE);
+            test.setBlock(cell.north(), Blocks.STONE);
+            test.setBlock(cell.south(), Blocks.STONE);
+        }
+        test.setBlock(POS.west(), Blocks.STONE);
+        test.setBlock(source.east(), Blocks.STONE);
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        var held = new ItemStack(vine);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        var support = test.absolutePos(POS.north());
+        var hit = new BlockHitResult(Vec3.atCenterOf(support).relative(Direction.SOUTH, 0.5),
+                Direction.SOUTH, support, false);
+        test.assertTrue(held.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit)).consumesAction(),
+                "could not place vine before starting flow");
+        test.assertBlockPresent(vine, POS);
+        test.setBlock(source, Blocks.WATER);
+        test.succeedWhen(() -> {
+            var fluid = test.getLevel().getFluidState(test.absolutePos(POS));
+            test.assertTrue(fluid.is(FluidTags.WATER) && !fluid.isSource(), "flowing water did not reach the vine");
+            test.assertBlockPresent(Blocks.WATER, POS);
+        });
     }
 
     // Original Bedrock coordinates (job-78): each row is one Y layer along the long axis.

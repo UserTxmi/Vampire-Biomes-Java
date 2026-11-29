@@ -11,12 +11,13 @@ from test_plank_fences import FENCE_NAMES
 from test_plank_shapes import SHAPE_NAMES
 from test_planks import NAMES as PLANK_NAMES
 from test_plasmatic_logs import PLASMATIC_NAMES, PLASMATIC_PLANK_NAMES
+from test_profane_vine import VINE_NAMES
 
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_GENERATOR = ROOT / 'tools/content/generate_logs.py'
-LOG_REPORT = ('Imported 260 resources for 4 logs, 4 wood blocks, 4 plank blocks, 6 plank shapes, '
-              '6 plank fences and gates, 4 Plasmatic logs and wood blocks, and 3 branches.\n')
+LOG_REPORT = ('Imported 266 resources for 4 logs, 4 wood blocks, 4 plank blocks, 6 plank shapes, '
+              '6 plank fences and gates, 4 Plasmatic logs and wood blocks, 3 branches, and 1 vine.\n')
 ASSETS = ROOT / 'src/main/resources/assets'
 NS = 'bg_vampirebiome'
 LOG_NAMES = {
@@ -73,7 +74,7 @@ class LogContentTest(unittest.TestCase):
                 self.assertTrue(archive_keys <= names.keys())
                 self.assertEqual({key: value for key, value in names.items() if key not in archive_keys}, {
                     f'block.vampirebiomes_logs.{name}': translations[index]
-                    for name, translations in (LOG_NAMES | WOOD_NAMES | PLANK_NAMES | SHAPE_NAMES | FENCE_NAMES).items()
+                    for name, translations in (LOG_NAMES | WOOD_NAMES | PLANK_NAMES | SHAPE_NAMES | FENCE_NAMES | VINE_NAMES).items()
                 })
 
     def test_log_and_wood_models_and_textures(self):

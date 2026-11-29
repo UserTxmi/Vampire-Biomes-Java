@@ -29,7 +29,9 @@ FENCE_SOURCES = {
 }
 PLASMATIC_NAMES = ('plasmatic_log', 'stripped_plasmatic_log', 'plasmatic_wood', 'stripped_plasmatic_wood')
 BRANCH_NAMES = tuple(f'{family}_branch' for family in PLANK_FAMILIES)
-NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES, *PLASMATIC_NAMES, *BRANCH_NAMES)
+AXE_NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES, *PLASMATIC_NAMES, *BRANCH_NAMES)
+VINE_NAME = 'profane_vine'
+NAMES = (*AXE_NAMES, VINE_NAME)
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 
 
@@ -58,7 +60,9 @@ def import_logs(archive):
     block_textures = read_json(f'{rp}/blocks.json')
     terrain_textures = read_json(f'{rp}/textures/terrain_texture.json')['texture_data']
     for name in NAMES:
-        if name in PLANK_SOURCES:
+        if name == VINE_NAME:
+            source = 'profane/vine'
+        elif name in PLANK_SOURCES:
             source = PLANK_SOURCES[name]
         elif name in SHAPE_SOURCES:
             family, kind = SHAPE_SOURCES[name]
@@ -78,7 +82,10 @@ def import_logs(archive):
 
         model = f'{NAMESPACE}:block/{name}'
         item_model = model
-        if name in PLANK_SOURCES:
+        if name == VINE_NAME:
+            variants, item_model = import_vine(archive, bp, rp, read_json, emit, outputs,
+                                               terrain_textures, definition, block_id, model)
+        elif name in PLANK_SOURCES:
             sprite = f'textures/wypnt/vb/blocks/{name}'
             if (block_textures[block_id]['textures'] != block_id
                     or terrain_textures[block_id]['textures'] != sprite):
@@ -224,7 +231,11 @@ def import_logs(archive):
         emit(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': item_model}})
         entry = {'type': 'minecraft:item', 'name': block_id}
         pool = {'conditions': [{'condition': 'minecraft:survives_explosion'}], 'entries': [entry], 'rolls': 1}
-        if name in SHAPE_SOURCES and kind == 'slab':
+        if name == VINE_NAME:
+            pool = {'rolls': 1, 'entries': [entry], 'condition': {
+                'type': 'minecraft:match_tool', 'predicate': {'items': 'minecraft:shears'},
+            }}
+        elif name in SHAPE_SOURCES and kind == 'slab':
             # Native single/double drops; parity with Bedrock's empty loot table and script is unconfirmed.
             entry['modifier'] = [
                 {'type': 'minecraft:set_count', 'count': 2,
@@ -342,7 +353,7 @@ def import_logs(archive):
             f'block.vampirebiomes_logs.{name}': names[f'tile.{NAMESPACE}:{name}.name'] for name in NAMES
         })
     emit('data/minecraft/tags/block/mineable/axe.json', {
-        'replace': False, 'values': [f'{NAMESPACE}:{name}' for name in NAMES],
+        'replace': False, 'values': [f'{NAMESPACE}:{name}' for name in AXE_NAMES],
     })
     # The vanilla fences tag already includes wooden_fences, which also controls wooden-fence connections.
     for tag, kind in (('wooden_fences', 'fence'), ('fence_gates', 'fence_gate')):
@@ -351,6 +362,41 @@ def import_logs(archive):
             'values': [f'{NAMESPACE}:{name}' for name, (_, source_kind) in FENCE_SOURCES.items() if source_kind == kind],
         })
     return outputs
+
+
+def import_vine(archive, bp, rp, read_json, emit, outputs, terrain, definition, block_id, model):
+    components = definition['components']
+    rotations = {'south': 0, 'west': 90, 'north': 180, 'east': 270}
+    # Bedrock and Java rotate the north-edge plane in opposite directions around Y.
+    source_rotations = {'south': 0, 'west': -90, 'north': 180, 'east': 90}
+    expected = {f"query.block_state('minecraft:block_face') == '{face}'": [0, rotation, 0]
+                for face, rotation in source_rotations.items()}
+    if ({permutation['condition']: permutation['components']['minecraft:transformation']['rotation']
+         for permutation in definition['permutations']} != expected
+            or components['minecraft:selection_box'] != {'origin': [-8, 0, -8], 'size': [16, 16, 1]}
+            or components['minecraft:material_instances'] != {
+                '*': {'texture': block_id, 'render_method': 'blend', 'ambient_occlusion': False},
+            } or components['minecraft:loot'] != 'loot_tables/empty.json'):
+        raise ValueError(f'{block_id} does not use the expected wall plane, material, and loot override')
+    item = read_json(f'{bp}/items/bg/profane/vine.json')['minecraft:item']
+    icon = item['components']['minecraft:icon']['textures']['default']
+    item_atlas = read_json(f'{rp}/textures/item_texture.json')['texture_data']
+    sprite = terrain[block_id]['textures']
+    if item['description']['identifier'] != block_id or icon != block_id or item_atlas[icon]['textures'] != sprite:
+        raise ValueError(f'{block_id} does not share its block sprite with its item icon')
+    outputs[f'{ASSETS}/textures/block/{VINE_NAME}.png'] = archive.read(f'{rp}/{sprite}.png')
+    emit(f'{ASSETS}/models/block/{VINE_NAME}.json', {
+        'ambientocclusion': False,
+        'textures': {'vine': model, 'particle': '#vine'},
+        'elements': [{'from': [0, 0, 1], 'to': [16, 16, 1], 'faces': {
+            face: {'texture': '#vine', 'uv': [0, 0, 16, 16]} for face in ('north', 'south')
+        }}],
+    })
+    emit(f'{ASSETS}/models/item/{VINE_NAME}.json', {
+        'parent': 'minecraft:item/generated', 'textures': {'layer0': model},
+    })
+    return ({f'block_face={face}': {'model': model, **({'y': rotation} if rotation else {})}
+             for face, rotation in rotations.items()}, f'{NAMESPACE}:item/{VINE_NAME}')
 
 
 def branch_models(emit, name, model, side, end):
@@ -412,7 +458,7 @@ def main():
     print(f'Imported {len(outputs)} resources for {len(LOG_NAMES)} logs, {len(WOOD_NAMES)} wood blocks, '
           f'{len(PLANK_SOURCES)} plank blocks, {len(SHAPE_SOURCES)} plank shapes, '
           f'{len(FENCE_SOURCES)} plank fences and gates, {len(PLASMATIC_NAMES)} Plasmatic logs and wood blocks, '
-          f'and {len(BRANCH_NAMES)} branches.')
+          f'{len(BRANCH_NAMES)} branches, and 1 vine.')
     return 0
 
 

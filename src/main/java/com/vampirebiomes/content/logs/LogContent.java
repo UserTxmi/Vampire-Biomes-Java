@@ -66,6 +66,8 @@ public final class LogContent implements ModInitializer {
         registerBranch("dead_branch");
         registerBranch("profane_branch");
         registerBranch("plasmatic_branch");
+        register("profane_vine", Blocks.VINE, properties -> new ProfaneVineBlock(
+                properties.mapColor(MapColor.TERRACOTTA_RED).noCollision().noOcclusion().replaceable().strength(0.5F)));
     }
 
     private static void registerBranch(String name) {

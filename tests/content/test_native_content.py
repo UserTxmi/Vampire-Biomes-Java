@@ -16,6 +16,8 @@ from test_plasmatic_logs import (
     PLASMATIC_FENCES, PLASMATIC_NAMES, PLASMATIC_PLANK, PLASMATIC_PLANK_NAMES, PLASMATIC_SHAPES, PLASMATIC_WOOD,
 )
 
+from test_profane_vine import VINE
+
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
@@ -90,7 +92,7 @@ class JavaContentTest(unittest.TestCase):
         self.assertEqual({p.stem for p in (assets / 'items').glob('*.json')},
                          NAMES.keys() | LOG_NAMES.keys() | WOOD_NAMES.keys() | PLANK_NAMES.keys()
                          | SHAPE_NAMES.keys() | FENCE_NAMES.keys() | set(PLASMATIC_NAMES)
-                         | set(PLASMATIC_PLANK_NAMES) | set(BRANCH_NAMES))
+                         | set(PLASMATIC_PLANK_NAMES) | set(BRANCH_NAMES) | {VINE})
         for name, display_name in NAMES.items():
             with self.subTest(name=name):
                 block = name in BLOCK_RECIPES

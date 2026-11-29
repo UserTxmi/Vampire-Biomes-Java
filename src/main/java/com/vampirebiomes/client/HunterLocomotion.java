@@ -20,8 +20,10 @@ final class HunterLocomotion {
             "bg_vampirebiome", "animations/entity/vampire_hunter_locomotion.json");
     private static final Identifier JUMP_RESOURCE = Identifier.fromNamespaceAndPath(
             "bg_vampirebiome", "animations/entity/vampire_hunter_jump.json");
+    private static final Identifier ACTION_RESOURCE = Identifier.fromNamespaceAndPath(
+            "bg_vampirebiome", "animations/entity/vampire_hunter_actions.json");
     private static final String NUMBER = "\\d+(?:\\.\\d+)?";
-    // The four source clips only use this sinusoid form. Do not execute arbitrary Molang.
+    // The supported source clips use this sinusoid form. Do not execute arbitrary Molang.
     private static final Pattern SINE = Pattern.compile("(-?" + NUMBER
             + ")\\+math\\.sin\\(query\\.anim_time((?:\\*-?" + NUMBER + ")+)([+-]" + NUMBER + ")?\\)\\*(-?" + NUMBER + ")");
     private final Map<String, Clip> clips;
@@ -29,11 +31,21 @@ final class HunterLocomotion {
     private final double enterBlend;
     private final double exitBlend;
 
-    private HunterLocomotion(Map<String, Clip> clips, Clip jump, double enterBlend, double exitBlend) {
+    private final Clip melee;
+    private final double meleeEnterBlend;
+    private final double meleeWalkEnterBlend;
+    private final double meleeExitBlend;
+
+    private HunterLocomotion(Map<String, Clip> clips, Clip jump, double enterBlend, double exitBlend,
+                             Clip melee, double meleeEnterBlend, double meleeWalkEnterBlend, double meleeExitBlend) {
         this.clips = clips;
         this.jump = jump;
         this.enterBlend = enterBlend;
         this.exitBlend = exitBlend;
+        this.melee = melee;
+        this.meleeEnterBlend = meleeEnterBlend;
+        this.meleeWalkEnterBlend = meleeWalkEnterBlend;
+        this.meleeExitBlend = meleeExitBlend;
     }
 
     static HunterLocomotion load(ResourceManager resources) {
@@ -47,8 +59,16 @@ final class HunterLocomotion {
         var controller = jumpData.getAsJsonObject("controller");
         var entry = controller.getAsJsonObject("entry_states").getAsJsonObject("variant_default");
         var exit = controller.getAsJsonObject("jump_state");
+        var actions = read(resources, ACTION_RESOURCE);
+        var melee = clip(actions.getAsJsonObject("clips").getAsJsonObject("attack"));
+        var meleeController = actions.getAsJsonObject("controller");
+        var meleeEntries = meleeController.getAsJsonObject("entry_states");
         return new HunterLocomotion(Map.copyOf(clips), jump, entry.get("blend_transition").getAsDouble(),
-                exit.get("blend_transition").getAsDouble());
+                exit.get("blend_transition").getAsDouble(), melee,
+                meleeEntries.getAsJsonObject("variant_alt").get("blend_transition").getAsDouble(),
+                meleeEntries.getAsJsonObject("walk_alt").get("blend_transition").getAsDouble(),
+                meleeController.getAsJsonObject("action_states").getAsJsonObject("attack")
+                        .get("blend_transition").getAsDouble());
     }
 
     private static JsonObject read(ResourceManager resources, Identifier id) {
@@ -72,8 +92,9 @@ final class HunterLocomotion {
 
     void apply(Function<String, ModelPart> bones, VampireHunterRenderer.State state) {
         boolean alternate = state.variant == 1;
-        // The source's alternate branch enters walk only when grounded and not attacking.
-        double walkWeight = alternate ? (state.grounded && !state.attacking && state.walkAnimationSpeed >= 0.05F ? 1 : 0)
+        // The source normally gates alternate walk on ground contact; recovery from attack checks speed alone.
+        boolean alternateWalk = (state.grounded || state.walkAfterMelee) && state.walkAnimationSpeed >= 0.05F;
+        double walkWeight = alternate ? (alternateWalk ? 1 : 0)
                 : Math.clamp(state.walkAnimationSpeed / 0.2F, 0, 1);
         double seconds = state.ageInTicks / 20.0;
         double jumpSeconds = state.jumpTicks / 20.0;
@@ -92,6 +113,17 @@ final class HunterLocomotion {
                 locomotionWeight = 1 - airborneWeight;
             }
         }
+        double meleeSeconds = state.meleeTicks / 20.0;
+        double meleeWeight = 0;
+        if (alternate && meleeSeconds >= 0) {
+            double transition = progress(meleeSeconds, state.meleeFromWalk ? meleeWalkEnterBlend : meleeEnterBlend);
+            if (state.attacking) walkWeight = state.meleeFromWalk ? 1 : 0;
+            if (!state.attacking) {
+                transition *= 1 - progress(state.meleeRecoveryTicks / 20.0, meleeExitBlend);
+            }
+            locomotionWeight = 1 - transition;
+            if (meleeSeconds < melee.duration) meleeWeight = transition;
+        }
         if (locomotionWeight > 0) {
             if (walkWeight < 1) applyClip(bones, clips.get(alternate ? "idle2" : "idle"), seconds,
                     (1 - walkWeight) * locomotionWeight);
@@ -99,6 +131,7 @@ final class HunterLocomotion {
                     walkWeight * locomotionWeight);
         }
         if (jumpWeight > 0) applyClip(bones, jump, jumpSeconds, jumpWeight);
+        if (meleeWeight > 0) applyClip(bones, melee, meleeSeconds, meleeWeight);
     }
 
     private static double progress(double elapsed, double duration) {

@@ -31,6 +31,7 @@ public final class HunterClientSmoke implements ClientModInitializer {
     private boolean finished;
     private CompletableFuture<int[]> spawned;
     private int trackingTicks;
+    private HunterMeleeCheck melee;
 
     @Override
     public void onInitializeClient() {
@@ -85,10 +86,14 @@ public final class HunterClientSmoke implements ClientModInitializer {
             }
             var geometry = client.getResourceManager().getResource(id("models/entity/vampire_hunter.json"))
                     .orElseThrow(() -> new AssertionError("Hunter client smoke: geometry fixture missing"));
-            HunterLocomotionCheck.check(renderer, hunters, geometry);
-            HunterJumpCheck.check(renderer, hunters, geometry);
+            if (melee == null) {
+                HunterLocomotionCheck.check(renderer, hunters, geometry);
+                HunterJumpCheck.check(renderer, hunters, geometry);
+                melee = new HunterMeleeCheck();
+            }
+            if (!melee.tick(client, renderer, hunters, geometry)) return;
             finished = true;
-            System.out.println("Hunter client smoke PASS: dispatcher, 320 rest faces, three variant textures, locomotion and jump samples");
+            System.out.println("Hunter client smoke PASS: dispatcher, 320 rest faces, three variant textures, locomotion, jump and melee samples");
             client.stop();
         });
     }

@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
 
 final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunterRenderer.State, VampireHunterModel> {
     private static final Identifier[] SKINS = {
@@ -14,6 +15,7 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
     };
 
     private final Map<VampireHunter, JumpClock> jumpClocks = new WeakHashMap<>();
+    private final Map<VampireHunter, MeleeClock> meleeClocks = new WeakHashMap<>();
 
     VampireHunterRenderer(EntityRendererProvider.Context context) {
         super(context, new VampireHunterModel(context.getResourceManager()), 0.3F);
@@ -32,10 +34,19 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
         state.attacking = hunter.isSwinging();
         state.jumpTicks = Float.NaN;
         state.landingTicks = Float.NaN;
+        state.meleeTicks = Float.NaN;
+        state.meleeRecoveryTicks = Float.NaN;
+        state.walkAfterMelee = false;
+        state.meleeFromWalk = false;
         if (state.variant != 1) {
             jumpClocks.computeIfAbsent(hunter, ignored -> new JumpClock()).sample(state);
+            meleeClocks.remove(hunter);
         } else {
             jumpClocks.remove(hunter);
+            if (state.attacking || meleeClocks.containsKey(hunter)) {
+                meleeClocks.computeIfAbsent(hunter, ignored -> new MeleeClock())
+                        .sample(state, hunter.getCurrentSwing());
+            }
         }
     }
 
@@ -54,6 +65,39 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
         boolean attacking;
         float jumpTicks;
         float landingTicks;
+        float meleeTicks;
+        float meleeRecoveryTicks;
+        boolean walkAfterMelee;
+        boolean meleeFromWalk;
+    }
+
+    private static final class MeleeClock {
+        private LivingEntity.SwingDescription current;
+        private float entered = Float.NaN;
+        private float exited = Float.NaN;
+        private boolean walkAfterMelee;
+        private boolean fromWalk;
+
+        private void sample(State state, LivingEntity.SwingDescription swing) {
+            if (state.attacking) {
+                // A new native swing can replace the old one before an idle frame is rendered.
+                if (swing != current || Float.isNaN(entered) || !Float.isNaN(exited)) {
+                    entered = state.ageInTicks;
+                    exited = Float.NaN;
+                    fromWalk = (state.grounded || walkAfterMelee) && state.walkAnimationSpeed >= 0.05F;
+                    walkAfterMelee = false;
+                }
+            } else if (!Float.isNaN(entered) && Float.isNaN(exited)) {
+                exited = state.ageInTicks;
+                walkAfterMelee = state.walkAnimationSpeed >= 0.05F;
+            }
+            if (state.walkAnimationSpeed < 0.05F) walkAfterMelee = false;
+            current = swing;
+            state.meleeTicks = (Float.isNaN(exited) ? state.ageInTicks : exited) - entered;
+            state.meleeRecoveryTicks = state.ageInTicks - exited;
+            state.walkAfterMelee = walkAfterMelee;
+            state.meleeFromWalk = fromWalk;
+        }
     }
 
     private static final class JumpClock {

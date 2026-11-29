@@ -12,7 +12,8 @@
       "com.vampirebiomes.content.moss.HangingMossContent",
       "com.vampirebiomes.content.stairs.RockStairContent",
       "com.vampirebiomes.content.logs.LogContent"
-    ]
+    ],
+    "client": ["com.vampirebiomes.client.VampireBiomesClient"]
   },
   "depends": {
     "fabricloader": ">=${loader_version}",

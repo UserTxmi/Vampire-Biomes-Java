@@ -107,6 +107,12 @@ The `vampirebiomes:rock_wall_*` and `vampirebiomes:mossy_rock_wall_*` GameTests 
 
 Both PNGs are unchanged source assets. The Java model uses the vanilla cross (double-sided in Java), a tip-texture item icon, and a fixed Java map color approximation. The other two tagged source variants (Profane and Plasmatic Hanging Moss) are not registered, so mixed-family support and break behavior are not covered. The four manual Profane Ruins templates use this block; no world-generation rule is added.
 
+## Vampire Hunter automated client smoke
+
+From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.
+
+After client resources load, the test queries the real render dispatcher for `bg_vampirebiome:vampire_hunter`. Before renderer registration, it must fail with `Hunter client smoke: missing living renderer for bg_vampirebiome:vampire_hunter`. Once a renderer exists, the test creates a fresh seed-73 integrated world, spawns three Hunters on the integrated server with native load data (`variant` 0, 1, 2), then waits up to 200 client ticks for their IDs and synchronized variants before checking render-state texture selection. It separately captures quad vertices emitted by the renderer's model, comparing all 320 quads, including planes, against the packaged geometry's transforms and signed UV endpoints. The mesh oracle expects Java model units at 16 units per block and feet at model Y=24. Expect `Hunter client smoke PASS: dispatcher, 320 baked faces, and three variant textures` followed by a clean client shutdown. This is not a framebuffer, animation, or AI check.
+
 ## Client smoke check
 
 1. In a fresh cheats-enabled world with the mod, run `/gamemode survival`, `/difficulty normal`, and `/give @s bg_vampirebiome:garlic 3`. Check that the stack is named **Garlic** and renders with the garlic icon.

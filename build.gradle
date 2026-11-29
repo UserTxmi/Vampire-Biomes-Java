@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
@@ -22,19 +24,37 @@ sourceSets {
         java.setSrcDirs(['tests/gameplay/java'])
         resources.setSrcDirs(['tests/gameplay/resources'])
     }
+    hunterClientSmoke {
+        java.setSrcDirs(['tests/gameplay/client/java'])
+        resources.setSrcDirs(['tests/gameplay/client/resources'])
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.runtimeClasspath
+    }
 }
 
 loom {
     mods {
         vampirebiomes { sourceSet sourceSets.main }
+        vampirebiomes_hunter_client_smoke { sourceSet sourceSets.hunterClientSmoke }
     }
     runs {
+        hunterClientSmoke {
+            client()
+            source sourceSets.hunterClientSmoke
+            runDir '.local/hunter-client-smoke'
+        }
         gameTest {
             runDirectory = layout.projectDirectory.dir('.local/gametest')
             systemProperties.put('fabric-api.gametest.filter', 'vampirebiomes:*')
             systemProperties.put('fabric-api.gametest.report-file',
                     layout.buildDirectory.file('test-results/gameTest/results.xml').map { it.asFile.absolutePath })
         }
+    }
+}
+
+tasks.configureEach {
+    if (name == 'runHunterClientSmoke') {
+        timeout = Duration.ofMinutes(3)
     }
 }
 

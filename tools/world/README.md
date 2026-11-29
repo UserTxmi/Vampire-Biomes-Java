@@ -57,8 +57,14 @@ with `/place template bg_vampirebiome:profane/fallen_logs/2/1 ~ ~ ~`. Use
 variant 2 or 6 and saved rotation 1–4, leaving command rotation at its default.
 Both source directories use the same filenames; the Java IDs preserve the
 source directory numbers. Bedrock log faces become Java log axes, and omitted
-cells leave existing blocks alone. This slice does not add natural generation
-or convert the other fallen-log variants, which depend on Profane Vine.
+cells leave existing blocks alone. This slice does not add natural generation.
+
+The separate `profane-vined-fallen-logs` slice adds 24 templates from source
+directories 1, 4, 5, 8, 9, and 11, each with saved rotations 1–4. Place one with
+`/place template bg_vampirebiome:profane/fallen_logs/9/1 ~ ~ ~`. It preserves
+log axes, vine and branch faces, and all five saved branch connection flags.
+Omitted cells remain untouched. The eight log-only templates stay in their
+original slice; this does not add natural generation or convert other variants.
 
 To regenerate from the local archive and validate, from the repository root:
 
@@ -75,13 +81,15 @@ python -B tools/world/convert_structures.py --slice profane-ruins "Vampire Biome
 python -B tools/world/convert_structures.py --slice profane-bushes "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Fallen Logs only: 8 templates
 python -B tools/world/convert_structures.py --slice profane-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Vined Fallen Logs only: 24 templates
+python -B tools/world/convert_structures.py --slice profane-vined-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 ```
 
 Omit `--slice` to select `dead`, or specify it once to select `dead`,
-`black-roots`, `profane-rocks`, `profane-ruins`, `profane-bushes`, or
-`profane-fallen-logs`. Repeating `--slice`, even with the same value, is a CLI
-error (exit status 2) and leaves output unchanged.
+`black-roots`, `profane-rocks`, `profane-ruins`, `profane-bushes`,
+`profane-fallen-logs`, or `profane-vined-fallen-logs`. Repeating `--slice`,
+even with the same value, is a CLI error (exit status 2) and leaves output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in

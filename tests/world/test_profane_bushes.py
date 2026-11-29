@@ -8,7 +8,7 @@ import zipfile
 
 from test_structures import (
     FALLEN_LOG_MEMBERS, FALLEN_LOGS, PROFANE, RESOURCES, ROOT, SCARY, TOOL,
-    locations, make_bedrock, read_java, read_nbt,
+    VINED_FALLEN_LOG_MEMBERS, locations, make_bedrock, read_java, read_nbt,
 )
 
 BUSHES = Path('data/bg_vampirebiome/structure/profane/bushes')
@@ -46,7 +46,8 @@ class ProfaneBushes(unittest.TestCase):
             self.write_fixture(archive)
             originals = {p: data for p, data in snapshot(RESOURCES).items() if not p.is_relative_to(BUSHES)}
             fallen_logs = {path for path in originals if path.is_relative_to(FALLEN_LOGS)}
-            self.assertEqual({FALLEN_LOGS / f'{variant}/{rotation}.nbt' for variant, rotation in FALLEN_LOG_MEMBERS},
+            self.assertEqual({FALLEN_LOGS / f'{variant}/{rotation}.nbt'
+                              for variant, rotation in FALLEN_LOG_MEMBERS.keys() | VINED_FALLEN_LOG_MEMBERS.keys()},
                              fallen_logs)
             self.assertEqual(84, len(originals.keys() - fallen_logs))
             for path, data in originals.items():

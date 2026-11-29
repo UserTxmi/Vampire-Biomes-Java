@@ -19,12 +19,16 @@ DATA_VERSION = 5023  # Minecraft Java 26.3 version.json: world_version
 BP_STRUCTURES = 'structures/bg_vb'
 JAVA_STRUCTURES = Path('data/bg_vampirebiome/structure')
 SLICES = {
-    'dead': ('dead', (('bones', 'bones', range(1, 7)), ('rocks', 'deadrocks', range(1, 7)))),
-    'black-roots': ('profane', (('black_roots', 'or', range(1, 5)),)),
-    'profane-rocks': ('profane', (('rocks', 'rock', range(1, 5)),)),
-    'profane-ruins': ('profane', (('ruins', 'profruin', (1,)),)),
-    'profane-bushes': ('profane', (('bushes', 'lf', range(1, 4)),)),
-    'profane-fallen-logs': ('profane', (('fallen_logs', 'ftl', (2, 6)),)),
+    'dead': ('dead', (('bones', 'bones_{}', range(1, 7)), ('rocks', 'deadrocks_{}', range(1, 7)))),
+    'black-roots': ('profane', (('black_roots', 'or_{}', range(1, 5)),)),
+    'profane-rocks': ('profane', (('rocks', 'rock_{}', range(1, 5)),)),
+    'profane-ruins': ('profane', (('ruins', 'profruin_{}', (1,)),)),
+    'profane-bushes': ('profane', (('bushes', 'lf_{}', range(1, 4)),)),
+    'profane-fallen-logs': ('profane', (('fallen_logs', 'ftl_2', (2, 6)),)),
+    'profane-vined-fallen-logs': ('profane', (
+        ('fallen_logs', 'ftl_1', (1, 5)), ('fallen_logs', 'ftl_4', (4, 8)),
+        ('fallen_logs', 'treelog_1', (9,)), ('fallen_logs', 'treelog_3', (11,)),
+    )),
 }
 PROFANE_ROCKS_STATELESS = {'bg_vampirebiome:profane_dirt', 'bg_vampirebiome:profane_dirt_bones'}
 STATELESS = {'minecraft:air', 'bg_vampirebiome:rocks', 'bg_vampirebiome:mossy_rocks'}
@@ -32,6 +36,8 @@ BLACK_ROOTS_STATELESS = {'minecraft:air', 'minecraft:blackstone', 'minecraft:obs
 PROFANE_LEAF = 'bg_vampirebiome:profane_leaves'
 PROFANE_LOG = 'bg_vampirebiome:profane_log'
 FALLEN_LOG_AXES = {'west': 'x', 'east': 'x', 'up': 'y', 'south': 'z', 'north': 'z'}
+VINE_FACES = ('west', 'east', 'south', 'north')
+BRANCH_FLAGS = ('east_connected', 'north_connected', 'south_connected', 'vertical_connected', 'west_connected')
 LEAVES = {PROFANE_LEAF, 'bg_vampirebiome:scary_profane_leaves'}
 LEAF_PROPERTIES = ('persistent_bit', 'placed', 'updated_bit')
 BYTE, SHORT, INT, STRING, LIST, COMPOUND = 1, 2, 3, 8, 9, 10
@@ -136,11 +142,21 @@ def java_state(block, slice_name):
     elif slice_name == 'profane-bushes':
         if name == PROFANE_LEAF and (mapped := leaf_state(name, states)) is not None:
             return mapped
-    elif slice_name == 'profane-fallen-logs':
-        if name == PROFANE_LOG and states.keys() == {'minecraft:block_face'}:
-            face = states['minecraft:block_face']
-            if isinstance(face, str) and face in FALLEN_LOG_AXES:
-                return {'id': name, 'properties': {'axis': FALLEN_LOG_AXES[face]}}
+    elif slice_name in ('profane-fallen-logs', 'profane-vined-fallen-logs'):
+        face_key = 'minecraft:block_face'
+        face = states.get(face_key)
+        if name == PROFANE_LOG and states.keys() == {face_key} and isinstance(face, str) and face in FALLEN_LOG_AXES:
+            return {'id': name, 'properties': {'axis': FALLEN_LOG_AXES[face]}}
+        if slice_name == 'profane-vined-fallen-logs':
+            if name == 'bg_vampirebiome:profane_vine' and states.keys() == {face_key} and face in VINE_FACES:
+                return {'id': name, 'properties': {'block_face': face}}
+            if name == 'bg_vampirebiome:profane_branch' and face in (*VINE_FACES, 'up'):
+                flags = {flag: f'bg_vampirebiome:{flag}' for flag in BRANCH_FLAGS}
+                if (states.keys() == {face_key, *flags.values()}
+                        and all(type(states[key]) is int and states[key] in (0, 1) for key in flags.values())):
+                    return {'id': name, 'properties': {'block_face': face, **{
+                        flag: ('false', 'true')[states[key]] for flag, key in flags.items()
+                    }}}
     elif name in STATELESS and not states:
         return {'id': name}
     elif (name == 'minecraft:bone_block' and states.keys() == {'deprecated', 'pillar_axis'}
@@ -234,12 +250,11 @@ def archive_templates(archive, slice_name):
         pack, sep, path = entry.filename.partition('/')
         if sep and pack.endswith(' BP') and path.startswith(prefix) and path.endswith('.mcstructure'):
             members.setdefault(path, []).append(entry)
-    for group, stem, variants in groups:
+    for group, stem_pattern, variants in groups:
         for variant in variants:
-            # Both eligible fallen-log directories use 2 in the filename, not the output ID.
-            source_variant = 2 if group == 'fallen_logs' else variant
+            source_stem = stem_pattern.format(variant)
             for rotation in range(1, 5):
-                member = f'{group}/{variant}/bg_vp_{stem}_{source_variant}_rotation_{rotation}.mcstructure'
+                member = f'{group}/{variant}/bg_vp_{source_stem}_rotation_{rotation}.mcstructure'
                 entries = members.get(prefix + member, [])
                 if len(entries) != 1:
                     raise ValueError(f'{member}: expected one source entry, found {len(entries)}')

@@ -16,7 +16,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -48,6 +50,37 @@ public final class VampireHunter extends Monster {
 
     private VampireHunter(EntityType<? extends VampireHunter> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        // Bedrock assigns autonomous player targeting priority 2 for ranged and 3 for melee.
+        registerTaggedPlayerGoal(2, RANGED);
+        registerTaggedPlayerGoal(3, MELEE);
+    }
+
+    private void registerTaggedPlayerGoal(int priority, String role) {
+        targetSelector.addGoal(priority, new NearestAttackableTargetGoal<>(this, Player.class, 1, true, false,
+                (player, level) -> player.entityTags().contains("isVampire")) {
+            @Override
+            public boolean canUse() {
+                return role.equals(combatRole) && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                var player = VampireHunter.this.getTarget();
+                return role.equals(combatRole) && player instanceof Player
+                        && player.entityTags().contains("isVampire") && super.canContinueToUse();
+            }
+
+            @Override
+            protected double getFollowDistance() {
+                // The target filter's radius is narrower than the Hunter's general follow range.
+                return 16.0;
+            }
+        });
     }
 
     @Override

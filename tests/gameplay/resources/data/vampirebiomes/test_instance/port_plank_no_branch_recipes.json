@@ -1,7 +1,7 @@
 {
   "type": "minecraft:function",
   "environment": "minecraft:default",
-  "function": "vampirebiomes:port_plank_no_branch_recipes",
+  "function": "vampirebiomes:port_branch_dead_profane_recipes",
   "max_ticks": 1,
   "setup_ticks": 1,
   "structure": "minecraft:empty"

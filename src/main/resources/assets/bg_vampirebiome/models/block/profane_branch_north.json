@@ -1,0 +1,73 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 0,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#end",
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ]
+        },
+        "up": {
+          "rotation": 0,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ]
+        }
+      },
+      "from": [
+        4,
+        8,
+        12
+      ],
+      "to": [
+        12,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "end": "bg_vampirebiome:block/stripped_profane_log_top",
+    "particle": "#side",
+    "side": "bg_vampirebiome:block/profane_log_side"
+  }
+}

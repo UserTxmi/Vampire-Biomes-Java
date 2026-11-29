@@ -1,0 +1,73 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 0,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ]
+        },
+        "north": {
+          "texture": "#end",
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ]
+        },
+        "up": {
+          "rotation": 0,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            8,
+            4
+          ]
+        }
+      },
+      "from": [
+        4,
+        8,
+        0
+      ],
+      "to": [
+        12,
+        16,
+        4
+      ]
+    }
+  ],
+  "textures": {
+    "end": "bg_vampirebiome:block/stripped_dead_log_top",
+    "particle": "#side",
+    "side": "bg_vampirebiome:block/dead_log_side"
+  }
+}

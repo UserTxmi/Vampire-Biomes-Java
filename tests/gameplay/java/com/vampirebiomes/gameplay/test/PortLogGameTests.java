@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
@@ -31,7 +32,10 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
@@ -82,7 +86,11 @@ public final class PortLogGameTests implements ModInitializer {
                 List.of(PROFANE_LOG, STRIPPED_PROFANE_LOG, STRIPPED_PROFANE_WOOD),
                 List.of(DEAD_LOG, STRIPPED_DEAD_LOG, DEAD_WOOD, STRIPPED_DEAD_WOOD)));
         register("port_plank_chiseled_recipe", PortLogGameTests::chiseledPlankRecipe);
-        register("port_plank_no_branch_recipes", PortLogGameTests::noBranchPlankRecipes);
+        register("port_branch_dead_profane_recipes", test -> {
+            branchRecipes(test, "dead");
+            branchRecipes(test, "profane");
+            test.succeed();
+        });
         registerPlankShapes("dead", DEAD_PLANKS, PROFANE_PLANKS);
         registerPlankShapes("profane", PROFANE_PLANKS, DEAD_PLANKS);
         registerFences("dead", DEAD_PLANKS, PROFANE_PLANKS);
@@ -97,6 +105,14 @@ public final class PortLogGameTests implements ModInitializer {
                 STRIPPED_PLASMATIC_LOG, DEAD_LOG));
         register("port_plasmatic_no_stripped_wood_recipe", PortLogGameTests::noStrippedPlasmaticWoodRecipe);
         registerPlasmaticPlanks();
+        register("port_branch_dead_placement", test -> branchPlacement(test, "dead", "profane"));
+        register("port_branch_profane_placement", test -> branchPlacement(test, "profane", "plasmatic"));
+        register("port_branch_plasmatic_placement", test -> branchPlacement(test, "plasmatic", "dead"));
+        register("port_branch_fuel", PortLogGameTests::branchFuel);
+        register("port_branch_plasmatic_recipes", test -> {
+            branchRecipes(test, "plasmatic");
+            test.succeed();
+        });
     }
 
     private static void registerPlasmaticPlanks() {
@@ -120,13 +136,6 @@ public final class PortLogGameTests implements ModInitializer {
                 DEAD_PLANKS, false, PROFANE_PLANKS));
         register("port_plasmatic_plank_gate_recipe", test -> fenceRecipe(test, gate, PLASMATIC_PLANKS,
                 DEAD_PLANKS, true, PROFANE_PLANKS));
-        register("port_plasmatic_plank_no_branch_recipe", test -> {
-            var id = logId("plasmatic_planks_small");
-            var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, id);
-            test.assertTrue(test.getLevel().getServer().getRecipeManager().byKey(key).isEmpty(),
-                    id + " branch recipe is active");
-            test.succeed();
-        });
     }
 
     private static void registerFences(String family, Identifier plank, Identifier otherPlank) {
@@ -381,13 +390,139 @@ public final class PortLogGameTests implements ModInitializer {
         }
     }
 
-    private static void noBranchPlankRecipes(GameTestHelper test) {
-        var manager = test.getLevel().getServer().getRecipeManager();
-        for (var id : List.of(logId("dead_planks_small"), logId("profane_planks_small"))) {
-            var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, id);
-            test.assertTrue(manager.byKey(key).isEmpty(), id + " branch recipe is active");
+    private static void branchFuel(GameTestHelper test) {
+        var level = test.getLevel();
+        var fuels = List.of("dead_branch", "profane_branch", "plasmatic_branch");
+        var positions = List.of(POS, POS.east(), POS.east(2));
+        for (int i = 0; i < fuels.size(); i++) {
+            var pos = positions.get(i);
+            var fuel = block(test, logId(fuels.get(i))).asItem();
+            test.setBlock(pos, Blocks.FURNACE);
+            if (!(level.getBlockEntity(test.absolutePos(pos)) instanceof FurnaceBlockEntity furnace)) {
+                throw test.assertionException("Missing furnace for " + fuels.get(i));
+            }
+            furnace.setItem(0, new ItemStack(Items.IRON_ORE, 2));
+            furnace.setItem(1, new ItemStack(fuel));
+        }
+
+        var firstLit = new long[] {-1, -1, -1};
+        var burnTicks = new long[] {-1, -1, -1};
+        test.succeedWhen(() -> {
+            // Record every furnace before asserting so one pending furnace cannot hide another's first tick.
+            var tick = level.getGameTime();
+            for (int i = 0; i < fuels.size(); i++) {
+                var lit = test.getBlockState(positions.get(i)).getValue(BlockStateProperties.LIT);
+                if (lit && firstLit[i] < 0) {
+                    firstLit[i] = tick;
+                } else if (!lit && firstLit[i] >= 0 && burnTicks[i] < 0) {
+                    burnTicks[i] = tick - firstLit[i];
+                }
+            }
+            for (int i = 0; i < fuels.size(); i++) {
+                test.assertTrue(firstLit[i] >= 0, fuels.get(i) + " did not ignite a furnace");
+                test.assertTrue(burnTicks[i] >= 0, fuels.get(i) + " furnace has not extinguished");
+                test.assertValueEqual(burnTicks[i], 300L, fuels.get(i) + " furnace burn ticks");
+            }
+        });
+    }
+
+    private static void branchRecipes(GameTestHelper test, String family) {
+        var branch = new ItemStack(block(test, logId(family + "_branch")).asItem());
+        var rejected = new ArrayList<ItemStack>();
+        for (var other : List.of("dead", "profane", "plasmatic")) {
+            if (!family.equals(other)) {
+                rejected.add(new ItemStack(block(test, logId(other + "_branch")).asItem()));
+            }
+        }
+        rejected.add(new ItemStack(Items.STICK));
+        assertBranchRecipe(test, logId(family + "_planks_small"), logId(family + "_planks"), branch, rejected);
+        assertBranchRecipe(test, logId("stick_from_" + family + "_branch"),
+                Identifier.withDefaultNamespace("stick"), branch, rejected);
+    }
+
+    private static void assertBranchRecipe(GameTestHelper test, Identifier id, Identifier resultId,
+                                           ItemStack branch, List<ItemStack> rejected) {
+        var level = test.getLevel();
+        var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, id);
+        var recipe = level.getServer().getRecipeManager().byKey(key)
+                .orElseThrow(() -> test.assertionException(id + " recipe not found")).value();
+        if (!(recipe instanceof CraftingRecipe crafting)) {
+            throw test.assertionException(id + " is not a crafting recipe");
+        }
+        var input = CraftingInput.of(1, 1, List.of(branch));
+        test.assertTrue(crafting.matches(input, level), id + " does not match a single branch");
+        var output = crafting.assemble(input);
+        test.assertValueEqual(BuiltInRegistries.ITEM.getKey(output.getItem()), resultId, id + " result item");
+        test.assertValueEqual(output.getCount(), 2, id + " result count");
+        for (var wrong : rejected) {
+            test.assertFalse(crafting.matches(CraftingInput.of(1, 1, List.of(wrong)), level), id + " accepts " + wrong);
+        }
+        test.assertFalse(crafting.matches(CraftingInput.of(2, 1, List.of(branch, branch)), level),
+                id + " accepts two branches");
+        assertPlankUnlock(test, id, branch, rejected);
+    }
+
+    private static void branchPlacement(GameTestHelper test, String family, String otherFamily) {
+        var branch = shapeBlock(test, logId(family + "_branch"), Block.class);
+        var other = block(test, logId(otherFamily + "_branch"));
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(test.absolutePos(POS.west(2))));
+            for (var face : Direction.values()) {
+                var support = POS.relative(face.getOpposite());
+                test.setBlock(POS, Blocks.AIR);
+                test.setBlock(support, Blocks.STONE);
+                click(test, player, new ItemStack(branch), support, face);
+                test.assertBlockPresent(branch, POS);
+                assertBranchState(test, "block_face", face);
+                for (var name : List.of("vertical_connected", "east_connected", "west_connected",
+                        "north_connected", "south_connected")) {
+                    assertBranchState(test, name, false);
+                }
+                test.assertTrue(player.getMainHandItem().isEmpty(), "branch placement consumes one item");
+                test.setBlock(support, Blocks.AIR);
+            }
+
+            test.setBlock(POS, Blocks.AIR);
+            test.setBlock(POS.below(), Blocks.STONE);
+            click(test, player, new ItemStack(branch), POS.below(), Direction.UP);
+            var neighbor = other.defaultBlockState();
+            var faceProperty = branchProperty(test, neighbor, "block_face");
+            test.setBlock(POS.east(), withBranchFace(neighbor, faceProperty, "north"));
+            assertBranchState(test, "west_connected", false);
+            test.setBlock(POS.east(), withBranchFace(neighbor, faceProperty, "east"));
+            assertBranchState(test, "west_connected", true);
+            assertBranchState(test, "east_connected", false);
+            test.setBlock(POS.east(), Blocks.AIR);
+            assertBranchState(test, "west_connected", false);
+
+            test.setBlock(POS.above(), withBranchFace(neighbor, faceProperty, "up"));
+            assertBranchState(test, "vertical_connected", false);
+            test.setBlock(POS.above(), withBranchFace(neighbor, faceProperty, "north"));
+            assertBranchState(test, "vertical_connected", true);
+            test.setBlock(POS.above(), Blocks.AIR);
+            assertBranchState(test, "vertical_connected", false);
+        } finally {
+            test.getLevel().getServer().getPlayerList().remove(player);
         }
         test.succeed();
+    }
+
+    private static Property<?> branchProperty(GameTestHelper test, BlockState state, String name) {
+        return state.getProperties().stream().filter(property -> property.getName().equals(name)).findFirst()
+                .orElseThrow(() -> test.assertionException(state + " missing property " + name));
+    }
+
+    private static <T extends Comparable<T>> BlockState withBranchFace(BlockState state, Property<T> property,
+                                                                        String face) {
+        return state.setValue(property, property.getValue(face).orElseThrow());
+    }
+
+    private static void assertBranchState(GameTestHelper test, String name, Object expected) {
+        var state = test.getBlockState(POS);
+        var property = branchProperty(test, state, name);
+        test.assertValueEqual(state.getValue(property), expected, name);
     }
 
     private static void plankShapeRecipe(GameTestHelper test, Identifier id, Identifier plankId,

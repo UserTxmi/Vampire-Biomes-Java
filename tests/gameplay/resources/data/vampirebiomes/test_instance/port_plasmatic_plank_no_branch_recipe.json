@@ -1,7 +1,7 @@
 {
   "type": "minecraft:function",
   "environment": "minecraft:default",
-  "function": "vampirebiomes:port_plasmatic_plank_no_branch_recipe",
+  "function": "vampirebiomes:port_branch_plasmatic_recipes",
   "max_ticks": 1,
   "setup_ticks": 1,
   "structure": "minecraft:empty"

@@ -28,7 +28,8 @@ FENCE_SOURCES = {
     for family in PLANK_FAMILIES for kind in ('fence', 'fence_gate')
 }
 PLASMATIC_NAMES = ('plasmatic_log', 'stripped_plasmatic_log', 'plasmatic_wood', 'stripped_plasmatic_wood')
-NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES, *PLASMATIC_NAMES)
+BRANCH_NAMES = tuple(f'{family}_branch' for family in PLANK_FAMILIES)
+NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES, *PLASMATIC_NAMES, *BRANCH_NAMES)
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 
 
@@ -43,6 +44,16 @@ def import_logs(archive):
 
     def emit(path, value):
         outputs[path] = (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + '\n').encode('utf-8')
+
+    def emit_unlock(name, folder, ingredient):
+        recipe_id = f'{NAMESPACE}:{name}'
+        emit(f'{DATA}/advancement/recipes/{folder}/{name}.json', {
+            'parent': 'minecraft:recipes/root',
+            'criteria': {'has_ingredient': {'trigger': 'minecraft:inventory_changed',
+                                            'conditions': {'items': [{'items': ingredient}]}}},
+            'requirements': [['has_ingredient']],
+            'rewards': {'recipes': [recipe_id]},
+        })
 
     block_textures = read_json(f'{rp}/blocks.json')
     terrain_textures = read_json(f'{rp}/textures/terrain_texture.json')['texture_data']
@@ -161,6 +172,21 @@ def import_logs(archive):
                 emit(f'{ASSETS}/models/block/{name}{suffix}.json', {
                     'parent': f'minecraft:block/{parent}', 'textures': {'texture': f'{NAMESPACE}:block/{family}_planks'},
                 })
+        elif name in BRANCH_NAMES:
+            end = f'{family}_log_top' if family == 'plasmatic' else f'stripped_{family}_log_top'
+            side = f'{family}_log_side'
+            materials = definition['components']['minecraft:material_instances']
+            if {face: value['texture'] for face, value in materials.items()} != {
+                '*': f'{NAMESPACE}:{side}', 'up': f'{NAMESPACE}:{end}', 'down': f'{NAMESPACE}:{end}',
+            }:
+                raise ValueError(f'{source_definition} does not use the expected branch textures')
+            description = definition['description']
+            states = {f'{NAMESPACE}:{part}_connected': [False, True]
+                      for part in ('vertical', 'east', 'west', 'north', 'south')}
+            traits = {'minecraft:placement_position': {'enabled_states': ['minecraft:block_face']}}
+            if description['states'] != states or description['traits'] != traits:
+                raise ValueError(f'{source_definition} does not use the expected branch states')
+            state = branch_models(emit, name, model, side, end)
         else:
             if kind == 'wood':
                 side = f'{prefix}{family}_log_side'
@@ -192,7 +218,9 @@ def import_logs(archive):
                 'axis=y': {'model': model},
                 'axis=z': {'model': f'{model}_horizontal', 'x': 90},
             }
-        emit(f'{ASSETS}/blockstates/{name}.json', state if name in FENCE_SOURCES else {'variants': variants})
+        if name not in FENCE_SOURCES and name not in BRANCH_NAMES:
+            state = {'variants': variants}
+        emit(f'{ASSETS}/blockstates/{name}.json', state)
         emit(f'{ASSETS}/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': item_model}})
         entry = {'type': 'minecraft:item', 'name': block_id}
         pool = {'conditions': [{'condition': 'minecraft:survives_explosion'}], 'entries': [entry], 'rolls': 1}
@@ -222,7 +250,34 @@ def import_logs(archive):
             values.append(member)
         emit(f'{DATA}/tags/item/{family}_wood.json', {'replace': False, 'values': values})
 
-    # Allowlist active recipes; stripped wood and branch-to-plank recipes stay out of this slice.
+    for family, branch in zip(PLANK_FAMILIES, BRANCH_NAMES):
+        branch_id = f'{NAMESPACE}:{branch}'
+        tag = f'{family}_wood_small'
+        source = read_json(f'{bp}/items/bg/{family}/branch.json')['minecraft:item']
+        if (source['description']['identifier'] != branch_id
+                or f'{NAMESPACE}:{tag}' not in source['components']['minecraft:tags']['tags']):
+            raise ValueError(f'{branch_id} is not in the expected item tag {tag}')
+        emit(f'{DATA}/tags/item/{tag}.json', {'replace': False, 'values': [branch_id]})
+        for name, source_type, group, input_field, source_input, java_input, result, category, folder in (
+            (f'{family}_planks_small', 'shaped', 'planks', 'key', {'#': {'tag': f'{NAMESPACE}:{tag}'}},
+             {'#': f'#{NAMESPACE}:{tag}'}, f'{NAMESPACE}:{family}_planks', 'building', 'building_blocks'),
+            (f'stick_from_{branch}', 'shapeless', 'black_dye', 'ingredients', [{'item': branch_id}],
+             [branch_id], 'minecraft:stick', 'misc', 'misc'),
+        ):
+            recipe = read_json(f'{bp}/recipes/vp/blocks/{name}.json')[f'minecraft:recipe_{source_type}']
+            if (recipe['description']['identifier'] != f'{NAMESPACE}:{name}' or recipe['tags'] != ['crafting_table']
+                    or recipe['group'] != group or recipe[input_field] != source_input
+                    or recipe['unlock'] != [{'item': branch_id}] or recipe['result'] != {'item': result, 'count': 2}
+                    or (source_type == 'shaped' and recipe['pattern'] != ['#'])):
+                raise ValueError(f'{name} does not match the expected branch recipe')
+            payload = {'type': f'minecraft:crafting_{source_type}', 'category': category, 'group': group,
+                       input_field: java_input, 'result': {'id': result, 'count': 2}}
+            if source_type == 'shaped':
+                payload['pattern'] = recipe['pattern']
+            emit(f'{DATA}/recipe/{name}.json', payload)
+            emit_unlock(name, folder, branch_id)
+
+    # Allowlist active recipes; deprecated stripped wood stays out of this slice.
     recipes = {
         'dead_wood': ('dead_log', 'A', {'item': f'{NAMESPACE}:dead_log'}),
         'profane_wood': ('profane_log', 'A', {'item': f'{NAMESPACE}:profane_log'}),
@@ -278,13 +333,7 @@ def import_logs(archive):
         if 'group' in recipe:
             java_recipe['group'] = recipe['group']
         emit(f'{DATA}/recipe/{name}.json', java_recipe)
-        emit(f'{DATA}/advancement/recipes/building_blocks/{name}.json', {
-            'parent': 'minecraft:recipes/root',
-            'criteria': {'has_ingredient': {'trigger': 'minecraft:inventory_changed',
-                                            'conditions': {'items': [{'items': unlock_item}]}}},
-            'requirements': [['has_ingredient']],
-            'rewards': {'recipes': [item]},
-        })
+        emit_unlock(name, 'building_blocks', unlock_item)
 
     for locale in LOCALES:
         names = dict(line.split('=', 1) for line in archive.read(f'{rp}/texts/{locale}.lang')
@@ -304,10 +353,51 @@ def import_logs(archive):
     return outputs
 
 
+def branch_models(emit, name, model, side, end):
+    # Bake the source branch bones into axis-aligned Java elements. Horizontal arms are
+    # named by the source connection flags; the source associates each with the opposite edge.
+    parts = (
+        ('', {'block_face': 'up|down'}, [4, 0, 4], [12, 16, 12], ('up', 'down')),
+        ('_x', {'block_face': 'east|west'}, [0, 8, 4], [16, 16, 12], ('east', 'west')),
+        ('_z', {'block_face': 'north|south'}, [4, 8, 0], [12, 16, 16], ('north', 'south')),
+        ('_vertical', {'vertical_connected': 'true'}, [4, 16, 4], [12, 24, 12], ('up', 'down')),
+        ('_east', {'east_connected': 'true'}, [0, 8, 4], [4, 16, 12], ('west',)),
+        ('_west', {'west_connected': 'true'}, [12, 8, 4], [16, 16, 12], ('east',)),
+        ('_north', {'north_connected': 'true'}, [4, 8, 12], [12, 16, 16], ('south',)),
+        ('_south', {'south_connected': 'true'}, [4, 8, 0], [12, 16, 4], ('north',)),
+    )
+    multipart = []
+    for suffix, condition, lower, upper, ends in parts:
+        axis = 1 if ends[0] == 'up' else 0 if ends[0] in ('east', 'west') else 2
+        faces = {}
+        for face, normal in (('up', 1), ('down', 1), ('east', 0), ('west', 0), ('north', 2), ('south', 2)):
+            if normal == axis and face not in ends:
+                continue  # The connection cubes have no face at the join.
+            if face in ends:
+                faces[face] = {'texture': '#end', 'uv': [4, 4, 12, 12]}
+                continue
+            length = upper[axis] - lower[axis]
+            u = 8 if length == 16 and face in ('south', 'west') else 0
+            side_uv = [u, 0, u + 8, length]
+            faces[face] = {'texture': '#side', 'uv': side_uv}
+            if axis != 1 and normal == 1:
+                faces[face]['rotation'] = 90 if axis == 0 else 0
+            elif axis != 1:
+                faces[face]['rotation'] = 90
+        emit(f'{ASSETS}/models/block/{name}{suffix}.json', {
+            **({'parent': 'minecraft:block/block'} if not suffix else {}),
+            'ambientocclusion': False,
+            'textures': {'side': f'{NAMESPACE}:block/{side}', 'end': f'{NAMESPACE}:block/{end}', 'particle': '#side'},
+            'elements': [{'from': lower, 'to': upper, 'faces': faces}],
+        })
+        multipart.append({'when': condition, 'apply': {'model': model + suffix}})
+    return {'multipart': multipart}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path, help='local Bedrock .mcaddon archive')
-    parser.add_argument('output', type=Path, help='Java resource root; writes only log, wood, and plank resources')
+    parser.add_argument('output', type=Path, help='Java resource root; writes only log, wood, plank, and branch resources')
     args = parser.parse_args()
     try:
         with ZipFile(args.archive) as archive:
@@ -321,7 +411,8 @@ def main():
         return 1
     print(f'Imported {len(outputs)} resources for {len(LOG_NAMES)} logs, {len(WOOD_NAMES)} wood blocks, '
           f'{len(PLANK_SOURCES)} plank blocks, {len(SHAPE_SOURCES)} plank shapes, '
-          f'{len(FENCE_SOURCES)} plank fences and gates, and {len(PLASMATIC_NAMES)} Plasmatic logs and wood blocks.')
+          f'{len(FENCE_SOURCES)} plank fences and gates, {len(PLASMATIC_NAMES)} Plasmatic logs and wood blocks, '
+          f'and {len(BRANCH_NAMES)} branches.')
     return 0
 
 

@@ -1,0 +1,68 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "bg_vampirebiome:block/dead_branch"
+      },
+      "when": {
+        "block_face": "up|down"
+      }
+    },
+    {
+      "apply": {
+        "model": "bg_vampirebiome:block/dead_branch_x"
+      },
+      "when": {
+        "block_face": "east|west"
+      }
+    },
+    {
+      "apply": {
+        "model": "bg_vampirebiome:block/dead_branch_z"
+      },
+      "when": {
+        "block_face": "north|south"
+      }
+    },
+    {
+      "apply": {
+        "model": "bg_vampirebiome:block/dead_branch_vertical"
+      },
+      "when": {
+        "vertical_connected": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "bg_vampirebiome:block/dead_branch_east"
+      },
+      "when": {
+        "east_connected": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "bg_vampirebiome:block/dead_branch_west"
+      },
+      "when": {
+        "west_connected": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "bg_vampirebiome:block/dead_branch_north"
+      },
+      "when": {
+        "north_connected": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "bg_vampirebiome:block/dead_branch_south"
+      },
+      "when": {
+        "south_connected": "true"
+      }
+    }
+  ]
+}

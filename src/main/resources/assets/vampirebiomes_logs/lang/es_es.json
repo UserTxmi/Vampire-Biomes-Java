@@ -1,5 +1,6 @@
 {
   "block.vampirebiomes_logs.chiseled_dead_planks": "Tablones muertos cincelados",
+  "block.vampirebiomes_logs.dead_branch": "Rama muerta",
   "block.vampirebiomes_logs.dead_log": "Registro muerto",
   "block.vampirebiomes_logs.dead_planks": "Tablones muertos",
   "block.vampirebiomes_logs.dead_planks_fence": "Valla de tablones muertos",
@@ -7,6 +8,7 @@
   "block.vampirebiomes_logs.dead_planks_slab": "Losa de tablones muertos",
   "block.vampirebiomes_logs.dead_planks_stair": "Escaleras de tablones muertos",
   "block.vampirebiomes_logs.dead_wood": "madera muerta",
+  "block.vampirebiomes_logs.plasmatic_branch": "Rama plasmática",
   "block.vampirebiomes_logs.plasmatic_log": "Registro plasmático",
   "block.vampirebiomes_logs.plasmatic_planks": "Tablones plasmáticos",
   "block.vampirebiomes_logs.plasmatic_planks_fence": "Valla de tablones plasmáticos",
@@ -14,6 +16,7 @@
   "block.vampirebiomes_logs.plasmatic_planks_slab": "Losa de tablones plasmáticos",
   "block.vampirebiomes_logs.plasmatic_planks_stair": "Escaleras de Tablones Plasmáticos",
   "block.vampirebiomes_logs.plasmatic_wood": "Madera plasmatica",
+  "block.vampirebiomes_logs.profane_branch": "Rama Profana",
   "block.vampirebiomes_logs.profane_log": "Registro profano",
   "block.vampirebiomes_logs.profane_planks": "Tablones profanos",
   "block.vampirebiomes_logs.profane_planks_fence": "Valla de tablones profanos",

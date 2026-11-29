@@ -42,6 +42,7 @@ import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class LogContent implements ModInitializer {
@@ -61,6 +62,19 @@ public final class LogContent implements ModInitializer {
         var plasmaticPlanks = registerPlanks("plasmatic_planks");
         registerPlankShapes("plasmatic_planks", plasmaticPlanks);
         registerFencePair("plasmatic_planks");
+
+        registerBranch("dead_branch");
+        registerBranch("profane_branch");
+        registerBranch("plasmatic_branch");
+    }
+
+    private static void registerBranch(String name) {
+        var fuel = ResourceKey.create(Registries.CONTEXT_INT_PROVIDER,
+                Identifier.fromNamespaceAndPath("bg_vampirebiome", "branch_burn_time"));
+        var branch = register(name, Blocks.OAK_LOG,
+                properties -> new BranchBlock(properties.mapColor(MapColor.WOOD).noOcclusion()), "natural_blocks",
+                new Item.Properties().cookingFuel(fuel));
+        FlammableBlockRegistry.getDefaultInstance().add(branch, 5, 5);
     }
 
     private static Block registerPlanks(String name) {
@@ -114,6 +128,11 @@ public final class LogContent implements ModInitializer {
 
     private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock,
                                   String tabName) {
+        return register(name, template, createBlock, tabName, new Item.Properties());
+    }
+
+    private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock,
+                                  String tabName, Item.Properties itemProperties) {
         var id = Identifier.fromNamespaceAndPath("bg_vampirebiome", name);
         var description = "block.vampirebiomes_logs." + name;
         var blockKey = ResourceKey.create(Registries.BLOCK, id);
@@ -121,7 +140,7 @@ public final class LogContent implements ModInitializer {
         var block = Registry.register(BuiltInRegistries.BLOCK, blockKey, createBlock.apply(properties));
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         var item = Registry.register(BuiltInRegistries.ITEM, itemKey,
-                new BlockItem(block, new Item.Properties().setId(itemKey).overrideDescription(description)));
+                new BlockItem(block, itemProperties.setId(itemKey).overrideDescription(description)));
         var tab = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace(tabName));
         CreativeModeTabEvents.modifyOutputEvent(tab).register(output -> output.accept(item));
         return block;

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "bg_vampirebiome:profane_log",
+    "bg_vampirebiome:stripped_profane_log",
+    "bg_vampirebiome:profane_wood",
+    "bg_vampirebiome:stripped_profane_wood"
+  ]
+}

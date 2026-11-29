@@ -34,6 +34,16 @@ public final class LogContent implements ModInitializer {
     public void onInitialize() {
         registerPair("dead");
         registerPair("profane");
+        registerPlanks("dead_planks");
+        registerPlanks("profane_planks");
+        registerPlanks("chiseled_dead_planks");
+    }
+
+    private static void registerPlanks(String name) {
+        var planks = register(name, Blocks.OAK_PLANKS, properties -> new Block(properties.strength(1.975F, 3F)),
+                "building_blocks");
+        // The source gives no fire rates; use Java oak planks' rates.
+        FlammableBlockRegistry.getDefaultInstance().add(planks, 5, 20);
     }
 
     private static void registerPair(String family) {
@@ -53,6 +63,11 @@ public final class LogContent implements ModInitializer {
     }
 
     private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock) {
+        return register(name, template, createBlock, "natural_blocks");
+    }
+
+    private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock,
+                                  String tabName) {
         var id = Identifier.fromNamespaceAndPath("bg_vampirebiome", name);
         var description = "block.vampirebiomes_logs." + name;
         var blockKey = ResourceKey.create(Registries.BLOCK, id);
@@ -61,8 +76,8 @@ public final class LogContent implements ModInitializer {
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         var item = Registry.register(BuiltInRegistries.ITEM, itemKey,
                 new BlockItem(block, new Item.Properties().setId(itemKey).overrideDescription(description)));
-        var natural = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("natural_blocks"));
-        CreativeModeTabEvents.modifyOutputEvent(natural).register(output -> output.accept(item));
+        var tab = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace(tabName));
+        CreativeModeTabEvents.modifyOutputEvent(tab).register(output -> output.accept(item));
         return block;
     }
 

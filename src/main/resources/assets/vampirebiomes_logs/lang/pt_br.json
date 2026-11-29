@@ -1,7 +1,10 @@
 {
+  "block.vampirebiomes_logs.chiseled_dead_planks": "Tábuas Mortas Entalhadas",
   "block.vampirebiomes_logs.dead_log": "Tronco Morto",
+  "block.vampirebiomes_logs.dead_planks": "Tábuas Mortas",
   "block.vampirebiomes_logs.dead_wood": "Madeira Morta",
   "block.vampirebiomes_logs.profane_log": "Tronco Profano",
+  "block.vampirebiomes_logs.profane_planks": "Tábuas Profanas",
   "block.vampirebiomes_logs.profane_wood": "Madeira Profana",
   "block.vampirebiomes_logs.stripped_dead_log": "Tronco Morto Descascado",
   "block.vampirebiomes_logs.stripped_dead_wood": "Madeira Morta Descascada",

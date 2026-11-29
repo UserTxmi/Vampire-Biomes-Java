@@ -8,6 +8,9 @@
     "bg_vampirebiome:dead_wood",
     "bg_vampirebiome:stripped_dead_wood",
     "bg_vampirebiome:profane_wood",
-    "bg_vampirebiome:stripped_profane_wood"
+    "bg_vampirebiome:stripped_profane_wood",
+    "bg_vampirebiome:dead_planks",
+    "bg_vampirebiome:profane_planks",
+    "bg_vampirebiome:chiseled_dead_planks"
   ]
 }

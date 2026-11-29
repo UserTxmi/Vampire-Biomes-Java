@@ -1,0 +1,16 @@
+{
+  "category": "building",
+  "key": {
+    "X": "bg_vampirebiome:dead_planks"
+  },
+  "pattern": [
+    "X X",
+    " X ",
+    "X X"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bg_vampirebiome:chiseled_dead_planks"
+  },
+  "type": "minecraft:crafting_shaped"
+}

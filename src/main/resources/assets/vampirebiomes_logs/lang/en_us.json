@@ -1,7 +1,10 @@
 {
+  "block.vampirebiomes_logs.chiseled_dead_planks": "Chiseled Dead Planks",
   "block.vampirebiomes_logs.dead_log": "Dead Log",
+  "block.vampirebiomes_logs.dead_planks": "Dead Planks",
   "block.vampirebiomes_logs.dead_wood": "Dead Wood",
   "block.vampirebiomes_logs.profane_log": "Profane Log",
+  "block.vampirebiomes_logs.profane_planks": "Profane Planks",
   "block.vampirebiomes_logs.profane_wood": "Profane Wood",
   "block.vampirebiomes_logs.stripped_dead_log": "Stripped Dead Log",
   "block.vampirebiomes_logs.stripped_dead_wood": "Stripped Dead Wood",

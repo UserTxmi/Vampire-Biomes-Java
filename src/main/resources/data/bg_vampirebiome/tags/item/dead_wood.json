@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "bg_vampirebiome:dead_log",
+    "bg_vampirebiome:stripped_dead_log",
+    "bg_vampirebiome:dead_wood",
+    "bg_vampirebiome:stripped_dead_wood"
+  ]
+}

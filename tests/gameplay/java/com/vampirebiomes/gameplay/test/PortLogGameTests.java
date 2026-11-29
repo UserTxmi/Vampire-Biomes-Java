@@ -1,5 +1,6 @@
 package com.vampirebiomes.gameplay.test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
@@ -38,6 +39,9 @@ public final class PortLogGameTests implements ModInitializer {
     private static final Identifier STRIPPED_DEAD_WOOD = logId("stripped_dead_wood");
     private static final Identifier PROFANE_WOOD = logId("profane_wood");
     private static final Identifier STRIPPED_PROFANE_WOOD = logId("stripped_profane_wood");
+    private static final Identifier DEAD_PLANKS = logId("dead_planks");
+    private static final Identifier PROFANE_PLANKS = logId("profane_planks");
+    private static final Identifier CHISELED_DEAD_PLANKS = logId("chiseled_dead_planks");
 
     @Override
     public void onInitialize() {
@@ -57,6 +61,14 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_wood_dead_recipe", test -> woodRecipe(test, DEAD_WOOD, DEAD_LOG, STRIPPED_DEAD_LOG, PROFANE_LOG));
         register("port_wood_profane_recipe", test -> woodRecipe(test, PROFANE_WOOD, PROFANE_LOG, STRIPPED_PROFANE_LOG, DEAD_LOG));
         register("port_wood_no_stripped_recipes", PortLogGameTests::noStrippedWoodRecipes);
+        register("port_plank_dead_recipe", test -> plankRecipe(test, DEAD_PLANKS, DEAD_WOOD,
+                List.of(DEAD_LOG, STRIPPED_DEAD_LOG, STRIPPED_DEAD_WOOD),
+                List.of(PROFANE_LOG, STRIPPED_PROFANE_LOG, PROFANE_WOOD, STRIPPED_PROFANE_WOOD)));
+        register("port_plank_profane_recipe", test -> plankRecipe(test, PROFANE_PLANKS, PROFANE_WOOD,
+                List.of(PROFANE_LOG, STRIPPED_PROFANE_LOG, STRIPPED_PROFANE_WOOD),
+                List.of(DEAD_LOG, STRIPPED_DEAD_LOG, DEAD_WOOD, STRIPPED_DEAD_WOOD)));
+        register("port_plank_chiseled_recipe", PortLogGameTests::chiseledPlankRecipe);
+        register("port_plank_no_branch_recipes", PortLogGameTests::noBranchPlankRecipes);
     }
 
     private static void register(String name, Consumer<GameTestHelper> test) {
@@ -193,6 +205,99 @@ public final class PortLogGameTests implements ModInitializer {
         test.assertFalse(manager.getRecipeFor(RecipeType.CRAFTING, input, level)
                 .map(recipe -> BuiltInRegistries.ITEM.getKey(recipe.value().assemble(input).getItem()))
                 .filter(woodId::equals).isPresent(), woodId + " can be crafted from " + logId);
+    }
+
+    private static void plankRecipe(GameTestHelper test, Identifier planksId, Identifier normalWood,
+                                    List<Identifier> otherAccepted, List<Identifier> otherFamily) {
+        var wood = new ItemStack(block(test, normalWood).asItem());
+        assertPlankCraft(test, planksId, CraftingInput.of(1, 1, List.of(wood)), 4);
+        var rejectedUnlocks = new ArrayList<ItemStack>();
+        for (var id : otherAccepted) {
+            var input = new ItemStack(block(test, id).asItem());
+            assertPlankCraft(test, planksId, CraftingInput.of(1, 1, List.of(input)), 4);
+            rejectedUnlocks.add(input);
+        }
+        var rejectedInputs = new ArrayList<ItemStack>();
+        for (var id : otherFamily) {
+            rejectedInputs.add(new ItemStack(block(test, id).asItem()));
+        }
+        for (var oak : List.of(Items.OAK_LOG, Items.STRIPPED_OAK_LOG, Items.OAK_WOOD, Items.STRIPPED_OAK_WOOD)) {
+            rejectedInputs.add(new ItemStack(oak));
+        }
+        for (var input : rejectedInputs) {
+            assertNoPlankCraft(test, planksId, CraftingInput.of(1, 1, List.of(input)));
+        }
+        rejectedUnlocks.addAll(rejectedInputs);
+        rejectedUnlocks.add(new ItemStack(block(test, planksId).asItem()));
+        assertPlankUnlock(test, planksId, wood, rejectedUnlocks);
+        test.succeed();
+    }
+
+    private static void chiseledPlankRecipe(GameTestHelper test) {
+        var plank = new ItemStack(block(test, DEAD_PLANKS).asItem());
+        var profane = new ItemStack(block(test, PROFANE_PLANKS).asItem());
+        var oak = new ItemStack(Items.OAK_PLANKS);
+        var empty = ItemStack.EMPTY;
+        assertPlankCraft(test, CHISELED_DEAD_PLANKS,
+                CraftingInput.of(3, 3, List.of(plank, empty, plank, empty, plank, empty, plank, empty, plank)), 1);
+        for (var invalid : List.of(
+                CraftingInput.of(3, 3, List.of(plank, empty, plank, empty, empty, empty, plank, empty, plank)),
+                CraftingInput.of(3, 3, List.of(empty, plank, empty, plank, plank, plank, empty, plank, empty)),
+                CraftingInput.of(3, 3, List.of(plank, empty, plank, empty, profane, empty, plank, empty, plank)))) {
+            assertNoPlankCraft(test, CHISELED_DEAD_PLANKS, invalid);
+        }
+        assertPlankUnlock(test, CHISELED_DEAD_PLANKS, plank,
+                List.of(profane, oak, new ItemStack(block(test, CHISELED_DEAD_PLANKS).asItem())));
+        test.succeed();
+    }
+
+    private static void assertPlankCraft(GameTestHelper test, Identifier id, CraftingInput input, int count) {
+        var level = test.getLevel();
+        var match = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+                .orElseThrow(() -> test.assertionException(id + " recipe not found"));
+        test.assertValueEqual(match.id().identifier(), id, "plank recipe ID");
+        var output = match.value().assemble(input);
+        test.assertValueEqual(BuiltInRegistries.ITEM.getKey(output.getItem()), id, "plank recipe output item");
+        test.assertValueEqual(output.getCount(), count, "plank recipe output count");
+        var block = block(test, id);
+        test.assertTrue(output.getItem() instanceof BlockItem item && item.getBlock() == block,
+                id + " result does not place its registered block");
+        test.assertValueEqual(block.asItem(), output.getItem(), id + " block-to-item mapping");
+    }
+
+    private static void assertNoPlankCraft(GameTestHelper test, Identifier id, CraftingInput input) {
+        var level = test.getLevel();
+        test.assertTrue(level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+                .filter(recipe -> recipe.id().identifier().equals(id)).isEmpty(), id + " accepted an invalid input");
+    }
+
+    private static void assertPlankUnlock(GameTestHelper test, Identifier id, ItemStack unlock,
+                                          List<ItemStack> rejected) {
+        var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, id);
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            var inventory = player.getInventory();
+            test.assertFalse(player.getRecipeBook().contains(key), id + " starts unlocked");
+            for (var stack : rejected) {
+                inventory.setItem(0, stack);
+                CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, stack);
+                test.assertFalse(player.getRecipeBook().contains(key), id + " unlocked by " + stack);
+            }
+            inventory.setItem(0, unlock);
+            CriteriaTriggers.INVENTORY_CHANGED.trigger(player, inventory, unlock);
+            test.assertTrue(player.getRecipeBook().contains(key), id + " did not unlock on " + unlock);
+        } finally {
+            test.getLevel().getServer().getPlayerList().remove(player);
+        }
+    }
+
+    private static void noBranchPlankRecipes(GameTestHelper test) {
+        var manager = test.getLevel().getServer().getRecipeManager();
+        for (var id : List.of(logId("dead_planks_small"), logId("profane_planks_small"))) {
+            var key = ResourceKey.<Recipe<?>>create(Registries.RECIPE, id);
+            test.assertTrue(manager.byKey(key).isEmpty(), id + " branch recipe is active");
+        }
+        test.succeed();
     }
 
     private static void click(GameTestHelper test, ServerPlayer player, ItemStack stack, BlockPos pos, Direction face) {

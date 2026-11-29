@@ -5,16 +5,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BonemealSource;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -22,7 +26,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-final class ProfaneSaplingBlock extends Block implements LiquidBlockContainer {
+final class ProfaneSaplingBlock extends Block implements LiquidBlockContainer, BonemealableBlock {
     private static final VoxelShape SELECTION = box(2, 0, 2, 14, 12, 14);
     private static final Set<Identifier> SOILS = Set.of(
             Identifier.withDefaultNamespace("grass_block"), Identifier.withDefaultNamespace("dirt"),
@@ -37,6 +41,33 @@ final class ProfaneSaplingBlock extends Block implements LiquidBlockContainer {
 
     ProfaneSaplingBlock(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        var above = pos.above();
+        if (!level.isOutsideBuildHeight(above) && level.isLoaded(above)
+                && ProfaneTreeGrowth.isAirOrWater(level.getBlockState(above)) && random.nextFloat() < 0.125F) {
+            ProfaneTreeGrowth.grow(level, pos, random);
+        }
+    }
+
+    @Override
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
+        // The source consumes bone meal even when the roll or volume check fails.
+        return true;
+    }
+
+    @Override
+    public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state,
+                                     BonemealSource source) {
+        return random.nextFloat() < 0.45F;
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state,
+                                BonemealSource source) {
+        ProfaneTreeGrowth.grow(level, pos, random);
     }
 
     @Override

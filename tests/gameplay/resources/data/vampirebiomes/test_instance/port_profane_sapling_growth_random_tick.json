@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_profane_sapling_growth_random_tick",
+  "max_ticks": 1,
+  "setup_ticks": 1,
+  "structure": "vampirebiomes:profane_tree_fixture"
+}

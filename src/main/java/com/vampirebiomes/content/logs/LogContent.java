@@ -69,7 +69,7 @@ public final class LogContent implements ModInitializer {
         register("profane_vine", Blocks.VINE, properties -> new ProfaneVineBlock(
                 properties.mapColor(MapColor.TERRACOTTA_RED).noCollision().noOcclusion().replaceable().strength(0.5F)));
         register("profane_sapling", Blocks.OAK_SAPLING,
-                properties -> new ProfaneSaplingBlock(properties.noCollision().noOcclusion().strength(0F)));
+                properties -> new ProfaneSaplingBlock(properties.noCollision().noOcclusion().strength(0F).randomTicks()));
     }
 
     private static void registerBranch(String name) {

@@ -16,6 +16,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -55,6 +56,18 @@ public final class VampireHunter extends Monster {
     @Override
     protected void registerGoals() {
         super.registerGoals();
+        // Both combat roles prioritize retaliation against players, regardless of the vampire tag.
+        targetSelector.addGoal(1, new HurtByTargetGoal(this) {
+            @Override
+            public boolean canUse() {
+                return combatRole != null && getLastHurtByMob() instanceof Player && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return combatRole != null && getTarget() instanceof Player && super.canContinueToUse();
+            }
+        });
         // Bedrock assigns autonomous player targeting priority 2 for ranged and 3 for melee.
         registerTaggedPlayerGoal(2, RANGED);
         registerTaggedPlayerGoal(3, MELEE);

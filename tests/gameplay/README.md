@@ -117,6 +117,8 @@ Both PNGs are unchanged source assets. The Java model uses the vanilla cross (do
 
 - `vampirebiomes:port_vampire_hunter_tagged_player_acquisition` lets a Survival player and three Hunters tick in the server world. Neither active combat role may target the ordinary player; both must acquire the same visible player within 16 blocks once `isVampire` is added. A legacy Hunter with no combat role stays untargeted toward the player. The test reads the native target without provoking retaliation or dealing damage. It does not cover the Bedrock `vampire` entity family, target retention, or attack behavior.
 
+- `vampirebiomes:port_vampire_hunter_player_retaliation` first checks that Hunters ignore an ordinary Survival player. After native server damage, both active roles must select that player as their attacker, while a role-absent Hunter and active-role Hunters hit by a nonplayer must remain without a target. The test checks the native damage and target results and requires no damage in return.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

@@ -8,6 +8,7 @@ import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -113,6 +115,49 @@ public final class PortLogGameTests implements ModInitializer {
             branchRecipes(test, "plasmatic");
             test.succeed();
         });
+        for (int group : List.of(2, 6)) {
+            register("port_fallen_log_" + group + "_1", test -> fallenLog(test, group, 1, true, ".xxx.y", ".....y"));
+            register("port_fallen_log_" + group + "_2", test -> fallenLog(test, group, 2, false, "y.zzz.", "y....."));
+            register("port_fallen_log_" + group + "_3", test -> fallenLog(test, group, 3, true, "y.xxx.", "y....."));
+            register("port_fallen_log_" + group + "_4", test -> fallenLog(test, group, 4, false, ".zzz.y", ".....y"));
+        }
+    }
+
+    // Original Bedrock coordinates (job-78): each row is one Y layer along the long axis.
+    // Both groups have the same layout at each rotation; the third layer is entirely omitted.
+    private static void fallenLog(GameTestHelper test, int group, int rotation, boolean alongX,
+                                  String bottom, String middle) {
+        var id = logId("profane/fallen_logs/" + group + "/" + rotation);
+        var level = test.getLevel();
+        var template = level.getStructureTemplateManager().get(id)
+                .orElseThrow(() -> test.assertionException(id + " template not found"));
+        var size = new Vec3i(alongX ? 6 : 1, 3, alongX ? 1 : 6);
+        test.assertValueEqual(template.getSize(), size, id + " template dimensions");
+        var origin = new BlockPos(1, 1, 1);
+        var log = block(test, PROFANE_LOG).defaultBlockState();
+        var marker = Blocks.STONE.defaultBlockState();
+        for (int y = 0; y < size.getY(); y++) {
+            for (int cell = 0; cell < 6; cell++) {
+                test.setBlock(origin.offset(alongX ? cell : 0, y, alongX ? 0 : cell), marker);
+            }
+        }
+        var absolute = test.absolutePos(origin);
+        test.assertTrue(template.placeInWorld(level, absolute, absolute, new StructurePlaceSettings(),
+                level.getRandom(), Block.UPDATE_ALL), id + " placement failed");
+        var layers = List.of(bottom, middle, "......");
+        for (int y = 0; y < size.getY(); y++) {
+            for (int cell = 0; cell < 6; cell++) {
+                var pos = origin.offset(alongX ? cell : 0, y, alongX ? 0 : cell);
+                var expected = switch (layers.get(y).charAt(cell)) {
+                    case 'x' -> log.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
+                    case 'y' -> log.setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+                    case 'z' -> log.setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
+                    default -> marker;
+                };
+                test.assertBlockState(pos, expected);
+            }
+        }
+        test.succeed();
     }
 
     private static void registerPlasmaticPlanks() {

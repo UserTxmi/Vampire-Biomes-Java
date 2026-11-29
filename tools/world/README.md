@@ -52,6 +52,14 @@ no explicit air: omitted cells leave existing blocks alone. The converter keeps
 the saved leaf flags and uses the Java default (`false`) for `updated_bit`,
 which the source palettes omit. This slice does not add natural generation.
 
+The eight Profane Fallen Logs templates contain only Profane Logs. Place one
+with `/place template bg_vampirebiome:profane/fallen_logs/2/1 ~ ~ ~`. Use
+variant 2 or 6 and saved rotation 1–4, leaving command rotation at its default.
+Both source directories use the same filenames; the Java IDs preserve the
+source directory numbers. Bedrock log faces become Java log axes, and omitted
+cells leave existing blocks alone. This slice does not add natural generation
+or convert the other fallen-log variants, which depend on Profane Vine.
+
 To regenerate from the local archive and validate, from the repository root:
 
 ```sh
@@ -65,13 +73,15 @@ python -B tools/world/convert_structures.py --slice profane-rocks "Vampire Biome
 python -B tools/world/convert_structures.py --slice profane-ruins "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 # Profane Bushes only: 12 templates
 python -B tools/world/convert_structures.py --slice profane-bushes "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
+# Profane Fallen Logs only: 8 templates
+python -B tools/world/convert_structures.py --slice profane-fallen-logs "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/world/resources
 python -B tests/world/test_structures.py
 ```
 
 Omit `--slice` to select `dead`, or specify it once to select `dead`,
-`black-roots`, `profane-rocks`, `profane-ruins`, or `profane-bushes`. Repeating
-`--slice`, even with the same value, is a CLI error (exit status 2) and leaves
-output unchanged.
+`black-roots`, `profane-rocks`, `profane-ruins`, `profane-bushes`, or
+`profane-fallen-logs`. Repeating `--slice`, even with the same value, is a CLI
+error (exit status 2) and leaves output unchanged.
 
 The converter writes only gzip-compressed Java structure NBT (DataVersion
 5023), with the `id` and optional `properties` keys Java 26.3 expects in

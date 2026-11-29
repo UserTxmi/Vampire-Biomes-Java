@@ -6,7 +6,10 @@ import tempfile
 import unittest
 import zipfile
 
-from test_structures import PROFANE, RESOURCES, ROOT, SCARY, TOOL, locations, make_bedrock, read_java, read_nbt
+from test_structures import (
+    FALLEN_LOG_MEMBERS, FALLEN_LOGS, PROFANE, RESOURCES, ROOT, SCARY, TOOL,
+    locations, make_bedrock, read_java, read_nbt,
+)
 
 BUSHES = Path('data/bg_vampirebiome/structure/profane/bushes')
 SOURCE = '/structures/bg_vb/profane/bushes/'
@@ -42,7 +45,10 @@ class ProfaneBushes(unittest.TestCase):
             archive, output = Path(temp) / 'source.zip', Path(temp) / 'resources'
             self.write_fixture(archive)
             originals = {p: data for p, data in snapshot(RESOURCES).items() if not p.is_relative_to(BUSHES)}
-            self.assertEqual(84, len(originals))
+            fallen_logs = {path for path in originals if path.is_relative_to(FALLEN_LOGS)}
+            self.assertEqual({FALLEN_LOGS / f'{variant}/{rotation}.nbt' for variant, rotation in FALLEN_LOG_MEMBERS},
+                             fallen_logs)
+            self.assertEqual(84, len(originals.keys() - fallen_logs))
             for path, data in originals.items():
                 target = output / path
                 target.parent.mkdir(parents=True, exist_ok=True)

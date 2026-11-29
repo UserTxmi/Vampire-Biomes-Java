@@ -1,0 +1,16 @@
+{
+  "category": "misc",
+  "key": {
+    "A": "minecraft:brick"
+  },
+  "pattern": [
+    "AAA",
+    "A A",
+    "AAA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bg_vampirebiome:pot"
+  },
+  "type": "minecraft:crafting_shaped"
+}

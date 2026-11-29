@@ -71,3 +71,12 @@ python -B tests/content/test_torchiere.py
 ```
 
 The generator converts both body cuboids and the two crossed flame planes, retaining face UVs and copying the three original sprites. Java represents the undimmed flame with unshaded, emissive model elements and animates the eight original frames at two ticks each. This matches the source settings structurally; visual parity and cutout rendering still need a client check. The native recipe yields four from two `#minecraft:coals` over four sticks, with a coal-only unlock. The block has no scripted loot override, so the native loot table uses a default-style self-drop.
+
+## Decorative Pot
+
+```sh
+python -B tools/content/generate_decorative_pot.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_decorative_pot.py
+```
+
+The generator converts the four source cuboids and their face UVs, preserving the separate block and inventory sprites and all four source names. Eight bricks in a ring craft one pot, and picking up a brick unlocks the recipe. The source block has no loot declaration or scripted override, so the Java block uses a default-style self-drop. This is the decorative block, not a plant container.

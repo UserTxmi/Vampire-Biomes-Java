@@ -63,6 +63,24 @@ public final class PortContent {
                         .strength(0F).noOcclusion().lightLevel(state -> 14).mapColor(MapColor.TERRACOTTA_YELLOW)
                         .overrideDescription(torchiereDescription),
                 new Item.Properties().overrideDescription(torchiereDescription));
+        var potDescription = "block.vampirebiomes.pot";
+        registerBlock("pot", DecorativePotBlock::new, BlockBehaviour.Properties.of()
+                        .strength(0.5F).noOcclusion().mapColor(MapColor.TERRACOTTA_BROWN)
+                        .overrideDescription(potDescription),
+                new Item.Properties().overrideDescription(potDescription));
+    }
+
+    private static final class DecorativePotBlock extends Block {
+        private static final VoxelShape SHAPE = box(2, 0, 2, 14, 12, 14);
+
+        private DecorativePotBlock(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return SHAPE;
+        }
     }
 
     private static final class TorchiereBlock extends Block {

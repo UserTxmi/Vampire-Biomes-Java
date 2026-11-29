@@ -174,6 +174,8 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_profane_portals", ProfanePortalPlacementTests::placeRotations);
         register("port_torchiere_placement", TorchiereTests::placement);
         register("port_torchiere_recipe", TorchiereTests::recipe);
+        register("port_decorative_pot_placement", DecorativePotTests::placement);
+        register("port_decorative_pot_recipe", PortLogGameTests::decorativePotRecipe);
         for (int group : List.of(1, 2, 3, 4, 5, 6, 7, 8, 9)) {
             register("port_profane_dry_lake_" + group, test -> ProfaneDryLakePlacementTests.placeRotations(test, group));
         }
@@ -568,6 +570,23 @@ public final class PortLogGameTests implements ModInitializer {
         }
         assertPlankUnlock(test, CHISELED_DEAD_PLANKS, plank,
                 List.of(profane, oak, new ItemStack(block(test, CHISELED_DEAD_PLANKS).asItem())));
+        test.succeed();
+    }
+
+    private static void decorativePotRecipe(GameTestHelper test) {
+        var pot = logId("pot");
+        var brick = new ItemStack(Items.BRICK);
+        var netherBrick = new ItemStack(Items.NETHER_BRICK);
+        var empty = ItemStack.EMPTY;
+        assertPlankCraft(test, pot, CraftingInput.of(3, 3,
+                List.of(brick, brick, brick, brick, empty, brick, brick, brick, brick)), 1);
+        for (var invalid : List.of(
+                CraftingInput.of(3, 3, List.of(brick, brick, brick, brick, brick, brick, brick, brick, brick)),
+                CraftingInput.of(3, 3, List.of(brick, brick, brick, brick, empty, brick, brick, brick, empty)),
+                CraftingInput.of(3, 3, List.of(brick, brick, brick, brick, empty, brick, brick, brick, netherBrick)))) {
+            assertNoPlankCraft(test, pot, invalid);
+        }
+        assertPlankUnlock(test, pot, brick, List.of(netherBrick, new ItemStack(Items.BRICKS)));
         test.succeed();
     }
 

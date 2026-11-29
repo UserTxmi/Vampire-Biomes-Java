@@ -11,6 +11,7 @@ from test_logs import LOG_GENERATOR, LOG_NAMES, LOG_REPORT, WOOD_NAMES
 from test_plank_fences import FENCE_NAMES
 from test_plank_shapes import SHAPE_NAMES
 from test_planks import NAMES as PLANK_NAMES
+from test_plasmatic_logs import PLASMATIC_NAMES, PLASMATIC_WOOD
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +50,9 @@ BLOCK_RECIPES = {
                          f'{NS}:plasma_drop'),
     'skull_block': (['AAA', 'AAA', 'AAA'], {'A': 'minecraft:bone'}, 3, 'minecraft:bone'),
 }
-WOOD_RECIPES = {'dead_wood': f'{NS}:dead_log', 'profane_wood': f'{NS}:profane_log'}
+WOOD_RECIPES = {
+    'dead_wood': f'{NS}:dead_log', 'profane_wood': f'{NS}:profane_log', 'plasmatic_wood': f'{NS}:plasmatic_log',
+}
 WOOD_PATTERN = ['AA', 'AA']
 BONE_PATTERN = ['AAA', 'ABA', 'AAA']
 BONE_KEY = {'A': f'{NS}:plasma_drop', 'B': 'minecraft:bone'}
@@ -83,7 +86,7 @@ class JavaContentTest(unittest.TestCase):
         names = load(assets / 'lang/en_us.json')
         self.assertEqual({p.stem for p in (assets / 'items').glob('*.json')},
                          NAMES.keys() | LOG_NAMES.keys() | WOOD_NAMES.keys() | PLANK_NAMES.keys()
-                         | SHAPE_NAMES.keys() | FENCE_NAMES.keys())
+                         | SHAPE_NAMES.keys() | FENCE_NAMES.keys() | set(PLASMATIC_NAMES))
         for name, display_name in NAMES.items():
             with self.subTest(name=name):
                 block = name in BLOCK_RECIPES
@@ -145,13 +148,13 @@ class JavaContentTest(unittest.TestCase):
                     'requirements': [['has_ingredient']],
                     'rewards': {'recipes': [item]},
                 })
-        for name in WOOD_NAMES.keys() - WOOD_RECIPES.keys():
+        for name in (WOOD_NAMES.keys() | PLASMATIC_WOOD) - WOOD_RECIPES.keys():
             self.assertEqual(list(advancements.rglob(f'{name}.json')), [])
 
     @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive not available')
     def test_wood_source_recipes(self):
         with ZipFile(ARCHIVE) as archive:
-            for name in WOOD_NAMES:
+            for name in WOOD_NAMES.keys() | PLASMATIC_WOOD:
                 with self.subTest(name=name):
                     path, = (path for path in archive.namelist() if path.endswith(f'/recipes/vp/blocks/{name}.json'))
                     source = json.loads(archive.read(path).decode('utf-8-sig'))['minecraft:recipe_shaped']
@@ -207,7 +210,7 @@ class JavaContentTest(unittest.TestCase):
                         'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall', 'plasmatic_bricks_slab',
                         'plasmatic_bricks_stair', 'plasmatic_bricks_wall'],
             'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path'],
-            'axe': [*LOG_NAMES, *WOOD_NAMES, *PLANK_NAMES, *SHAPE_NAMES, *FENCE_NAMES],
+            'axe': [*LOG_NAMES, *WOOD_NAMES, *PLANK_NAMES, *SHAPE_NAMES, *FENCE_NAMES, *PLASMATIC_NAMES],
         }
         for tool, names in entries.items():
             self.assertEqual(load(data / f'minecraft/tags/block/mineable/{tool}.json'), {
@@ -224,7 +227,8 @@ class JavaContentTest(unittest.TestCase):
                 })
 
         stairs = {name for name in SHAPE_NAMES if name.endswith('_stair')}
-        for name in LOG_NAMES.keys() | WOOD_NAMES.keys() | PLANK_NAMES.keys() | stairs | FENCE_NAMES.keys():
+        self_drops = LOG_NAMES.keys() | WOOD_NAMES.keys() | PLANK_NAMES.keys() | stairs | FENCE_NAMES.keys()
+        for name in self_drops | set(PLASMATIC_NAMES):
             with self.subTest(name=name):
                 self.assertEqual(load(data / NS / f'loot_table/blocks/{name}.json'), {
                     'type': 'minecraft:block',

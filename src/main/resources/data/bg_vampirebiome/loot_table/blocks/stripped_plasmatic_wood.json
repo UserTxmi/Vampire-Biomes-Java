@@ -1,0 +1,20 @@
+{
+  "pools": [
+    {
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "name": "bg_vampirebiome:stripped_plasmatic_wood",
+          "type": "minecraft:item"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bg_vampirebiome:blocks/stripped_plasmatic_wood",
+  "type": "minecraft:block"
+}

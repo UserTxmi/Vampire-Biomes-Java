@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "bg_vampirebiome:block/plasmatic_log_top",
+    "side": "bg_vampirebiome:block/plasmatic_log_side"
+  }
+}

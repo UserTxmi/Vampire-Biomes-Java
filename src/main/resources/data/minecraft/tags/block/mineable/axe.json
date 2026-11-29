@@ -19,6 +19,10 @@
     "bg_vampirebiome:dead_planks_fence",
     "bg_vampirebiome:dead_planks_fence_gate",
     "bg_vampirebiome:profane_planks_fence",
-    "bg_vampirebiome:profane_planks_fence_gate"
+    "bg_vampirebiome:profane_planks_fence_gate",
+    "bg_vampirebiome:plasmatic_log",
+    "bg_vampirebiome:stripped_plasmatic_log",
+    "bg_vampirebiome:plasmatic_wood",
+    "bg_vampirebiome:stripped_plasmatic_wood"
   ]
 }

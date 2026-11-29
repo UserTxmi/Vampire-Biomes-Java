@@ -7,6 +7,8 @@
   "block.vampirebiomes_logs.dead_planks_slab": "Losa de tablones muertos",
   "block.vampirebiomes_logs.dead_planks_stair": "Escaleras de tablones muertos",
   "block.vampirebiomes_logs.dead_wood": "madera muerta",
+  "block.vampirebiomes_logs.plasmatic_log": "Registro plasmático",
+  "block.vampirebiomes_logs.plasmatic_wood": "Madera plasmatica",
   "block.vampirebiomes_logs.profane_log": "Registro profano",
   "block.vampirebiomes_logs.profane_planks": "Tablones profanos",
   "block.vampirebiomes_logs.profane_planks_fence": "Valla de tablones profanos",
@@ -16,6 +18,8 @@
   "block.vampirebiomes_logs.profane_wood": "Madera Profana",
   "block.vampirebiomes_logs.stripped_dead_log": "Tronco muerto despojado",
   "block.vampirebiomes_logs.stripped_dead_wood": "Madera Muerta Despojada",
+  "block.vampirebiomes_logs.stripped_plasmatic_log": "Registro plasmático despojado",
+  "block.vampirebiomes_logs.stripped_plasmatic_wood": "Madera Plasmática Despojada",
   "block.vampirebiomes_logs.stripped_profane_log": "Registro profano despojado",
   "block.vampirebiomes_logs.stripped_profane_wood": "Madera Profana Despojada"
 }

@@ -49,6 +49,7 @@ public final class LogContent implements ModInitializer {
     public void onInitialize() {
         registerPair("dead");
         registerPair("profane");
+        registerPair("plasmatic");
         var deadPlanks = registerPlanks("dead_planks");
         var profanePlanks = registerPlanks("profane_planks");
         registerPlanks("chiseled_dead_planks");

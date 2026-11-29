@@ -48,6 +48,10 @@ public final class PortLogGameTests implements ModInitializer {
     private static final Identifier STRIPPED_DEAD_WOOD = logId("stripped_dead_wood");
     private static final Identifier PROFANE_WOOD = logId("profane_wood");
     private static final Identifier STRIPPED_PROFANE_WOOD = logId("stripped_profane_wood");
+    private static final Identifier PLASMATIC_LOG = logId("plasmatic_log");
+    private static final Identifier STRIPPED_PLASMATIC_LOG = logId("stripped_plasmatic_log");
+    private static final Identifier PLASMATIC_WOOD = logId("plasmatic_wood");
+    private static final Identifier STRIPPED_PLASMATIC_WOOD = logId("stripped_plasmatic_wood");
     private static final Identifier DEAD_PLANKS = logId("dead_planks");
     private static final Identifier PROFANE_PLANKS = logId("profane_planks");
     private static final Identifier CHISELED_DEAD_PLANKS = logId("chiseled_dead_planks");
@@ -82,6 +86,15 @@ public final class PortLogGameTests implements ModInitializer {
         registerPlankShapes("profane", PROFANE_PLANKS, DEAD_PLANKS);
         registerFences("dead", DEAD_PLANKS, PROFANE_PLANKS);
         registerFences("profane", PROFANE_PLANKS, DEAD_PLANKS);
+        register("port_plasmatic_registration", test -> registration(test,
+                List.of(PLASMATIC_LOG, STRIPPED_PLASMATIC_LOG, PLASMATIC_WOOD, STRIPPED_PLASMATIC_WOOD)));
+        register("port_plasmatic_log_placement", test -> placement(test, PLASMATIC_LOG, STRIPPED_PLASMATIC_LOG));
+        register("port_plasmatic_wood_placement", test -> placement(test, PLASMATIC_WOOD, STRIPPED_PLASMATIC_WOOD));
+        register("port_plasmatic_log_stripping", test -> stripping(test, block(test, PLASMATIC_LOG), STRIPPED_PLASMATIC_LOG));
+        register("port_plasmatic_wood_stripping", test -> stripping(test, block(test, PLASMATIC_WOOD), STRIPPED_PLASMATIC_WOOD));
+        register("port_plasmatic_wood_recipe", test -> woodRecipe(test, PLASMATIC_WOOD, PLASMATIC_LOG,
+                STRIPPED_PLASMATIC_LOG, DEAD_LOG));
+        register("port_plasmatic_no_stripped_wood_recipe", PortLogGameTests::noStrippedPlasmaticWoodRecipe);
     }
 
     private static void registerFences(String family, Identifier plank, Identifier otherPlank) {
@@ -224,6 +237,19 @@ public final class PortLogGameTests implements ModInitializer {
     private static void noStrippedWoodRecipes(GameTestHelper test) {
         assertNoStrippedWoodRecipe(test, STRIPPED_DEAD_LOG, STRIPPED_DEAD_WOOD);
         assertNoStrippedWoodRecipe(test, STRIPPED_PROFANE_LOG, STRIPPED_PROFANE_WOOD);
+        test.succeed();
+    }
+
+    private static void noStrippedPlasmaticWoodRecipe(GameTestHelper test) {
+        var server = test.getLevel().getServer();
+        var recipeKey = ResourceKey.<Recipe<?>>create(Registries.RECIPE, STRIPPED_PLASMATIC_WOOD);
+        test.assertTrue(server.getRecipeManager().byKey(recipeKey).isEmpty(),
+                STRIPPED_PLASMATIC_WOOD + " deprecated recipe is active");
+        var unlockId = logId("recipes/building_blocks/stripped_plasmatic_wood");
+        test.assertTrue(server.getAdvancements().get(unlockId) == null, unlockId + " deprecated unlock is active");
+        // The absence check can pass before the stripped log itself is ported.
+        BuiltInRegistries.ITEM.getOptional(STRIPPED_PLASMATIC_LOG).ifPresent(item ->
+                assertNoStrippedWoodRecipe(test, STRIPPED_PLASMATIC_LOG, STRIPPED_PLASMATIC_WOOD));
         test.succeed();
     }
 

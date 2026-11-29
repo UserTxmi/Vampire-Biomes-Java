@@ -9,12 +9,13 @@ import unittest
 from test_plank_fences import FENCE_NAMES
 from test_plank_shapes import SHAPE_NAMES
 from test_planks import NAMES as PLANK_NAMES
+from test_plasmatic_logs import PLASMATIC_NAMES
 
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_GENERATOR = ROOT / 'tools/content/generate_logs.py'
-LOG_REPORT = ('Imported 146 resources for 4 logs, 4 wood blocks, 3 plank blocks, 4 plank shapes, '
-              'and 4 plank fences and gates.\n')
+LOG_REPORT = ('Imported 172 resources for 4 logs, 4 wood blocks, 3 plank blocks, 4 plank shapes, '
+              '4 plank fences and gates, and 4 Plasmatic logs and wood blocks.\n')
 ASSETS = ROOT / 'src/main/resources/assets'
 NS = 'bg_vampirebiome'
 LOG_NAMES = {
@@ -34,6 +35,8 @@ WOOD_TEXTURES = {
     'stripped_dead_wood': 'stripped_dead_log_side',
     'profane_wood': 'profane_log_side',
     'stripped_profane_wood': 'stripped_profane_log_side',
+    'plasmatic_wood': 'plasmatic_log_side',
+    'stripped_plasmatic_wood': 'stripped_plasmatic_log_side',
 }
 TEXTURES = {
     'dead_log': (
@@ -63,13 +66,16 @@ class LogContentTest(unittest.TestCase):
     def test_log_wood_and_plank_names_in_all_locales(self):
         for locale, index in (('en_us', 0), ('es_es', 1), ('es_mx', 1), ('pt_br', 2)):
             with self.subTest(locale=locale):
-                self.assertEqual(load(f'vampirebiomes_logs/lang/{locale}.json'), {
+                names = load(f'vampirebiomes_logs/lang/{locale}.json')
+                plasmatic_keys = {f'block.vampirebiomes_logs.{name}' for name in PLASMATIC_NAMES}
+                self.assertTrue(plasmatic_keys <= names.keys())
+                self.assertEqual({key: value for key, value in names.items() if key not in plasmatic_keys}, {
                     f'block.vampirebiomes_logs.{name}': translations[index]
                     for name, translations in (LOG_NAMES | WOOD_NAMES | PLANK_NAMES | SHAPE_NAMES | FENCE_NAMES).items()
                 })
 
     def test_log_and_wood_models_and_textures(self):
-        for name in LOG_NAMES.keys() | WOOD_NAMES.keys():
+        for name in LOG_NAMES.keys() | WOOD_NAMES.keys() | set(PLASMATIC_NAMES):
             with self.subTest(name=name):
                 ref = f'{NS}:block/{name}'
                 self.assertEqual(load(f'{NS}/items/{name}.json'), {

@@ -7,6 +7,8 @@
   "block.vampirebiomes_logs.dead_planks_slab": "Laje de Tábuas Mortas",
   "block.vampirebiomes_logs.dead_planks_stair": "Escadas de Tábuas Mortas",
   "block.vampirebiomes_logs.dead_wood": "Madeira Morta",
+  "block.vampirebiomes_logs.plasmatic_log": "Tronco Plasmático",
+  "block.vampirebiomes_logs.plasmatic_wood": "Madeira Plasmática",
   "block.vampirebiomes_logs.profane_log": "Tronco Profano",
   "block.vampirebiomes_logs.profane_planks": "Tábuas Profanas",
   "block.vampirebiomes_logs.profane_planks_fence": "Cerca de Tábuas Profanas",
@@ -16,6 +18,8 @@
   "block.vampirebiomes_logs.profane_wood": "Madeira Profana",
   "block.vampirebiomes_logs.stripped_dead_log": "Tronco Morto Descascado",
   "block.vampirebiomes_logs.stripped_dead_wood": "Madeira Morta Descascada",
+  "block.vampirebiomes_logs.stripped_plasmatic_log": "Tronco Plasmático Descascado",
+  "block.vampirebiomes_logs.stripped_plasmatic_wood": "Madeira Plasmática Descascada",
   "block.vampirebiomes_logs.stripped_profane_log": "Tronco Profano Descascado",
   "block.vampirebiomes_logs.stripped_profane_wood": "Madeira Profana Descascada"
 }

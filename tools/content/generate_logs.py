@@ -1,4 +1,4 @@
-"""Import only Dead and Profane logs, wood, and planks from the local original .mcaddon."""
+"""Import Dead and Profane log, wood, and plank resources and Plasmatic logs and wood from the local .mcaddon."""
 
 import argparse
 import json
@@ -25,7 +25,8 @@ FENCE_SOURCES = {
     f'{family}_planks_{kind}': (family, kind)
     for family in ('dead', 'profane') for kind in ('fence', 'fence_gate')
 }
-NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES)
+PLASMATIC_NAMES = ('plasmatic_log', 'stripped_plasmatic_log', 'plasmatic_wood', 'stripped_plasmatic_wood')
+NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES, *PLASMATIC_NAMES)
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 
 
@@ -161,15 +162,25 @@ def import_logs(archive):
         else:
             if kind == 'wood':
                 side = f'{prefix}{family}_log_side'
+                source_side = 'plasmatic_stripped_log_side' if name == 'stripped_plasmatic_wood' else side
                 materials = definition['components']['minecraft:material_instances']
-                if set(materials) != {'*'} or materials['*']['texture'] != f'{NAMESPACE}:{side}':
-                    raise ValueError(f'{source_definition} does not use {NAMESPACE}:{side} on all faces')
+                if set(materials) != {'*'} or materials['*']['texture'] != f'{NAMESPACE}:{source_side}':
+                    raise ValueError(f'{source_definition} does not use {NAMESPACE}:{source_side} on all faces')
                 textures = {'side': f'{NAMESPACE}:block/{side}', 'end': f'{NAMESPACE}:block/{side}'}
             else:
                 textures = {'side': f'{model}_side', 'end': f'{model}_top'}
+                if family == 'plasmatic':
+                    source_name = 'plasmatic_stripped_log' if prefix else name
+                    materials = definition['components']['minecraft:material_instances']
+                    expected = {'*': f'{NAMESPACE}:{source_name}_side',
+                                'up': f'{NAMESPACE}:{source_name}_top', 'down': f'{NAMESPACE}:{source_name}_top'}
+                    if {face: material['texture'] for face, material in materials.items()} != expected:
+                        raise ValueError(f'{source_definition} does not use the expected log side and end textures')
                 for face in ('side', 'top'):
-                    sprite = f'{name}_{face}.png'
-                    outputs[f'{ASSETS}/textures/block/{sprite}'] = archive.read(f'{rp}/textures/wypnt/vb/blocks/{sprite}')
+                    sprite = f'{name}_{face}'
+                    source_sprite = (terrain_textures[f'{NAMESPACE}:{source_name}_{face}']['textures']
+                                     if family == 'plasmatic' else f'textures/wypnt/vb/blocks/{sprite}')
+                    outputs[f'{ASSETS}/textures/block/{sprite}.png'] = archive.read(f'{rp}/{source_sprite}.png')
             for suffix in ('', '_horizontal'):
                 emit(f'{ASSETS}/models/block/{name}{suffix}.json', {
                     'parent': f'minecraft:block/cube_column{suffix}', 'textures': textures,
@@ -213,6 +224,7 @@ def import_logs(archive):
     recipes = {
         'dead_wood': ('dead_log', 'A', {'item': f'{NAMESPACE}:dead_log'}),
         'profane_wood': ('profane_log', 'A', {'item': f'{NAMESPACE}:profane_log'}),
+        'plasmatic_wood': ('plasmatic_log', 'A', {'item': f'{NAMESPACE}:plasmatic_log'}),
         'dead_planks': ('dead_wood', '#', {'tag': f'{NAMESPACE}:dead_wood'}),
         'profane_planks': ('profane_wood', '#', {'tag': f'{NAMESPACE}:profane_wood'}),
         'chiseled_dead_planks': ('dead_planks', 'X', f'{NAMESPACE}:dead_planks'),
@@ -238,6 +250,8 @@ def import_logs(archive):
             source_keys['B'] = {'item': 'minecraft:stick'}
         if recipe['key'] != source_keys or recipe['unlock'] != [{'item': unlock_item}]:
             raise ValueError(f'{item} must use {source_keys} and unlock with {unlock_item}')
+        if name == 'plasmatic_wood' and (recipe['pattern'], count) != (['AA', 'AA'], 3):
+            raise ValueError(f'{source_name} does not use the expected pattern and yield')
         if name in SHAPE_SOURCES:
             expected = (['AAA'], 6) if name.endswith('_slab') else (['A  ', 'AA ', 'AAA'], 4)
             if (recipe['pattern'], count) != expected:
@@ -302,7 +316,7 @@ def main():
         return 1
     print(f'Imported {len(outputs)} resources for {len(LOG_NAMES)} logs, {len(WOOD_NAMES)} wood blocks, '
           f'{len(PLANK_SOURCES)} plank blocks, {len(SHAPE_SOURCES)} plank shapes, '
-          f'and {len(FENCE_SOURCES)} plank fences and gates.')
+          f'{len(FENCE_SOURCES)} plank fences and gates, and {len(PLASMATIC_NAMES)} Plasmatic logs and wood blocks.')
     return 0
 
 

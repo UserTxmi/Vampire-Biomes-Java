@@ -1,6 +1,8 @@
 package com.vampirebiomes.gameplay.test;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -8,7 +10,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 
@@ -16,6 +22,7 @@ final class VampireHunterTests {
     private static final Identifier ID = Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_hunter");
     // Java save-field contract for the visual selector; Bedrock stores it as SkinID.
     private static final String VARIANT = "variant";
+    private static final String COMBAT_ROLE = "combat_role";
 
     private VampireHunterTests() {
     }
@@ -63,6 +70,75 @@ final class VampireHunterTests {
             }
         }
         test.succeed();
+    }
+
+    static void spawnRoles(GameTestHelper test) {
+        var type = hunterType(test);
+        var level = test.getLevel();
+        var pos = test.absolutePos(new BlockPos(1, 1, 1));
+        var allowed = Set.of("0/ranged", "1/melee", "2/ranged");
+        var seen = new HashSet<String>();
+        // Fixed independent seeds cover all three outcomes without pinning a particular draw to a seed.
+        for (int seed = 0; seed < 16; seed++) {
+            if (!(type.create(level, EntitySpawnReason.NATURAL) instanceof Mob hunter)) {
+                throw test.assertionException(ID + " did not create a fresh mob");
+            }
+            hunter.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            hunter.getRandom().setSeed(seed);
+            hunter.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.NATURAL, null);
+            var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            hunter.saveWithoutId(saved);
+            var tag = saved.buildResult();
+            var pair = tag.getIntOr(VARIANT, -1) + "/" + tag.getStringOr(COMBAT_ROLE, "<absent>");
+            test.assertTrue(allowed.contains(pair), "unexpected fresh Hunter skin/role pair " + pair + " (seed " + seed + ")");
+            seen.add(pair);
+        }
+        test.assertValueEqual(seen, allowed, "fresh Hunter skin/role coverage for fixed seeds");
+        test.succeed();
+    }
+
+    static void storedRoles(GameTestHelper test) {
+        var sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(9);
+        assertRestored(test, 0, "melee", sword, new ItemStack(Items.SHIELD));
+        assertRestored(test, 1, "ranged", ItemStack.EMPTY, new ItemStack(Items.TORCH, 3));
+        test.succeed();
+    }
+
+    static void legacyRoleAbsent(GameTestHelper test) {
+        for (int variant : List.of(0, 1, 2)) {
+            assertRestored(test, variant, null, new ItemStack(Items.STICK), ItemStack.EMPTY);
+        }
+        test.succeed();
+    }
+
+    private static void assertRestored(GameTestHelper test, int variant, String role, ItemStack main, ItemStack off) {
+        var type = hunterType(test);
+        var registries = test.getLevel().registryAccess();
+        var original = create(test, type);
+        original.setItemSlot(EquipmentSlot.MAINHAND, main.copy());
+        original.setItemSlot(EquipmentSlot.OFFHAND, off.copy());
+        var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        original.saveWithoutId(saved);
+        var tag = saved.buildResult();
+        tag.putInt(VARIANT, variant);
+        tag.remove(COMBAT_ROLE);
+        if (role != null) tag.putString(COMBAT_ROLE, role);
+
+        var restored = create(test, type);
+        restored.load(TagValueInput.create(ProblemReporter.DISCARDING, registries, tag));
+        var roundTrip = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        restored.saveWithoutId(roundTrip);
+        var output = roundTrip.buildResult();
+        String label = "loaded Hunter skin=" + variant + " role=" + role;
+        test.assertValueEqual(output.getIntOr(VARIANT, -1), variant, label + " skin");
+        if (role == null) {
+            test.assertFalse(output.contains(COMBAT_ROLE), label + " must not infer a missing combat role");
+        } else {
+            test.assertValueEqual(output.getStringOr(COMBAT_ROLE, "<absent>"), role, label + " persisted combat role");
+        }
+        test.assertTrue(ItemStack.matches(restored.getMainHandItem(), main), label + " changed main-hand stack");
+        test.assertTrue(ItemStack.matches(restored.getOffhandItem(), off), label + " changed offhand stack");
     }
 
     private static EntityType<?> hunterType(GameTestHelper test) {

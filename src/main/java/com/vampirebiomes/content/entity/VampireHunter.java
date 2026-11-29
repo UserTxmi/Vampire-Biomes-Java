@@ -24,8 +24,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 public final class VampireHunter extends Monster {
     private static final int VARIANT_COUNT = 3;
     private static final String VARIANT_KEY = "variant";
+    private static final String COMBAT_ROLE_KEY = "combat_role";
+    private static final String MELEE = "melee";
+    private static final String RANGED = "ranged";
     private static final EntityDataAccessor<Integer> VARIANT =
             SynchedEntityData.defineId(VampireHunter.class, EntityDataSerializers.INT);
+
+    private String combatRole;
 
     public static void register() {
         var key = ResourceKey.create(Registries.ENTITY_TYPE,
@@ -56,7 +61,10 @@ public final class VampireHunter extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
                                         EntitySpawnReason reason, SpawnGroupData data) {
         // Native summon with explicit NBT and saved entity loading do not call finalizeSpawn.
-        entityData.set(VARIANT, getRandom().nextInt(VARIANT_COUNT));
+        // One equally weighted spawn draw selects the red/ranged, green/melee, or brown/ranged pair.
+        int spawnChoice = getRandom().nextInt(VARIANT_COUNT);
+        entityData.set(VARIANT, spawnChoice);
+        combatRole = spawnChoice == 1 ? MELEE : RANGED;
         return super.finalizeSpawn(level, difficulty, reason, data);
     }
 
@@ -64,6 +72,7 @@ public final class VampireHunter extends Monster {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putInt(VARIANT_KEY, getVariant());
+        if (combatRole != null) output.putString(COMBAT_ROLE_KEY, combatRole);
     }
 
     @Override
@@ -71,5 +80,7 @@ public final class VampireHunter extends Monster {
         super.readAdditionalSaveData(input);
         int variant = input.getIntOr(VARIANT_KEY, 0);
         entityData.set(VARIANT, variant >= 0 && variant < VARIANT_COUNT ? variant : 0);
+        String role = input.getStringOr(COMBAT_ROLE_KEY, "");
+        combatRole = MELEE.equals(role) || RANGED.equals(role) ? role : null;
     }
 }

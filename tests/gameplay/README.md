@@ -107,6 +107,14 @@ The `vampirebiomes:rock_wall_*` and `vampirebiomes:mossy_rock_wall_*` GameTests 
 
 Both PNGs are unchanged source assets. The Java model uses the vanilla cross (double-sided in Java), a tip-texture item icon, and a fixed Java map color approximation. The other two tagged source variants (Profane and Plasmatic Hanging Moss) are not registered, so mixed-family support and break behavior are not covered. The four manual Profane Ruins templates use this block; no world-generation rule is added.
 
+## Vampire Hunter spawn and persistence GameTests
+
+- `vampirebiomes:port_vampire_hunter_spawn_roles` runs native fresh-spawn initialization with fixed entity RNG seeds. It requires exactly the source pairs `0/ranged`, `1/melee`, and `2/ranged` across those seeds, but does not pin a particular seed to a pair or measure spawn probabilities.
+- `vampirebiomes:port_vampire_hunter_stored_roles` loads valid `combat_role` strings paired with deliberately different skins, then checks that both fields round-trip and the stored hand stacks are unchanged, including an empty hand and a damaged stack.
+- `vampirebiomes:port_vampire_hunter_legacy_role_absent` checks that loading and saving older Hunter data does not infer a role from any skin or change the stored hand slots.
+
+These tests do not require initial equipment grants or combat AI.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

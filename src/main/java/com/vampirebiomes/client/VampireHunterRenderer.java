@@ -7,7 +7,10 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -17,12 +20,27 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
             skin("vampire_hunter"), skin("vampire_hunter_green"), skin("vampire_hunter_brown")
     };
 
+    private static final Map<VampireHunter, ShotEntry> SHOTS = new WeakHashMap<>();
+
     private final Map<VampireHunter, JumpClock> jumpClocks = new WeakHashMap<>();
     private final Map<VampireHunter, MeleeClock> meleeClocks = new WeakHashMap<>();
     private final Map<VampireHunter, ReloadEntry> reloadEntries = new WeakHashMap<>();
 
     VampireHunterRenderer(EntityRendererProvider.Context context) {
         super(context, new VampireHunterModel(context.getResourceManager()), 0.3F);
+    }
+
+    static void onArrowTracked(Entity entity) {
+        if (!(entity instanceof Projectile arrow) || arrow.getType() != EntityTypes.ARROW
+                || !(arrow.getOwner() instanceof VampireHunter hunter) || hunter.getVariant() == 1) return;
+        // Vanilla arrows spawn at the shooter's eyes, offset down by 0.1. Reject arrows already downrange
+        // or at rest when a client starts tracking them; the spawn packet does not carry their server age.
+        if (arrow.getDeltaMovement().lengthSqr() == 0
+                || arrow.distanceToSqr(hunter.getX(), hunter.getEyeY() - 0.1, hunter.getZ()) > 0.25) return;
+        var previous = SHOTS.get(hunter);
+        // A re-tracked arrow retains its server entity ID; multishot arrows delivered together share a clock.
+        if (previous != null && arrow.getId() <= previous.arrowId()) return;
+        SHOTS.put(hunter, new ShotEntry(arrow.getId(), hunter.tickCount, !hunter.onGround()));
     }
 
     @Override
@@ -44,9 +62,18 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
         state.meleeFromWalk = false;
         state.reloadTicks = Float.NaN;
         state.reloadFromJump = false;
+        state.shootingTicks = Float.NaN;
+        state.shootingFromJump = false;
         if (state.variant != 1) {
             jumpClocks.computeIfAbsent(hunter, ignored -> new JumpClock()).sample(state);
             meleeClocks.remove(hunter);
+            var shot = SHOTS.get(hunter);
+            if (shot != null) {
+                state.shootingTicks = state.ageInTicks - shot.tick();
+                state.shootingFromJump = shot.fromJump();
+                var reload = reloadEntries.get(hunter);
+                if (reload != null && reload.ageInTicks() <= shot.tick()) reloadEntries.remove(hunter);
+            }
             if (isChargedCrossbow(hunter.getMainHandItem()) || isChargedCrossbow(hunter.getOffhandItem())) {
                 reloadEntries.computeIfAbsent(hunter, ignored -> new ReloadEntry(state.ageInTicks, !state.grounded));
             } else if (!hunter.isUsingItem()) {
@@ -93,7 +120,11 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
         boolean meleeFromWalk;
         float reloadTicks = Float.NaN;
         boolean reloadFromJump;
+        float shootingTicks = Float.NaN;
+        boolean shootingFromJump;
     }
+
+    private record ShotEntry(int arrowId, int tick, boolean fromJump) {}
 
     private record ReloadEntry(float ageInTicks, boolean fromJump) {}
 

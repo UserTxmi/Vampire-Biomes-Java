@@ -88,7 +88,7 @@ final class HunterRangedCheck {
         return false;
     }
 
-    private static void setup(LivingEntityRenderer<VampireHunter, LivingEntityRenderState, ?> renderer,
+    static void setup(LivingEntityRenderer<VampireHunter, LivingEntityRenderState, ?> renderer,
                               VampireHunter hunter, float speed) {
         boolean grounded = hunter.onGround();
         float oldSpeed = hunter.walkAnimation.speed();
@@ -103,7 +103,7 @@ final class HunterRangedCheck {
         }
     }
 
-    private static Map<String, HunterMeshCheck.Pose> expected(int variant, int tick, boolean reload) {
+    static Map<String, HunterMeshCheck.Pose> expected(int variant, int tick, boolean reload) {
         double idle = ((tick / 20.0) % 122.1667) * 160;
         double idleY = -0.5 + 0.4 * sin(idle);
         double idleLeg = 2.49 + 0.5 * sin(idle + 180);

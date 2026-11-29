@@ -33,6 +33,7 @@ public final class HunterClientSmoke implements ClientModInitializer {
     private int trackingTicks;
     private HunterMeleeCheck melee;
     private HunterRangedCheck ranged;
+    private HunterShootingCheck shooting;
 
     @Override
     public void onInitializeClient() {
@@ -96,9 +97,13 @@ public final class HunterClientSmoke implements ClientModInitializer {
                 if (!melee.tick(client, renderer, hunters, geometry)) return;
                 ranged = new HunterRangedCheck();
             }
-            if (!ranged.tick(client, renderer, hunters, geometry)) return;
+            if (shooting == null) {
+                if (!ranged.tick(client, renderer, hunters, geometry)) return;
+                shooting = new HunterShootingCheck();
+            }
+            if (!shooting.tick(client, renderer, hunters, geometry)) return;
             finished = true;
-            System.out.println("Hunter client smoke PASS: dispatcher, 320 rest faces, three variant textures, locomotion, jump, melee and reload samples");
+            System.out.println("Hunter client smoke PASS: dispatcher, 320 rest faces, three variant textures, locomotion, jump, melee, reload and shooting samples");
             client.stop();
         });
     }

@@ -36,10 +36,12 @@ final class HunterLocomotion {
     private final double meleeWalkEnterBlend;
     private final double meleeExitBlend;
     private final Clip reload;
+    private final Clip shooting;
+    private final double shootingExitBlend;
 
     private HunterLocomotion(Map<String, Clip> clips, Clip jump, double enterBlend, double exitBlend,
                              Clip melee, double meleeEnterBlend, double meleeWalkEnterBlend, double meleeExitBlend,
-                             Clip reload) {
+                             Clip reload, Clip shooting, double shootingExitBlend) {
         this.clips = clips;
         this.jump = jump;
         this.enterBlend = enterBlend;
@@ -49,6 +51,8 @@ final class HunterLocomotion {
         this.meleeWalkEnterBlend = meleeWalkEnterBlend;
         this.meleeExitBlend = meleeExitBlend;
         this.reload = reload;
+        this.shooting = shooting;
+        this.shootingExitBlend = shootingExitBlend;
     }
 
     static HunterLocomotion load(ResourceManager resources) {
@@ -68,12 +72,14 @@ final class HunterLocomotion {
         var reload = clip(actionClips.getAsJsonObject("reloading"));
         var meleeController = actions.getAsJsonObject("controller");
         var meleeEntries = meleeController.getAsJsonObject("entry_states");
+        var actionStates = meleeController.getAsJsonObject("action_states");
         return new HunterLocomotion(Map.copyOf(clips), jump, entry.get("blend_transition").getAsDouble(),
                 exit.get("blend_transition").getAsDouble(), melee,
                 meleeEntries.getAsJsonObject("variant_alt").get("blend_transition").getAsDouble(),
                 meleeEntries.getAsJsonObject("walk_alt").get("blend_transition").getAsDouble(),
-                meleeController.getAsJsonObject("action_states").getAsJsonObject("attack")
-                        .get("blend_transition").getAsDouble(), reload);
+                actionStates.getAsJsonObject("attack").get("blend_transition").getAsDouble(), reload,
+                clip(actionClips.getAsJsonObject("shooting")),
+                actionStates.getAsJsonObject("shooting").get("blend_transition").getAsDouble());
     }
 
     private static JsonObject read(ResourceManager resources, Identifier id) {
@@ -120,7 +126,20 @@ final class HunterLocomotion {
         }
         double reloadSeconds = state.reloadTicks / 20.0;
         double reloadWeight = 0;
-        if (!alternate && reloadSeconds >= 0) {
+        double shootingSeconds = state.shootingTicks / 20.0;
+        double shootingWeight = 0;
+        if (!alternate && shootingSeconds >= 0 && shootingSeconds < shooting.duration + shootingExitBlend) {
+            if (shootingSeconds < shooting.duration) {
+                shootingWeight = progress(shootingSeconds, state.shootingFromJump ? exitBlend : enterBlend);
+                double outgoingJump = state.shootingFromJump ? 1 - shootingWeight : 0;
+                jumpWeight *= outgoingJump;
+                locomotionWeight = 1 - (1 - locomotionWeight) * outgoingJump;
+            } else {
+                double recovery = progress(shootingSeconds - shooting.duration, shootingExitBlend);
+                jumpWeight *= recovery;
+                locomotionWeight = 1 - (1 - locomotionWeight) * recovery;
+            }
+        } else if (!alternate && reloadSeconds >= 0) {
             // Reload layers over normal idle/walk rather than replacing those clips.
             double transition = progress(reloadSeconds, state.reloadFromJump ? exitBlend : enterBlend);
             double outgoingJump = state.reloadFromJump ? 1 - transition : 0;
@@ -148,6 +167,7 @@ final class HunterLocomotion {
         if (jumpWeight > 0) applyClip(bones, jump, jumpSeconds, jumpWeight);
         if (meleeWeight > 0) applyClip(bones, melee, meleeSeconds, meleeWeight);
         if (reloadWeight > 0) applyClip(bones, reload, reloadSeconds, reloadWeight);
+        if (shootingWeight > 0) applyClip(bones, shooting, shootingSeconds, shootingWeight);
     }
 
     private static double progress(double elapsed, double duration) {

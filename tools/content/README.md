@@ -115,4 +115,13 @@ python -B tools/content/generate_vampire_hunter_locomotion.py "Vampire Biomes Ad
 python -B tests/content/test_vampire_hunter_locomotion.py
 ```
 
-This importer writes only `assets/bg_vampirebiome/animations/entity/vampire_hunter_locomotion.json`. It resolves `idle`, `idle2`, `walk`, and `walk2` from the shared Bedrock animation library using the Hunter's client aliases. It keeps source bone names, loop flags, durations in seconds, procedural vector expressions, and numerically ordered keyframes with explicit linear interpolation. The four locomotion controller states retain their original selectors, blend settings, and transition gates, including references to out-of-scope states. The JSON is source data for later playback; it does not evaluate expressions, bind bones, register animations, or import combat and jump clips.
+This importer writes only `assets/bg_vampirebiome/animations/entity/vampire_hunter_locomotion.json`. It resolves `idle`, `idle2`, `walk`, and `walk2` from the shared Bedrock animation library using the Hunter's client aliases. It keeps source bone names, loop flags, durations in seconds, procedural vector expressions, and numerically ordered keyframes with explicit linear interpolation. The four locomotion controller states retain their original selectors, blend settings, and transition gates, including references to out-of-scope states. The JSON is source data; the locomotion importer does not import combat or jump clips.
+
+### Vampire Hunter jump data
+
+```sh
+python -B tools/content/generate_vampire_hunter_jump.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_vampire_hunter_jump.py
+```
+
+The separate importer writes only `assets/bg_vampirebiome/animations/entity/vampire_hunter_jump.json`. It preserves the non-looping 0.625-second clip, all 294 keyframes, the variant selector, and the ordered transitions and blend values for entering and leaving `jump_default`. The controller's `//` comments are ignored without changing quoted expressions. Gates that reference shooting and reloading are preserved as source data; this import does not implement those actions or jump playback.

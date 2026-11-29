@@ -31,7 +31,8 @@ PLASMATIC_NAMES = ('plasmatic_log', 'stripped_plasmatic_log', 'plasmatic_wood', 
 BRANCH_NAMES = tuple(f'{family}_branch' for family in PLANK_FAMILIES)
 AXE_NAMES = (*LOG_NAMES, *WOOD_NAMES, *PLANK_SOURCES, *SHAPE_SOURCES, *FENCE_SOURCES, *PLASMATIC_NAMES, *BRANCH_NAMES)
 VINE_NAME = 'profane_vine'
-NAMES = (*AXE_NAMES, VINE_NAME)
+SAPLING_NAME = 'profane_sapling'
+NAMES = (*AXE_NAMES, VINE_NAME, SAPLING_NAME)
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
 
 
@@ -60,8 +61,8 @@ def import_logs(archive):
     block_textures = read_json(f'{rp}/blocks.json')
     terrain_textures = read_json(f'{rp}/textures/terrain_texture.json')['texture_data']
     for name in NAMES:
-        if name == VINE_NAME:
-            source = 'profane/vine'
+        if name in (VINE_NAME, SAPLING_NAME):
+            source = f'profane/{name.removeprefix("profane_")}'
         elif name in PLANK_SOURCES:
             source = PLANK_SOURCES[name]
         elif name in SHAPE_SOURCES:
@@ -85,6 +86,20 @@ def import_logs(archive):
         if name == VINE_NAME:
             variants, item_model = import_vine(archive, bp, rp, read_json, emit, outputs,
                                                terrain_textures, definition, block_id, model)
+        elif name == SAPLING_NAME:
+            components = definition['components']
+            if (components['minecraft:geometry'] != 'minecraft:geometry.cross'
+                    or components['minecraft:material_instances'] != {
+                        '*': {'texture': block_id, 'render_method': 'alpha_test_single_sided',
+                              'ambient_occlusion': False},
+                    } or 'minecraft:loot' in components):
+                raise ValueError(f'{block_id} does not use the expected cutout cross and implicit loot')
+            item_model = import_plant_sprite(archive, bp, rp, read_json, emit, outputs,
+                                             terrain_textures, name, block_id, model)
+            emit(f'{ASSETS}/models/block/{name}.json', {
+                'parent': 'minecraft:block/cross', 'ambientocclusion': False, 'textures': {'cross': model},
+            })
+            variants = {'': {'model': model}}
         elif name in PLANK_SOURCES:
             sprite = f'textures/wypnt/vb/blocks/{name}'
             if (block_textures[block_id]['textures'] != block_id
@@ -378,13 +393,7 @@ def import_vine(archive, bp, rp, read_json, emit, outputs, terrain, definition, 
                 '*': {'texture': block_id, 'render_method': 'blend', 'ambient_occlusion': False},
             } or components['minecraft:loot'] != 'loot_tables/empty.json'):
         raise ValueError(f'{block_id} does not use the expected wall plane, material, and loot override')
-    item = read_json(f'{bp}/items/bg/profane/vine.json')['minecraft:item']
-    icon = item['components']['minecraft:icon']['textures']['default']
-    item_atlas = read_json(f'{rp}/textures/item_texture.json')['texture_data']
-    sprite = terrain[block_id]['textures']
-    if item['description']['identifier'] != block_id or icon != block_id or item_atlas[icon]['textures'] != sprite:
-        raise ValueError(f'{block_id} does not share its block sprite with its item icon')
-    outputs[f'{ASSETS}/textures/block/{VINE_NAME}.png'] = archive.read(f'{rp}/{sprite}.png')
+    item_model = import_plant_sprite(archive, bp, rp, read_json, emit, outputs, terrain, VINE_NAME, block_id, model)
     emit(f'{ASSETS}/models/block/{VINE_NAME}.json', {
         'ambientocclusion': False,
         'textures': {'vine': model, 'particle': '#vine'},
@@ -392,11 +401,23 @@ def import_vine(archive, bp, rp, read_json, emit, outputs, terrain, definition, 
             face: {'texture': '#vine', 'uv': [0, 0, 16, 16]} for face in ('north', 'south')
         }}],
     })
-    emit(f'{ASSETS}/models/item/{VINE_NAME}.json', {
+    return ({f'block_face={face}': {'model': model, **({'y': rotation} if rotation else {})}
+             for face, rotation in rotations.items()}, item_model)
+
+
+def import_plant_sprite(archive, bp, rp, read_json, emit, outputs, terrain, name, block_id, model):
+    source_name = name.removeprefix('profane_')
+    item = read_json(f'{bp}/items/bg/profane/{source_name}.json')['minecraft:item']
+    icon = item['components']['minecraft:icon']['textures']['default']
+    item_atlas = read_json(f'{rp}/textures/item_texture.json')['texture_data']
+    sprite = terrain[block_id]['textures']
+    if item['description']['identifier'] != block_id or icon != block_id or item_atlas[icon]['textures'] != sprite:
+        raise ValueError(f'{block_id} does not share its block sprite with its item icon')
+    outputs[f'{ASSETS}/textures/block/{name}.png'] = archive.read(f'{rp}/{sprite}.png')
+    emit(f'{ASSETS}/models/item/{name}.json', {
         'parent': 'minecraft:item/generated', 'textures': {'layer0': model},
     })
-    return ({f'block_face={face}': {'model': model, **({'y': rotation} if rotation else {})}
-             for face, rotation in rotations.items()}, f'{NAMESPACE}:item/{VINE_NAME}')
+    return f'{NAMESPACE}:item/{name}'
 
 
 def branch_models(emit, name, model, side, end):
@@ -458,7 +479,7 @@ def main():
     print(f'Imported {len(outputs)} resources for {len(LOG_NAMES)} logs, {len(WOOD_NAMES)} wood blocks, '
           f'{len(PLANK_SOURCES)} plank blocks, {len(SHAPE_SOURCES)} plank shapes, '
           f'{len(FENCE_SOURCES)} plank fences and gates, {len(PLASMATIC_NAMES)} Plasmatic logs and wood blocks, '
-          f'{len(BRANCH_NAMES)} branches, and 1 vine.')
+          f'{len(BRANCH_NAMES)} branches, 1 vine, and 1 sapling.')
     return 0
 
 

@@ -122,6 +122,8 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_profane_vine_placement", PortLogGameTests::profaneVinePlacement);
         register("port_profane_vine_water", PortLogGameTests::profaneVineWater);
         register("port_profane_vine_mining", PortLogGameTests::profaneVineMining);
+        register("port_profane_sapling_placement", ProfaneSaplingTests::placement);
+        register("port_profane_sapling_water", ProfaneSaplingTests::water);
         for (int group : List.of(1, 4, 5, 8, 9, 11)) {
             register("port_vined_fallen_log_" + group, test -> VinedFallenLogTests.placeRotations(test, group));
         }

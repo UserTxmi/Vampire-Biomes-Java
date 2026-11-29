@@ -11,13 +11,14 @@ from test_plank_fences import FENCE_NAMES
 from test_plank_shapes import SHAPE_NAMES
 from test_planks import NAMES as PLANK_NAMES
 from test_plasmatic_logs import PLASMATIC_NAMES, PLASMATIC_PLANK_NAMES
+from test_profane_sapling import SAPLING
 from test_profane_vine import VINE_NAMES
 
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_GENERATOR = ROOT / 'tools/content/generate_logs.py'
-LOG_REPORT = ('Imported 266 resources for 4 logs, 4 wood blocks, 4 plank blocks, 6 plank shapes, '
-              '6 plank fences and gates, 4 Plasmatic logs and wood blocks, 3 branches, and 1 vine.\n')
+LOG_REPORT = ('Imported 272 resources for 4 logs, 4 wood blocks, 4 plank blocks, 6 plank shapes, '
+              '6 plank fences and gates, 4 Plasmatic logs and wood blocks, 3 branches, 1 vine, and 1 sapling.\n')
 ASSETS = ROOT / 'src/main/resources/assets'
 NS = 'bg_vampirebiome'
 LOG_NAMES = {
@@ -69,7 +70,7 @@ class LogContentTest(unittest.TestCase):
         for locale, index in (('en_us', 0), ('es_es', 1), ('es_mx', 1), ('pt_br', 2)):
             with self.subTest(locale=locale):
                 names = load(f'vampirebiomes_logs/lang/{locale}.json')
-                archive_names = (*PLASMATIC_NAMES, *PLASMATIC_PLANK_NAMES, *BRANCH_NAMES)
+                archive_names = (*PLASMATIC_NAMES, *PLASMATIC_PLANK_NAMES, *BRANCH_NAMES, SAPLING)
                 archive_keys = {f'block.vampirebiomes_logs.{name}' for name in archive_names}
                 self.assertTrue(archive_keys <= names.keys())
                 self.assertEqual({key: value for key, value in names.items() if key not in archive_keys}, {

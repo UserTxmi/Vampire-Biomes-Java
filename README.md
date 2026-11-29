@@ -6,11 +6,11 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 17%](https://progress-bar.xyz/17/)
 
-**17% estimated overall completion** · **227 of 807 catalog entries ported (28.13%)**. Catalog coverage counts entries, not gameplay parity.
+**17% estimated overall completion** · **228 of 807 catalog entries ported (28.25%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
-| Blocks | **51 / 145** | Includes Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, and Profane Vine. Block-item forms are counted here only. |
+| Blocks | **52 / 145** | Includes Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, Profane Vine, and Profane Sapling (partial gameplay). Block-item forms are counted here only. |
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
 | [Structure templates](tools/world/README.md) | **128 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, 8 Profane Fallen Logs, and 24 Profane Vined Fallen Logs. Counts are template files, including saved variants and rotations. |
@@ -20,16 +20,18 @@ Dead and Profane Logs and Wood support axis-oriented placement and axe stripping
 
 Each branch family has two registered recipes that use the same input: one branch of that family. All six recipes were checked independently by recipe ID; player selection between recipes with the same input was not verified. Each branch family was verified to burn for 300 ticks as fuel. Natural generation is unchanged.
 
+Profane Sapling counts as one registered block, with no separate standalone item, recipe, or structure template. Placement on supported soil and replacement by flowing water were verified. This is partial gameplay coverage only: source-tree growth and flower-pot placement are not ported, and the sapling earns no natural-generation credit.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **227 / 807** from the inventory above. |
+| Catalog | 25% | **228 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion), consumables (Garlic and Beef effects), survival acquisition (crafting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 
-Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **17.03%**. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
+Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **17.06%**. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
 
 ## Build and launch
 

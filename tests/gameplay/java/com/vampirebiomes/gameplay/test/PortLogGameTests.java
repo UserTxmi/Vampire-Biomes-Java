@@ -124,6 +124,7 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_profane_vine_mining", PortLogGameTests::profaneVineMining);
         register("port_profane_sapling_placement", ProfaneSaplingTests::placement);
         register("port_profane_sapling_water", ProfaneSaplingTests::water);
+        register("port_profane_sapling_pot", ProfaneSaplingPotTests::potting);
         register("port_profane_sapling_growth_random_tick", ProfaneSaplingGrowthTests::randomGrowth);
         register("port_profane_sapling_growth_bonemeal", ProfaneSaplingGrowthTests::bonemealGrowth);
         register("port_profane_sapling_growth_rejection", ProfaneSaplingGrowthTests::rejection);

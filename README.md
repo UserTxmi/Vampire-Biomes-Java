@@ -20,14 +20,14 @@ Dead and Profane Logs and Wood support axis-oriented placement and axe stripping
 
 Each branch family has two registered recipes that use the same input: one branch of that family. All six recipes were checked independently by recipe ID; player selection between recipes with the same input was not verified. Each branch family was verified to burn for 300 ticks as fuel. Natural generation is unchanged.
 
-Profane Sapling counts as one registered block, with no separate standalone item, recipe, or structure template. Placement on supported soil, replacement by flowing water, and tree growth were verified. Growth has a 12.5% chance per random tick and a 45% chance per bone meal use, using seven existing Profane Tree templates with runtime rotations. If growth is obstructed, the placement volume is left unchanged. Flower-pot placement is not ported. Sapling growth adds no catalog entries and does not count toward natural world generation. When broken without shears, Profane Leaves have an effective 2.5% chance to drop a Profane Sapling; shears drop the leaf block itself.
+Profane Sapling counts as one registered block, with no separate standalone item, recipe, or structure template. Placement on supported soil, replacement by flowing water, and tree growth were verified. Growth has a 12.5% chance per random tick and a 45% chance per bone meal use, using seven existing Profane Tree templates with runtime rotations. If growth is obstructed, the placement volume is left unchanged. Survival insertion into and removal from a vanilla flower pot were also verified: insertion consumes one sapling, and removal returns it. Neither sapling growth nor potting adds catalog entries or counts toward natural world generation. When broken without shears, Profane Leaves have an effective 2.5% chance to drop a Profane Sapling; shears drop the leaf block itself.
 
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
 | Catalog | 25% | **272 / 807** from the inventory above. |
-| Gameplay | 35% | **2 / 7**: block interactions (shovel conversion and Profane Sapling growth), consumables (Garlic and Beef effects), survival acquisition (crafting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
+| Gameplay | 35% | **2 / 7**: block interactions (shovel conversion, Profane Sapling growth and potting), consumables (Garlic and Beef effects), survival acquisition (crafting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 

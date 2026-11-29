@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -68,8 +69,11 @@ public final class LogContent implements ModInitializer {
         registerBranch("plasmatic_branch");
         register("profane_vine", Blocks.VINE, properties -> new ProfaneVineBlock(
                 properties.mapColor(MapColor.TERRACOTTA_RED).noCollision().noOcclusion().replaceable().strength(0.5F)));
-        register("profane_sapling", Blocks.OAK_SAPLING,
+        var sapling = register("profane_sapling", Blocks.OAK_SAPLING,
                 properties -> new ProfaneSaplingBlock(properties.noCollision().noOcclusion().strength(0F).randomTicks()));
+        var potId = Identifier.fromNamespaceAndPath("bg_vampirebiome", "potted_profane_sapling");
+        registerBlock(potId, "block.vampirebiomes_pots.potted_profane_sapling", Blocks.POTTED_OAK_SAPLING,
+                properties -> new FlowerPotBlock(sapling, properties));
     }
 
     private static void registerBranch(String name) {
@@ -139,15 +143,20 @@ public final class LogContent implements ModInitializer {
                                   String tabName, Item.Properties itemProperties) {
         var id = Identifier.fromNamespaceAndPath("bg_vampirebiome", name);
         var description = "block.vampirebiomes_logs." + name;
-        var blockKey = ResourceKey.create(Registries.BLOCK, id);
-        var properties = Block.Properties.ofLegacyCopy(template).setId(blockKey).overrideDescription(description);
-        var block = Registry.register(BuiltInRegistries.BLOCK, blockKey, createBlock.apply(properties));
+        var block = registerBlock(id, description, template, createBlock);
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         var item = Registry.register(BuiltInRegistries.ITEM, itemKey,
                 new BlockItem(block, itemProperties.setId(itemKey).overrideDescription(description)));
         var tab = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace(tabName));
         CreativeModeTabEvents.modifyOutputEvent(tab).register(output -> output.accept(item));
         return block;
+    }
+
+    private static Block registerBlock(Identifier id, String description, Block template,
+                                       Function<Block.Properties, Block> createBlock) {
+        var blockKey = ResourceKey.create(Registries.BLOCK, id);
+        var properties = Block.Properties.ofLegacyCopy(template).setId(blockKey).overrideDescription(description);
+        return Registry.register(BuiltInRegistries.BLOCK, blockKey, createBlock.apply(properties));
     }
 
     private static final class WaterloggedFenceGateBlock extends FenceGateBlock implements SimpleWaterloggedBlock {

@@ -4,5 +4,5 @@
   "function": "vampirebiomes:slab_drops",
   "max_ticks": 1,
   "setup_ticks": 1,
-  "structure": "minecraft:empty"
+  "structure": "vampirebiomes:profane_ground_fixture"
 }

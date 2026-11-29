@@ -268,10 +268,13 @@ public final class RockSlabGameTests implements ModInitializer {
     }
 
     private static void drops(GameTestHelper test) {
-        var pos = new BlockPos(3, 3, 3);
+        var pos = new BlockPos(8, 3, 8);
+        assertMiningReady(test, pos);
         var player = test.makeMockServerPlayerInLevel();
         try {
             player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.setPos(Vec3.atBottomCenterOf(test.absolutePos(pos.west(2))));
+            player.setOnGround(true);
             for (String name : List.of("rocks_slab", "mossy_rocks_slab")) {
                 var slab = block(test, name);
                 var state = slab.defaultBlockState();
@@ -288,6 +291,16 @@ public final class RockSlabGameTests implements ModInitializer {
             test.getLevel().getServer().getPlayerList().remove(player);
         }
         test.succeed();
+    }
+
+    private static void assertMiningReady(GameTestHelper test, BlockPos pos) {
+        var level = test.getLevel();
+        var absolute = test.absolutePos(pos);
+        var area = new AABB(absolute).inflate(1);
+        test.assertValueEqual(test.getBounds().intersect(area), area, "Drop query inside fixture");
+        var chunk = ChunkPos.containing(absolute);
+        test.assertTrue(level.areEntitiesActuallyLoadedAndTicking(chunk), "Mining chunk not ready: " + chunk);
+        test.assertTrue(level.getGameRules().get(GameRules.BLOCK_DROPS), "Survival drop test requires block drops enabled");
     }
 
     private static void checkMining(GameTestHelper test, ServerPlayer player, BlockPos pos,
@@ -329,14 +342,8 @@ public final class RockSlabGameTests implements ModInitializer {
         checkRecipe(test, "rocks", CraftingInput.of(1, 1, List.of(cobble)), 4);
         checkRecipe(test, "mossy_rocks", CraftingInput.of(3, 3,
                 List.of(empty, cobble, empty, cobble, moss, cobble, empty, cobble, empty)), 4);
-        var level = test.getLevel();
         var pos = new BlockPos(8, 3, 8);
-        var absolute = test.absolutePos(pos);
-        var area = new AABB(absolute).inflate(1);
-        test.assertValueEqual(test.getBounds().intersect(area), area, "Drop query inside fixture");
-        var chunk = ChunkPos.containing(absolute);
-        test.assertTrue(level.areEntitiesActuallyLoadedAndTicking(chunk), "Mining chunk not ready: " + chunk);
-        test.assertTrue(level.getGameRules().get(GameRules.BLOCK_DROPS), "Survival drop test requires block drops enabled");
+        assertMiningReady(test, pos);
         for (String name : List.of("rocks", "mossy_rocks")) {
             checkUnlock(test, name, Items.COBBLESTONE, Items.MOSS_BLOCK);
             var player = test.makeMockServerPlayerInLevel();

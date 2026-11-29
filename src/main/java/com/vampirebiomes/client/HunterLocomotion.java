@@ -18,47 +18,91 @@ import net.minecraft.server.packs.resources.ResourceManager;
 final class HunterLocomotion {
     private static final Identifier RESOURCE = Identifier.fromNamespaceAndPath(
             "bg_vampirebiome", "animations/entity/vampire_hunter_locomotion.json");
+    private static final Identifier JUMP_RESOURCE = Identifier.fromNamespaceAndPath(
+            "bg_vampirebiome", "animations/entity/vampire_hunter_jump.json");
     private static final String NUMBER = "\\d+(?:\\.\\d+)?";
     // The four source clips only use this sinusoid form. Do not execute arbitrary Molang.
     private static final Pattern SINE = Pattern.compile("(-?" + NUMBER
             + ")\\+math\\.sin\\(query\\.anim_time((?:\\*-?" + NUMBER + ")+)([+-]" + NUMBER + ")?\\)\\*(-?" + NUMBER + ")");
     private final Map<String, Clip> clips;
+    private final Clip jump;
+    private final double enterBlend;
+    private final double exitBlend;
 
-    private HunterLocomotion(Map<String, Clip> clips) {
+    private HunterLocomotion(Map<String, Clip> clips, Clip jump, double enterBlend, double exitBlend) {
         this.clips = clips;
+        this.jump = jump;
+        this.enterBlend = enterBlend;
+        this.exitBlend = exitBlend;
     }
 
     static HunterLocomotion load(ResourceManager resources) {
-        try (var reader = resources.getResourceOrThrow(RESOURCE).openAsReader()) {
-            var data = JsonParser.parseReader(reader).getAsJsonObject();
-            var source = data.getAsJsonObject("clips");
-            var clips = new HashMap<String, Clip>();
-            for (var name : List.of("idle", "walk", "idle2", "walk2")) {
-                var clip = source.getAsJsonObject(name);
-                var bones = new HashMap<String, BoneTrack>();
-                for (var entry : clip.getAsJsonObject("bones").entrySet()) {
-                    var bone = entry.getValue().getAsJsonObject();
-                    bones.put(entry.getKey(), new BoneTrack(track(bone, "position", 0),
-                            track(bone, "rotation", 0), track(bone, "scale", 1)));
-                }
-                clips.put(name, new Clip(clip.get("duration_seconds").getAsDouble(),
-                        clip.get("loop").getAsBoolean(), Map.copyOf(bones)));
-            }
-            return new HunterLocomotion(Map.copyOf(clips));
-        } catch (IOException | RuntimeException exception) {
-            throw new IllegalStateException("Could not load Vampire Hunter locomotion " + RESOURCE, exception);
+        var source = read(resources, RESOURCE).getAsJsonObject("clips");
+        var clips = new HashMap<String, Clip>();
+        for (var name : List.of("idle", "walk", "idle2", "walk2")) {
+            clips.put(name, clip(source.getAsJsonObject(name)));
         }
+        var jumpData = read(resources, JUMP_RESOURCE);
+        var jump = clip(jumpData.getAsJsonObject("clip"));
+        var controller = jumpData.getAsJsonObject("controller");
+        var entry = controller.getAsJsonObject("entry_states").getAsJsonObject("variant_default");
+        var exit = controller.getAsJsonObject("jump_state");
+        return new HunterLocomotion(Map.copyOf(clips), jump, entry.get("blend_transition").getAsDouble(),
+                exit.get("blend_transition").getAsDouble());
+    }
+
+    private static JsonObject read(ResourceManager resources, Identifier id) {
+        try (var reader = resources.getResourceOrThrow(id).openAsReader()) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException | RuntimeException exception) {
+            throw new IllegalStateException("Could not load Vampire Hunter animation " + id, exception);
+        }
+    }
+
+    private static Clip clip(JsonObject source) {
+        var bones = new HashMap<String, BoneTrack>();
+        for (var entry : source.getAsJsonObject("bones").entrySet()) {
+            var bone = entry.getValue().getAsJsonObject();
+            bones.put(entry.getKey(), new BoneTrack(track(bone, "position", 0),
+                    track(bone, "rotation", 0), track(bone, "scale", 1)));
+        }
+        return new Clip(source.get("duration_seconds").getAsDouble(), source.get("loop").getAsBoolean(),
+                Map.copyOf(bones));
     }
 
     void apply(Function<String, ModelPart> bones, VampireHunterRenderer.State state) {
         boolean alternate = state.variant == 1;
         // The source's alternate branch enters walk only when grounded and not attacking.
-        // Out-of-scope states (attack, jump and crossbow actions) have no playback here.
         double walkWeight = alternate ? (state.grounded && !state.attacking && state.walkAnimationSpeed >= 0.05F ? 1 : 0)
                 : Math.clamp(state.walkAnimationSpeed / 0.2F, 0, 1);
         double seconds = state.ageInTicks / 20.0;
-        if (walkWeight < 1) applyClip(bones, clips.get(alternate ? "idle2" : "idle"), seconds, 1 - walkWeight);
-        if (walkWeight > 0) applyClip(bones, clips.get(alternate ? "walk2" : "walk"), seconds, walkWeight);
+        double jumpSeconds = state.jumpTicks / 20.0;
+        double jumpWeight = 0;
+        double locomotionWeight = 1;
+        if (!alternate && jumpSeconds >= 0) {
+            double airborneWeight = progress(jumpSeconds, enterBlend);
+            // A play-once Bedrock clip stops contributing at its end; the controller still waits for landing.
+            boolean playing = jumpSeconds < jump.duration;
+            if (state.grounded) {
+                double landingWeight = 1 - progress(state.landingTicks / 20.0, exitBlend);
+                jumpWeight = playing ? airborneWeight * landingWeight : 0;
+                locomotionWeight = 1 - airborneWeight * landingWeight;
+            } else {
+                jumpWeight = playing ? airborneWeight : 0;
+                locomotionWeight = 1 - airborneWeight;
+            }
+        }
+        if (locomotionWeight > 0) {
+            if (walkWeight < 1) applyClip(bones, clips.get(alternate ? "idle2" : "idle"), seconds,
+                    (1 - walkWeight) * locomotionWeight);
+            if (walkWeight > 0) applyClip(bones, clips.get(alternate ? "walk2" : "walk"), seconds,
+                    walkWeight * locomotionWeight);
+        }
+        if (jumpWeight > 0) applyClip(bones, jump, jumpSeconds, jumpWeight);
+    }
+
+    private static double progress(double elapsed, double duration) {
+        return duration > 0 ? Math.clamp(elapsed / duration, 0, 1) : 1;
     }
 
     private static void applyClip(Function<String, ModelPart> bones, Clip clip, double seconds, double weight) {

@@ -1,6 +1,8 @@
 package com.vampirebiomes.client;
 
 import com.vampirebiomes.content.entity.VampireHunter;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -10,6 +12,8 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
     private static final Identifier[] SKINS = {
             skin("vampire_hunter"), skin("vampire_hunter_green"), skin("vampire_hunter_brown")
     };
+
+    private final Map<VampireHunter, JumpClock> jumpClocks = new WeakHashMap<>();
 
     VampireHunterRenderer(EntityRendererProvider.Context context) {
         super(context, new VampireHunterModel(context.getResourceManager()), 0.3F);
@@ -26,6 +30,13 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
         state.variant = hunter.getVariant();
         state.grounded = hunter.onGround();
         state.attacking = hunter.isSwinging();
+        state.jumpTicks = Float.NaN;
+        state.landingTicks = Float.NaN;
+        if (state.variant != 1) {
+            jumpClocks.computeIfAbsent(hunter, ignored -> new JumpClock()).sample(state);
+        } else {
+            jumpClocks.remove(hunter);
+        }
     }
 
     @Override
@@ -41,5 +52,25 @@ final class VampireHunterRenderer extends MobRenderer<VampireHunter, VampireHunt
         int variant;
         boolean grounded;
         boolean attacking;
+        float jumpTicks;
+        float landingTicks;
+    }
+
+    private static final class JumpClock {
+        private boolean grounded;
+        private float takeoff = Float.NaN;
+        private float landing = Float.NaN;
+
+        private void sample(State state) {
+            if (state.grounded && !grounded && !Float.isNaN(takeoff)) {
+                landing = state.ageInTicks;
+            } else if (!state.grounded && grounded) {
+                takeoff = state.ageInTicks;
+                landing = Float.NaN;
+            }
+            grounded = state.grounded;
+            state.jumpTicks = (Float.isNaN(landing) ? state.ageInTicks : landing) - takeoff;
+            state.landingTicks = state.ageInTicks - landing;
+        }
     }
 }

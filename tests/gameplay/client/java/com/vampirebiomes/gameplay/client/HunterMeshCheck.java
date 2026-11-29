@@ -27,15 +27,24 @@ final class HunterMeshCheck {
 
     static void assertMesh(Model<?> model, Resource fixture) {
         model.root().resetPose();
-        assertMesh(model, fixture, Map.of(), true, "rest mesh");
+        assertMesh(model, fixture, Map.of(), null, false, "rest mesh");
     }
 
     static void assertAnimatedMesh(Model<?> model, Resource fixture, Map<String, Pose> poses, String sample) {
-        assertMesh(model, fixture, poses, false, sample);
+        assertMesh(model, fixture, poses, java.util.Set.of("right_hood", "rightLeg"), false, sample);
+    }
+
+    static void assertJumpLeg(Model<?> model, Resource fixture, Map<String, Pose> poses, String sample) {
+        assertMesh(model, fixture, poses, java.util.Set.of("rightLeg"), false, sample);
+    }
+
+    static void assertJumpLegAbsent(Model<?> model, Resource fixture, Map<String, Pose> poses, String sample) {
+        assertMesh(model, fixture, poses, java.util.Set.of("rightLeg"), true, sample);
     }
 
     private static void assertMesh(Model<?> model, Resource fixture, Map<String, Pose> poses,
-                                   boolean rest, String sample) {
+                                   java.util.Set<String> sampledBones, boolean absent, String sample) {
+        boolean rest = sampledBones == null;
         var expected = new ArrayList<List<Vertex>>();
         try (var reader = fixture.openAsReader()) {
             var source = JsonParser.parseReader(reader).getAsJsonObject();
@@ -62,7 +71,7 @@ final class HunterMeshCheck {
                 }
                 parents.put(name, transform);
                 // Sample distinct branch poses and interpolated leg motion, not a second rest-mesh assertion.
-                if (!rest && !name.equals("right_hood") && !name.equals("rightLeg")) continue;
+                if (!rest && !sampledBones.contains(name)) continue;
                 for (var value : bone.getAsJsonArray("cubes")) {
                     var cube = value.getAsJsonObject();
                     var cubeTransform = new Matrix4d(transform);
@@ -114,8 +123,9 @@ final class HunterMeshCheck {
             if (matched >= 0) expected.remove(matched);
             else if (rest) throw new AssertionError("Hunter client smoke: unexpected baked quad " + actual);
         }
-        if (!expected.isEmpty()) {
-            throw new AssertionError("Hunter client smoke: " + sample + " missing expected quads: " + expected.size());
+        if (absent ? expected.isEmpty() : !expected.isEmpty()) {
+            throw new AssertionError("Hunter client smoke: " + sample
+                    + (absent ? " repeated the mid-jump pose" : " missing expected quads: " + expected.size()));
         }
     }
 

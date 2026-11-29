@@ -12,9 +12,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -49,6 +51,8 @@ final class HunterTargetTests {
             // Deliberately mismatch the active roles and skins; a visual variant is not a combat role.
             hunters[0] = spawn(test, 1, 0, "melee");
             hunters[1] = spawn(test, 3, 1, "ranged");
+            // A non-crossbow item prevents firing without blocking target visibility.
+            hunters[1].setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
             hunters[2] = spawn(test, 5, 2, null);
             for (var hunter : hunters) {
                 test.assertTrue(hunter.hasLineOfSight(player) && hunter.distanceToSqr(player) < 16 * 16,
@@ -108,6 +112,8 @@ final class HunterTargetTests {
             hunters[2] = spawn(test, 4, 3, 2, null);
             hunters[3] = spawn(test, 2, 2, 0, "melee");
             hunters[4] = spawn(test, 4, 2, 1, "ranged");
+            hunters[1].setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
+            hunters[4].setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
             hunters[5] = spawn(test, 3, 5, 2, null);
             var nonplayer = hunters[5];
             float playerHealth = player.getHealth();
@@ -225,9 +231,102 @@ final class HunterTargetTests {
         }
     }
 
+    static void rangedAction(GameTestHelper test, String role, boolean crossbow) {
+        int tagTick = 100;
+        int endTick = 300;
+        int minimumShotInterval = 50; // Both Bedrock interval endpoints are 2.5 seconds.
+        prepareRoom(test, 12);
+        if ("melee".equals(role)) {
+            // Span the arena so melee pathfinding cannot close the gap or duck under the floating step.
+            // The eye ray to the raised player passes above the fence's collision shape.
+            for (int x = 0; x < 20; x++) test.setBlock(x, 2, 5, Blocks.OAK_FENCE);
+        }
+        var level = test.getLevel();
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        var player = (ServerPlayer) test.makeMockServerPlayer(GameType.SURVIVAL);
+        var channel = new EmbeddedChannel(connection);
+        var players = level.getServer().getPlayerList();
+        var hunter = spawn(test, 3, 1, role);
+        var bounds = test.getBounds();
+        Runnable cleanup = () -> {
+            level.getEntitiesOfClass(Projectile.class, bounds,
+                    projectile -> projectile.getOwner() == hunter).forEach(projectile -> projectile.discard());
+            hunter.discard();
+            if (players.getPlayers().contains(player)) players.remove(player);
+            channel.finishAndReleaseAll();
+        };
+        try {
+            // The raised support rules out melee contact without occluding a crossbow shot.
+            connectPlayer(test, connection, player, new BlockPos(3, 6, 12));
+            hunter.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(crossbow ? Items.CROSSBOW : Items.STICK));
+            test.assertTrue(!player.entityTags().contains(VAMPIRE_TAG) && hunter.hasLineOfSight(player)
+                            && hunter.distanceToSqr(player) < 16 * 16 && !hunter.isWithinMeleeAttackRange(player),
+                    "ranged fixture requires a visible ordinary player within 16 blocks and beyond melee reach");
+            boolean shouldFire = "ranged".equals(role) && crossbow;
+            float startingHealth = player.getHealth();
+            long[] firstShot = {-1};
+            test.onEachTick(() -> {
+                try {
+                    long tick = test.getTick();
+                    test.assertTrue(hunter.getLastHurtByMob() == null, "ranged fixture must not provoke retaliation");
+                    if ("melee".equals(role)) {
+                        test.assertValueEqual(player.getHealth(), startingHealth, "separated melee fixture lost player health");
+                        test.assertTrue(hunter.hasLineOfSight(player) && hunter.distanceToSqr(player) < 16 * 16
+                                        && !hunter.isWithinMeleeAttackRange(player),
+                                "separated melee fixture must remain visible and within range without melee contact");
+                    }
+                    if (tick <= tagTick) {
+                        test.assertTrue(hunter.getTarget() == null, "Hunter targeted an ordinary unprovoking player");
+                    }
+                    for (var shot : level.getEntitiesOfClass(Projectile.class,
+                            bounds, projectile -> projectile.getOwner() == hunter)) {
+                        test.assertTrue(shouldFire && tick > tagTick, "Hunter fired without the required role, crossbow, and target");
+                        test.assertValueEqual(shot.getType(), EntityTypes.ARROW, "Hunter projectile type");
+                        test.assertTrue(hunter.getTarget() == player && hunter.distanceToSqr(player) <= 16 * 16,
+                                "Hunter fired without the tagged player target within 16 blocks");
+                        // Remove only after observing the real shot; keep the target alive for cadence measurement.
+                        shot.discard();
+                        if (firstShot[0] < 0) {
+                            firstShot[0] = tick;
+                        } else {
+                            test.assertTrue(tick - firstShot[0] >= minimumShotInterval,
+                                    "Hunter fired again in less than 50 ticks: " + (tick - firstShot[0]));
+                            cleanup.run();
+                            test.succeed();
+                            return;
+                        }
+                    }
+                    if (tick == tagTick) {
+                        test.assertTrue(hunter.tickCount >= tagTick - 1, "Hunter did not tick in the world");
+                        player.addTag(VAMPIRE_TAG);
+                    } else if (tick == endTick) {
+                        test.assertTrue(hunter.getTarget() == (role == null ? null : player),
+                                "ranged fixture did not preserve expected target selection");
+                        if (shouldFire) {
+                            test.assertTrue(firstShot[0] >= 0, "ranged Hunter did not fire a native arrow");
+                            test.fail("ranged Hunter did not fire a second arrow within the observation window");
+                        }
+                        cleanup.run();
+                        test.succeed();
+                    }
+                } catch (RuntimeException | AssertionError failure) {
+                    cleanup.run();
+                    throw failure;
+                }
+            });
+        } catch (RuntimeException | AssertionError failure) {
+            cleanup.run();
+            throw failure;
+        }
+    }
+
     private static void prepareRoom(GameTestHelper test) {
+        prepareRoom(test, 6);
+    }
+
+    private static void prepareRoom(GameTestHelper test, int endZ) {
         for (int x = 1; x <= 5; x++) {
-            for (int z = 1; z <= 6; z++) {
+            for (int z = 1; z <= endZ; z++) {
                 test.setBlock(x, 1, z, Blocks.STONE);
                 for (int y = 2; y <= 4; y++) test.setBlock(x, y, z, Blocks.AIR);
             }
@@ -235,12 +334,16 @@ final class HunterTargetTests {
     }
 
     private static void connectPlayer(GameTestHelper test, Connection connection, ServerPlayer player, int y) {
+        connectPlayer(test, connection, player, new BlockPos(3, y, 6));
+    }
+
+    private static void connectPlayer(GameTestHelper test, Connection connection, ServerPlayer player, BlockPos pos) {
         var level = test.getLevel();
         level.getServer().getPlayerList().placeNewPlayer(connection, player,
                 CommonListenerCookie.createInitial(player.getGameProfile(), false));
         // The floating step is above melee reach but keeps the player's eyes below the GameTest barrier ceiling.
-        if (y > 2) test.setBlock(3, y - 1, 6, Blocks.STONE);
-        player.setPos(Vec3.atBottomCenterOf(test.absolutePos(new BlockPos(3, y, 6))));
+        if (pos.getY() > 2) test.setBlock(pos.below(), Blocks.STONE);
+        player.setPos(Vec3.atBottomCenterOf(test.absolutePos(pos)));
         test.assertTrue(level.players().contains(player) && !player.isCreative() && !player.isSpectator(),
                 "target fixture requires a tracked Survival player");
     }

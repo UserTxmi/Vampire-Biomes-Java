@@ -121,6 +121,8 @@ Both PNGs are unchanged source assets. The Java model uses the vanilla cross (do
 
 - `vampirebiomes:port_vampire_hunter_melee_action` checks that a Hunter ignores an ordinary, unprovoking Survival player, then approaches from outside melee reach and deals attributed damage once the player is tagged `isVampire`. It checks base attack damage of 6 separately from the Java sword modifier, not an exact equipped damage total. The `port_vampire_hunter_ranged_no_melee_action` and `port_vampire_hunter_legacy_no_melee_action` tests use the same equipped sword and skin but require no damage. The selection-only fixtures keep the player visible on an unreachable platform so their no-damage checks remain meaningful.
 
+- `vampirebiomes:port_vampire_hunter_ranged_action` starts with an uncharged vanilla crossbow and an ordinary, unprovoking Survival player. Once tagged `isVampire`, the visible player is within 16 blocks and beyond melee reach. The test observes two live `minecraft:arrow` entities owned by the Hunter, at least 50 ticks apart. The observation window bounds the test, not the exact Bedrock reload or projectile timing. Separate cases reject firing without a crossbow, for a melee Hunter holding a crossbow, and for a role-absent Hunter holding a crossbow. The selection-only tests give ranged Hunters sticks so their no-damage checks do not depend on blocking line of sight.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

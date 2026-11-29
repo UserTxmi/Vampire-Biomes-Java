@@ -1,5 +1,6 @@
 package com.vampirebiomes.content.entity;
 
+import java.util.EnumSet;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,17 +11,21 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -83,6 +88,68 @@ public final class VampireHunter extends Monster {
                 return MELEE.equals(combatRole) && super.canContinueToUse();
             }
         });
+        goalSelector.addGoal(4, new CrossbowGoal());
+    }
+
+    private final class CrossbowGoal extends Goal {
+        private static final double RANGE = 16.0;
+        private static final int SHOT_INTERVAL = 50; // Bedrock's 2.5-second ranged attack interval.
+        private long nextShotTick;
+        private InteractionHand chargingHand;
+
+        private CrossbowGoal() {
+            setFlags(EnumSet.of(Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            var target = getTarget();
+            return RANGED.equals(combatRole) && isHolding(Items.CROSSBOW) && target != null && target.isAlive()
+                    && distanceToSqr(target) <= RANGE * RANGE && getSensing().hasLineOfSight(target);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            var target = getTarget();
+            if (!canUse() || target == null) return;
+            getLookControl().setLookAt(target, 30.0F, 30.0F);
+            var hand = ProjectileUtil.getWeaponHoldingHand(VampireHunter.this, Items.CROSSBOW);
+            var stack = getItemInHand(hand);
+            if (chargingHand != null) {
+                if (chargingHand != hand || !isUsingItem() || !getUseItem().is(Items.CROSSBOW)) {
+                    stop();
+                } else if (CrossbowItem.isCharged(stack)) {
+                    releaseUsingItem();
+                    chargingHand = null;
+                }
+                return;
+            }
+            if (isUsingItem()) return;
+            if (!CrossbowItem.isCharged(stack)) {
+                // Vanilla item use charges the stack using Monster's native projectile supply.
+                startUsingItem(hand);
+                chargingHand = hand;
+            } else if (level().getGameTime() >= nextShotTick) {
+                float uncertainty = 14 - level().getDifficulty().getId() * 4;
+                ((CrossbowItem) stack.getItem()).performShooting(level(), VampireHunter.this, hand, stack,
+                        1.6F, uncertainty, target);
+                nextShotTick = level().getGameTime() + SHOT_INTERVAL;
+            }
+        }
+
+        @Override
+        public void stop() {
+            if (chargingHand != null && isUsingItem() && getUsedItemHand() == chargingHand
+                    && getUseItem().is(Items.CROSSBOW)) {
+                stopUsingItem();
+            }
+            chargingHand = null;
+        }
     }
 
     private void registerTaggedPlayerGoal(int priority, String role) {

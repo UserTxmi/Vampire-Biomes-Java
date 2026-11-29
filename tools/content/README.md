@@ -62,3 +62,12 @@ python -B tests/content/test_dark_mushroom.py
 ```
 
 The Bedrock block uses cross geometry and shares one sprite with its inventory item. The Java potted model reuses that sprite and has no separate inventory model. The base block and item names come from the archive; the potted labels are Java additions. The source block has no explicit loot table and its script references use the mushroom as an ingredient, not as a loot override. Native loot therefore uses a self-drop and vanilla-style pot plus mushroom drops.
+
+## Torchiere
+
+```sh
+python -B tools/content/generate_torchiere.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_torchiere.py
+```
+
+The generator converts both body cuboids and the two crossed flame planes, retaining face UVs and copying the three original sprites. Java represents the undimmed flame with unshaded, emissive model elements and animates the eight original frames at two ticks each. This matches the source settings structurally; visual parity and cutout rendering still need a client check. The native recipe yields four from two `#minecraft:coals` over four sticks, with a coal-only unlock. The block has no scripted loot override, so the native loot table uses a default-style self-drop.

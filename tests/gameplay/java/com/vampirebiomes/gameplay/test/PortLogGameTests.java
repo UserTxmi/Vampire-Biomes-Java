@@ -172,6 +172,8 @@ public final class PortLogGameTests implements ModInitializer {
             register("port_leafy_fallen_log_" + group, test -> VinedFallenLogTests.placeRotations(test, group, true));
         }
         register("port_profane_portals", ProfanePortalPlacementTests::placeRotations);
+        register("port_torchiere_placement", TorchiereTests::placement);
+        register("port_torchiere_recipe", TorchiereTests::recipe);
         for (int group : List.of(1, 2, 3, 4, 5, 6, 7, 8, 9)) {
             register("port_profane_dry_lake_" + group, test -> ProfaneDryLakePlacementTests.placeRotations(test, group));
         }

@@ -1,0 +1,17 @@
+{
+  "category": "misc",
+  "key": {
+    "A": "minecraft:stick",
+    "B": "#minecraft:coals"
+  },
+  "pattern": [
+    "BB",
+    "AA",
+    "AA"
+  ],
+  "result": {
+    "count": 4,
+    "id": "bg_vampirebiome:torchiere"
+  },
+  "type": "minecraft:crafting_shaped"
+}

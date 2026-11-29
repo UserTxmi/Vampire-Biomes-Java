@@ -1,0 +1,232 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            0,
+            16,
+            4,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            12,
+            3,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            12,
+            3,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            12,
+            3,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            0,
+            12,
+            4,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            12,
+            3,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        13,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            0,
+            12,
+            6,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            6,
+            3,
+            12,
+            10
+          ]
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            6,
+            3,
+            12,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            6,
+            3,
+            12,
+            10
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            6,
+            10,
+            12,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            6,
+            3,
+            12,
+            10
+          ]
+        }
+      },
+      "from": [
+        5,
+        10,
+        5
+      ],
+      "to": [
+        11,
+        17,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#flame",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#flame",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0,
+        14,
+        8
+      ],
+      "light_emission": 15,
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          8,
+          22,
+          8
+        ]
+      },
+      "shade": false,
+      "to": [
+        16,
+        30,
+        8
+      ]
+    },
+    {
+      "faces": {
+        "north": {
+          "texture": "#flame",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#flame",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "from": [
+        0,
+        14,
+        8
+      ],
+      "light_emission": 15,
+      "rotation": {
+        "angle": -45,
+        "axis": "y",
+        "origin": [
+          8,
+          22,
+          8
+        ]
+      },
+      "shade": false,
+      "to": [
+        16,
+        30,
+        8
+      ]
+    }
+  ],
+  "textures": {
+    "body": "bg_vampirebiome:block/torchiere",
+    "flame": "bg_vampirebiome:block/torchiere_flame",
+    "particle": "#body"
+  }
+}

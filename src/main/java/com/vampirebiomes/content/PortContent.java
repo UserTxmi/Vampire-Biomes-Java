@@ -3,6 +3,7 @@ package com.vampirebiomes.content;
 import com.vampirebiomes.content.ground.ProfaneGround;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -12,6 +13,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
@@ -21,6 +24,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class PortContent {
     private static final String NAMESPACE = "bg_vampirebiome";
@@ -53,6 +58,36 @@ public final class PortContent {
             }
         }, BlockBehaviour.Properties.of().strength(0.65F).sound(SoundType.GRAVEL).mapColor(MapColor.TERRACOTTA_LIGHT_GRAY),
                 new Item.Properties().useBlockDescriptionPrefix());
+        var torchiereDescription = "block.vampirebiomes.torchiere";
+        registerBlock("torchiere", TorchiereBlock::new, BlockBehaviour.Properties.of()
+                        .strength(0F).noOcclusion().lightLevel(state -> 14).mapColor(MapColor.TERRACOTTA_YELLOW)
+                        .overrideDescription(torchiereDescription),
+                new Item.Properties().overrideDescription(torchiereDescription));
+    }
+
+    private static final class TorchiereBlock extends Block {
+        private static final VoxelShape SHAPE = box(5, 0, 5, 11, 16, 11);
+
+        private TorchiereBlock(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            return context.getClickedFace() == Direction.UP
+                    && !context.getLevel().getBlockState(context.getClickedPos().below()).is(this)
+                    ? defaultBlockState() : null;
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return SHAPE;
+        }
+
+        @Override
+        protected int getLightDampening(BlockState state) {
+            return 0;
+        }
     }
 
     private static void registerWall(String name) {

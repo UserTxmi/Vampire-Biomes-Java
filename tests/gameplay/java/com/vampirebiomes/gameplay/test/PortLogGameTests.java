@@ -176,6 +176,10 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_torchiere_recipe", TorchiereTests::recipe);
         register("port_decorative_pot_placement", DecorativePotTests::placement);
         register("port_decorative_pot_recipe", PortLogGameTests::decorativePotRecipe);
+        register("port_profane_chest_recipe", PortLogGameTests::profaneChestRecipe);
+        register("port_profane_chest_inventory", ProfaneChestTests::inventory);
+        register("port_profane_chest_facing", ProfaneChestTests::facing);
+        register("port_profane_chest_round_trip", ProfaneChestTests::roundTrip);
         for (int group : List.of(1, 2, 3, 4, 5, 6, 7, 8, 9)) {
             register("port_profane_dry_lake_" + group, test -> ProfaneDryLakePlacementTests.placeRotations(test, group));
         }
@@ -570,6 +574,24 @@ public final class PortLogGameTests implements ModInitializer {
         }
         assertPlankUnlock(test, CHISELED_DEAD_PLANKS, plank,
                 List.of(profane, oak, new ItemStack(block(test, CHISELED_DEAD_PLANKS).asItem())));
+        test.succeed();
+    }
+
+    private static void profaneChestRecipe(GameTestHelper test) {
+        var id = logId("profane_chest");
+        var plank = new ItemStack(block(test, PROFANE_PLANKS));
+        var chest = new ItemStack(Items.CHEST);
+        var other = new ItemStack(Items.OAK_PLANKS);
+        assertPlankCraft(test, id, CraftingInput.of(3, 3,
+                List.of(plank, plank, plank, plank, chest, plank, plank, plank, plank)), 1);
+        for (var invalid : List.of(
+                CraftingInput.of(3, 3, List.of(plank, plank, plank, plank, ItemStack.EMPTY, plank, plank, plank, plank)),
+                CraftingInput.of(3, 3, List.of(plank, plank, plank, plank, plank, chest, plank, plank, plank)),
+                CraftingInput.of(3, 3, List.of(plank, plank, plank, plank, chest, plank, plank, plank, other)),
+                CraftingInput.of(3, 3, List.of(other, other, other, other, chest, other, other, other, other)))) {
+            assertNoPlankCraft(test, id, invalid);
+        }
+        assertPlankUnlock(test, id, plank, List.of(chest, other));
         test.succeed();
     }
 

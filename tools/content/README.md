@@ -80,3 +80,12 @@ python -B tests/content/test_decorative_pot.py
 ```
 
 The generator converts the four source cuboids and their face UVs, preserving the separate block and inventory sprites and all four source names. Eight bricks in a ring craft one pot, and picking up a brick unlocks the recipe. The source block has no loot declaration or scripted override, so the Java block uses a default-style self-drop. This is the decorative block, not a plant container.
+
+## Profane Chest
+
+```sh
+python -B tools/content/generate_profane_chest.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_profane_chest.py
+```
+
+The model uses the closed geometry and skin of the Bedrock chest entity, not its invisible placement block or the chest boat. The Java model is static: lid motion and Bedrock hit effects are not reproduced, and client rendering still needs a visual check. The inventory icon and four names come from the archive. Eight Profane Planks around a vanilla chest craft one Profane Chest; only Profane Planks unlock the recipe. Bedrock's destruction event spawns one chest item. The Java block loot table handles only that item; the native container is responsible for dropping its stored contents. The Bedrock world-spawn inventory loot table is not a block-break table and is not imported here.

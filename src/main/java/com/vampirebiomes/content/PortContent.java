@@ -1,5 +1,6 @@
 package com.vampirebiomes.content;
 
+import com.vampirebiomes.content.chest.ProfaneChestBlock;
 import com.vampirebiomes.content.ground.ProfaneGround;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
@@ -68,6 +69,12 @@ public final class PortContent {
                         .strength(0.5F).noOcclusion().mapColor(MapColor.TERRACOTTA_BROWN)
                         .overrideDescription(potDescription),
                 new Item.Properties().overrideDescription(potDescription));
+        var chestDescription = "block.vampirebiomes.profane_chest";
+        var chest = registerBlock("profane_chest", ProfaneChestBlock::new, BlockBehaviour.Properties.of()
+                        .strength(2.5F).sound(SoundType.WOOD).noOcclusion().mapColor(MapColor.TERRACOTTA_RED)
+                        .overrideDescription(chestDescription),
+                new Item.Properties().overrideDescription(chestDescription));
+        ProfaneChestBlock.registerEntityType(chest);
     }
 
     private static final class DecorativePotBlock extends Block {
@@ -129,7 +136,7 @@ public final class PortContent {
         registerBlock(name, Block::new, properties, new Item.Properties().useBlockDescriptionPrefix());
     }
 
-    private static void registerBlock(String name, Function<BlockBehaviour.Properties, Block> factory,
+    private static Block registerBlock(String name, Function<BlockBehaviour.Properties, Block> factory,
                                       BlockBehaviour.Properties properties, Item.Properties itemProperties) {
         var id = Identifier.fromNamespaceAndPath(NAMESPACE, name);
         var blockKey = ResourceKey.create(Registries.BLOCK, id);
@@ -137,5 +144,6 @@ public final class PortContent {
         // Fabric Registry Sync indexes block states and tracks the matching BlockItem.
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, itemProperties.setId(itemKey)));
+        return block;
     }
 }

@@ -106,4 +106,13 @@ python -B tools/content/generate_vampire_hunter_geometry.py "Vampire Biomes Add-
 python -B tests/content/test_vampire_hunter_geometry.py
 ```
 
-The separate geometry generator writes only `assets/bg_vampirebiome/models/entity/vampire_hunter.json`. It resolves the active render controller, selects its sole default geometry, and emits the 128×128 atlas size and the 26 bones in parent-first order. Bone pivots are parent-local (the root is model-local); cube origins, cube pivots, and locators are bone-local. Coordinates remain in Bedrock Y-up model units, with local differences rounded to six decimal places. The format keeps source rotation angles in degrees, signed inflation, and per-face `[u0, v0, u1, v1]` endpoints in atlas pixels, including reversed endpoints and zero-size planes. A future client baker must apply the coordinate-basis transform and render the declared faces. The JSON is conversion data, not a vanilla baked model; no client renderer or animations are registered.
+The separate geometry generator writes only `assets/bg_vampirebiome/models/entity/vampire_hunter.json`. It resolves the active render controller, selects its sole default geometry, and emits the 128×128 atlas size and the 26 bones in parent-first order. Bone pivots are parent-local (the root is model-local); cube origins, cube pivots, and locators are bone-local. Coordinates remain in Bedrock Y-up model units, with local differences rounded to six decimal places. The format keeps source rotation angles in degrees, signed inflation, and per-face `[u0, v0, u1, v1]` endpoints in atlas pixels, including reversed endpoints and zero-size planes. A future client baker must apply the coordinate-basis transform and render the declared faces. The JSON is conversion data, not a vanilla baked model.
+
+### Vampire Hunter locomotion data
+
+```sh
+python -B tools/content/generate_vampire_hunter_locomotion.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_vampire_hunter_locomotion.py
+```
+
+This importer writes only `assets/bg_vampirebiome/animations/entity/vampire_hunter_locomotion.json`. It resolves `idle`, `idle2`, `walk`, and `walk2` from the shared Bedrock animation library using the Hunter's client aliases. It keeps source bone names, loop flags, durations in seconds, procedural vector expressions, and numerically ordered keyframes with explicit linear interpolation. The four locomotion controller states retain their original selectors, blend settings, and transition gates, including references to out-of-scope states. The JSON is source data for later playback; it does not evaluate expressions, bind bones, register animations, or import combat and jump clips.

@@ -1,5 +1,6 @@
 package com.vampirebiomes.gameplay.test;
 
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,15 +33,23 @@ final class ProfaneShortGrassTests {
     }
 
     static void placement(GameTestHelper test, Identifier id) {
+        placement(test, id, List.of());
+    }
+
+    static void placement(GameTestHelper test, Identifier id, List<Identifier> additionalSoils) {
         var grass = grass(test, id);
-        test.assertValueEqual(new ItemStack(grass).getMaxStackSize(), 64, "grass item stack limit");
+        test.assertValueEqual(new ItemStack(grass).getMaxStackSize(), 64, "plant item stack limit");
+        var soils = new ArrayList<>(List.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL,
+                Blocks.COARSE_DIRT, Blocks.ROOTED_DIRT, Blocks.MYCELIUM, block(test, id("profane_dirt")),
+                block(test, id("profane_dirt_bones"))));
+        for (var soil : additionalSoils) {
+            soils.add(block(test, soil));
+        }
         var level = test.getLevel();
         var player = test.makeMockServerPlayerInLevel();
         try {
             prepare(test, player);
-            for (var soil : List.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.PODZOL, Blocks.COARSE_DIRT,
-                    Blocks.ROOTED_DIRT, Blocks.MYCELIUM, block(test, id("profane_dirt")),
-                    block(test, id("profane_dirt_bones")))) {
+            for (var soil : soils) {
                 test.setBlock(POS, Blocks.AIR);
                 test.setBlock(POS.below(), soil);
                 var held = new ItemStack(grass, 2);

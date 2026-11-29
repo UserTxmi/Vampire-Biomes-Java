@@ -74,13 +74,15 @@ public final class LogContent implements ModInitializer {
                 properties.mapColor(MapColor.TERRACOTTA_RED).noCollision().noOcclusion().replaceable().strength(0.5F)));
         registerSapling("profane_sapling", ProfaneTreeGrowth.Family.PROFANE);
         registerSapling("dead_sapling", ProfaneTreeGrowth.Family.DEAD);
-        registerGrass("profane_short_grass");
-        registerGrass("profane_long_grass");
+        registerSoilPlant("profane_short_grass", MapColor.TERRACOTTA_BROWN);
+        registerSoilPlant("profane_long_grass", MapColor.TERRACOTTA_BROWN);
+        registerSoilPlant("profane_bush", MapColor.TERRACOTTA_RED);
+        registerSoilPlant("messy_profane_bush", MapColor.TERRACOTTA_RED);
     }
 
-    private static void registerGrass(String name) {
+    private static void registerSoilPlant(String name, MapColor color) {
         register(name, Blocks.SHORT_GRASS, properties -> new SoilPlantBlock(properties
-                .mapColor(MapColor.TERRACOTTA_BROWN).noCollision().noOcclusion().replaceable().strength(0F)
+                .mapColor(color).noCollision().noOcclusion().replaceable().strength(0F)
                 .pushReaction(PushReaction.POPPED)));
     }
 

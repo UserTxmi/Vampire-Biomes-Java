@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "vampirebiomes:hunter_midnight",
+  "function": "vampirebiomes:port_vampire_hunter_density_chunks",
+  "max_ticks": 20,
+  "setup_ticks": 5,
+  "sky_access": true,
+  "structure": "vampirebiomes:profane_ground_fixture"
+}

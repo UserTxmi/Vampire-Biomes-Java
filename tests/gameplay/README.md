@@ -149,6 +149,16 @@ These checks do not cover Silk Touch fallback, ambience, natural generation, or 
 
 The four `port_vampire_hunter_natural_*` cases exercise Java 26.3’s public `SpawnPlacements` API with the `NATURAL` reason. They use the Bedrock Hunter spawn rule’s four allowed grass blocks, nearby Dirt controls, an open column versus solid overhead cover, and measured light levels 0, 5, and 6. The twilight case verifies that thunder actually lowers vanilla local brightness across the cutoff but does not make that position eligible. Each rejection has a valid vanilla on-ground fixture, so the unregistered predicate’s permissive default cannot pass. These are placement checks only: they do not exercise biome spawn lists, herd size, density, cadence, or natural generation.
 
+## Vampire Hunter biome spawn-list registry GameTest
+
+`port_vampire_hunter_biome_spawn_lists` reads the registered 26.3 biome attributes. Job-167 resolved the Bedrock tag filter against 89 biome definitions: 75 accepted IDs and 14 rejected IDs. Intersecting those IDs—not the tag names—with the 67 installed Java biome IDs yields 34 accepted exact matches (including `minecraft:ocean` and `minecraft:meadow`) and seven rejected exact matches (including `minecraft:river` and `minecraft:deep_dark`). The test expects one Monster entry (weight 10, herd 2–5) in each of those 34 biomes and none in any other biome or category. The 41 accepted Bedrock IDs without an exact Java match remain unmapped; no renamed or related biome is substituted.
+
+Run `./gradlew.bat --gradle-user-home .local/gradle runGameTest` from the repository root. The registry test is expected RED until biome integration. Do not activate the entries before the source surface density limit of 2 has a separately verified native implementation; Java’s spawn potential and Monster category caps are not an exact per-Hunter count. A data-only mapping does not satisfy the registry test or demonstrate natural spawning.
+
+## Vampire Hunter surface density GameTests
+
+The `port_vampire_hunter_density_*` cases call the registered natural placement predicate, using actual Hunters initialized and inserted in the server world. They check allowance at 0/1 and rejection at 2, the square of chunk offsets −4 through +4 (including diagonal and mixed-axis negatives), and spawn-origin classification: a structure Hunter does not count toward the surface cap, while a surface Hunter moved under a roof still counts after a native save/load round trip. Each case starts with an empty loaded 9×9 Hunter census and removes its entities and temporary chunk tickets. These tests do not infer spawn-egg contribution, unloaded-entity parity, or natural spawn cadence.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

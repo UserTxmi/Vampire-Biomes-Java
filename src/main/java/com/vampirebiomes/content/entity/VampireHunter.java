@@ -2,6 +2,7 @@ package com.vampirebiomes.content.entity;
 
 import java.util.EnumSet;
 import java.util.Set;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.BlockPos;
@@ -13,6 +14,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.attribute.EnvironmentAttributes;
@@ -36,12 +38,15 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
 
 public final class VampireHunter extends Monster {
     private static final Set<Identifier> NATURAL_CUSTOM_SUBSTRATES = Set.of(
@@ -51,12 +56,18 @@ public final class VampireHunter extends Monster {
     private static final int VARIANT_COUNT = 3;
     private static final String VARIANT_KEY = "variant";
     private static final String COMBAT_ROLE_KEY = "combat_role";
+    private static final String NATURAL_SURFACE_ORIGIN_KEY = "natural_surface_origin";
+    private static final int SURFACE_DENSITY_RADIUS = 4;
+    private static final int SURFACE_DENSITY_CAP = 2;
+    private static final TagKey<Biome> NATURAL_BIOMES = TagKey.create(Registries.BIOME,
+            Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_hunter_spawns"));
     private static final String MELEE = "melee";
     private static final String RANGED = "ranged";
     private static final EntityDataAccessor<Integer> VARIANT =
             SynchedEntityData.defineId(VampireHunter.class, EntityDataSerializers.INT);
 
     private String combatRole;
+    private boolean naturalSurfaceOrigin;
 
     public static void register() {
         var key = ResourceKey.create(Registries.ENTITY_TYPE,
@@ -70,6 +81,7 @@ public final class VampireHunter extends Monster {
         SpawnPlacements.register(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.WORLD_SURFACE,
                 (entityType, level, reason, pos, random) -> reason != EntitySpawnReason.NATURAL
                         || canSpawnNaturally(level, pos));
+        BiomeModifications.addSpawn(context -> context.hasTag(NATURAL_BIOMES), MobCategory.MONSTER, type, 10, 2, 5);
 
         var eggKey = ResourceKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_hunter_spawn_egg"));
@@ -85,7 +97,7 @@ public final class VampireHunter extends Monster {
                 && !NATURAL_CUSTOM_SUBSTRATES.contains(BuiltInRegistries.BLOCK.getKey(ground.getBlock()))) {
             return false;
         }
-        if (!level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, pos).equals(pos)) {
+        if (!isSurface(level, pos)) {
             return false;
         }
 
@@ -101,7 +113,32 @@ public final class VampireHunter extends Monster {
         }
         int skyDarken = (int) (Level.MAX_BRIGHTNESS - attribute.sanitizeValue(sky));
         // The light engine combines block light and daylight-adjusted skylight, both nonnegative.
-        return level.getMaxLocalRawBrightness(pos, skyDarken) <= 5;
+        return level.getMaxLocalRawBrightness(pos, skyDarken) <= 5 && belowSurfaceDensityCap(level, pos);
+    }
+
+    private static boolean isSurface(ServerLevelAccessor level, BlockPos pos) {
+        return level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, pos).equals(pos);
+    }
+
+    private static boolean belowSurfaceDensityCap(ServerLevelAccessor level, BlockPos pos) {
+        var center = ChunkPos.containing(pos);
+        int minX = center.x() - SURFACE_DENSITY_RADIUS;
+        int minZ = center.z() - SURFACE_DENSITY_RADIUS;
+        int maxX = center.x() + SURFACE_DENSITY_RADIUS;
+        int maxZ = center.z() + SURFACE_DENSITY_RADIUS;
+        var min = new ChunkPos(minX, minZ);
+        var max = new ChunkPos(maxX, maxZ);
+        var server = level.getLevel();
+        var area = new AABB(min.getMinBlockX(), server.getMinY(), min.getMinBlockZ(),
+                max.getMaxBlockX() + 1, server.getMaxY() + 1, max.getMaxBlockZ() + 1);
+        // Loaded-entity query only. Check the entity's own chunk since its hitbox can straddle an edge.
+        return server.getEntitiesOfClass(VampireHunter.class, area, hunter -> {
+            if (!hunter.isAlive() || !hunter.naturalSurfaceOrigin) {
+                return false;
+            }
+            var chunk = ChunkPos.containing(hunter.blockPosition());
+            return chunk.x() >= minX && chunk.x() <= maxX && chunk.z() >= minZ && chunk.z() <= maxZ;
+        }).size() < SURFACE_DENSITY_CAP;
     }
 
     private VampireHunter(EntityType<? extends VampireHunter> type, Level level) {
@@ -237,6 +274,7 @@ public final class VampireHunter extends Monster {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
                                         EntitySpawnReason reason, SpawnGroupData data) {
+        naturalSurfaceOrigin = reason == EntitySpawnReason.NATURAL && isSurface(level, blockPosition());
         // Native summon with explicit NBT and saved entity loading do not call finalizeSpawn.
         // One equally weighted spawn draw selects the red/ranged, green/melee, or brown/ranged pair.
         int spawnChoice = getRandom().nextInt(VARIANT_COUNT);
@@ -255,10 +293,12 @@ public final class VampireHunter extends Monster {
         super.addAdditionalSaveData(output);
         output.putInt(VARIANT_KEY, getVariant());
         if (combatRole != null) output.putString(COMBAT_ROLE_KEY, combatRole);
+        if (naturalSurfaceOrigin) output.putBoolean(NATURAL_SURFACE_ORIGIN_KEY, true);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
+        naturalSurfaceOrigin = input.getBooleanOr(NATURAL_SURFACE_ORIGIN_KEY, false);
         String role = input.getStringOr(COMBAT_ROLE_KEY, "");
         combatRole = MELEE.equals(role) || RANGED.equals(role) ? role : null;
         // Apply the role default before vanilla restores explicit saved attributes.

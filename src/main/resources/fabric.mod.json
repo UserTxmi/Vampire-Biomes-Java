@@ -15,6 +15,7 @@
     ],
     "client": ["com.vampirebiomes.client.VampireBiomesClient"]
   },
+  "mixins": ["vampirebiomes.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric-api": ">=${fabric_api_version}",

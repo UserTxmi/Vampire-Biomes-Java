@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -136,9 +137,11 @@ public final class PortContent {
 
     private static void registerPlasmaSword() {
         var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, "plasma_sword"));
-        // Durability sets the native stack limit to one. Combat and repair rules are separate slices.
+        var repairItems = TagKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(NAMESPACE, "plasma_sword_repair_materials"));
+        // Durability sets the native stack limit to one.
         var sword = Registry.register(BuiltInRegistries.ITEM, key,
-                new Item(new Item.Properties().setId(key).durability(500).enchantable(15)));
+                new Item(new Item.Properties().setId(key).durability(500).enchantable(15).repairable(repairItems)));
         var combat = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("combat"));
         CreativeModeTabEvents.modifyOutputEvent(combat).register(output -> output.accept(sword));
     }

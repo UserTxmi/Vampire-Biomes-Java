@@ -23,7 +23,8 @@
       "com.vampirebiomes.gameplay.test.HangingMossGameTests",
       "com.vampirebiomes.gameplay.test.ProfaneRuinsGameTests",
       "com.vampirebiomes.gameplay.test.ProfaneBushGameTests",
-      "com.vampirebiomes.gameplay.test.PlasmaSwordTests"
+      "com.vampirebiomes.gameplay.test.PlasmaSwordTests",
+      "com.vampirebiomes.gameplay.test.PlasmaSwordRepairTests"
     ]
   },
   "depends": {

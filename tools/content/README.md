@@ -63,6 +63,15 @@ python -B tests/content/test_ritual_fountain.py
 
 The importer writes five models selected by liquid level, with no additional geometry for the half-level flag. It keeps the source planes, including the coincident pair at level 1, and keeps signed UV endpoints while omitting faces with zero UV area. The block item uses the level-0 model. Both the Fountain PNG and the distinct Runic particle PNG are copied unchanged, along with four localized names. These static checks do not verify in-client cutout rendering, coincident-plane ordering, or particle behavior.
 
+## Runic Block assets
+
+```sh
+python -B tools/content/generate_runic_blocks.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B -m unittest discover -s tests/content -p test_runic_blocks.py -v
+```
+
+Generate the Ritual Fountain assets first for a fresh output directory. The Runic Block importer resolves both block definitions by identifier and looks up their terrain atlas entries. It verifies the shared base PNG byte for byte without rewriting it and copies the activated PNG unchanged. It writes two blockstates, four models, and four locale files. Opposite facings share rotations, and both activated breakability states use the same appearance. No items, animations, or recipes are generated.
+
 ## Plasma Bottle assets
 
 ```sh

@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "bg_vampirebiome:block/runic_block_activated"
+    },
+    "facing=east": {
+      "model": "bg_vampirebiome:block/runic_block_activated_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "bg_vampirebiome:block/runic_block_activated_horizontal",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "bg_vampirebiome:block/runic_block_activated_horizontal",
+      "x": 90
+    },
+    "facing=up": {
+      "model": "bg_vampirebiome:block/runic_block_activated"
+    },
+    "facing=west": {
+      "model": "bg_vampirebiome:block/runic_block_activated_horizontal",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -26,6 +26,7 @@ final class RitualFountainBlock extends Block {
     private static final IntegerProperty LIQUID_LEVEL = IntegerProperty.create("liquid_level", 0, CAPACITY);
     private static final BooleanProperty HALF_LEVEL = BooleanProperty.create("half_level");
     private static final Identifier PLASMA_BOTTLE = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_bottle");
+    private static final Identifier PLASMA_SACK = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_sack");
     private static final Identifier PLASMA_DROP = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_drop");
 
     RitualFountainBlock(Properties properties) {
@@ -56,7 +57,9 @@ final class RitualFountainBlock extends Block {
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                          Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND || !PLASMA_BOTTLE.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
+        var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        boolean sack = PLASMA_SACK.equals(itemId);
+        if (hand != InteractionHand.MAIN_HAND || (!sack && !PLASMA_BOTTLE.equals(itemId))) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
         int liquid = state.getValue(LIQUID_LEVEL);
@@ -68,11 +71,13 @@ final class RitualFountainBlock extends Block {
                 return InteractionResult.FAIL;
             }
             boolean half = state.getValue(HALF_LEVEL);
-            var filled = state.setValue(LIQUID_LEVEL, liquid + (half ? 1 : 0)).setValue(HALF_LEVEL, !half);
+            var filled = sack ? state.setValue(LIQUID_LEVEL, liquid + 1)
+                    : state.setValue(LIQUID_LEVEL, liquid + (half ? 1 : 0)).setValue(HALF_LEVEL, !half);
             if (!server.setBlockAndUpdate(pos, filled)) {
                 return InteractionResult.FAIL;
             }
-            player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
+            var remainder = new ItemStack(sack ? Items.BUNDLE : Items.GLASS_BOTTLE);
+            player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, remainder));
         }
         return InteractionResult.SUCCESS_SERVER;
     }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "XIX",
+    "XIX",
+    "XIX"
+  ],
+  "key": {
+    "X": "minecraft:polished_tuff",
+    "I": "minecraft:tuff_bricks"
+  },
+  "result": {
+    "id": "bg_vampirebiome:runic_block",
+    "count": 3
+  }
+}

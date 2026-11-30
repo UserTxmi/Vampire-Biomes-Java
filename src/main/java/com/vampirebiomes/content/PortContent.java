@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -57,8 +58,15 @@ public final class PortContent {
         registerPlasmaSword();
         registerPlasmaBottle();
         registerPlasmaSack();
-        var runic = registerBlock("runic_block", RunicBlock::new, BlockBehaviour.Properties.of()
-                .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE));
+        var runic = registerBlock("runic_block", properties -> new RunicBlock(properties) {
+            @Override
+            public BlockState getStateForPlacement(BlockPlaceContext context) {
+                return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace());
+            }
+        }, BlockBehaviour.Properties.of().strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE),
+                new Item.Properties().useBlockDescriptionPrefix());
+        var building = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("building_blocks"));
+        CreativeModeTabEvents.modifyOutputEvent(building).register(output -> output.accept(runic));
         var activatedRunic = registerBlock("runic_block_activated", RunicBlock.Activated::new, BlockBehaviour.Properties.of()
                 .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE).lightLevel(state -> 6));
         registerBlock("ritual_fountain", properties -> new RitualFountainBlock(properties, runic, activatedRunic),

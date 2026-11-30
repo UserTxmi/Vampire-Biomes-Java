@@ -6,7 +6,8 @@
   "entrypoints": {
     "client": [
       "com.vampirebiomes.gameplay.client.HunterClientSmoke",
-      "com.vampirebiomes.gameplay.client.RitualFountainClientSmoke"
+      "com.vampirebiomes.gameplay.client.RitualFountainClientSmoke",
+      "com.vampirebiomes.gameplay.client.RunicBlocksClientSmoke"
     ]
   },
   "depends": {

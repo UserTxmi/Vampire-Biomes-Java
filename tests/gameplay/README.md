@@ -185,6 +185,24 @@ try {
 
 This selects the fountain check instead of the Hunter assertions in the same bounded client launcher. It needs no world: after resource loading, it checks all ten baked block states for 46/48/46/46/44 nondegenerate faces, identical geometry and materials across half flags, the fountain face sprite, and the distinct Runic particle sprite. It inspects the native per-quad render layer for cutout faces in source regions with binary alpha, without requiring opaque faces to use cutout. Success prints `Ritual Fountain client smoke PASS`. This is not a framebuffer, in-world draw order, lighting, item rendering, or destruction-particle emission test.
 
+## Runic Blocks baked-model client smoke
+
+Run from the repository root on a graphical desktop:
+
+```powershell
+$previous = $env:JAVA_TOOL_OPTIONS
+try {
+    $env:JAVA_TOOL_OPTIONS = "$previous -Dvampirebiomes.smoke.runicBlocks=true"
+    .\gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke
+} finally {
+    $env:JAVA_TOOL_OPTIONS = $previous
+}
+```
+
+This selects the Runic check in the same bounded Fabric client launcher; no world is needed. With neither smoke property set, the launcher runs Hunter. If both block smoke properties are set, Ritual Fountain takes precedence.
+
+Expect `Runic Blocks client smoke PASS: 18 baked states, 108 opaque faces, source sprites and oriented UVs` followed by a clean shutdown. The check covers six facings of the base block and all six with each activated `is_breakable` value. Each state must have one outward-facing opaque quad per unit-cube side, using the exact sprite for its block. The loaded PNGs are checked against the Bedrock source hashes, and each quad's four vertices must use the entire sprite in the expected orientation. The UV oracle uses the Java translation of the three source rotations (up/down, north/south, east/west); it does not compare states to another bake. This does not check placement, mining, item rendering, in-world lighting, or framebuffer parity with Bedrock.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

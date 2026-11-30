@@ -5,6 +5,7 @@ import com.vampirebiomes.content.ground.ProfaneGround;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,10 +17,14 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -48,6 +53,7 @@ public final class PortContent {
         registerMaterial("vampiric_heart");
         registerMaterial("villager_heart");
         registerPlasmaSword();
+        registerPlasmaBottle();
 
         registerBlock("mossy_rocks", stoneProperties());
         registerBlock("rocks", stoneProperties());
@@ -153,6 +159,16 @@ public final class PortContent {
                         .build())));
         var combat = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("combat"));
         CreativeModeTabEvents.modifyOutputEvent(combat).register(output -> output.accept(sword));
+    }
+
+    private static void registerPlasmaBottle() {
+        var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, "plasma_bottle"));
+        Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key)
+                .stacksTo(1)
+                .food(new FoodProperties.Builder().alwaysEdible().build(),
+                        Consumables.defaultDrink().consumeSeconds(2.0F).build())
+                .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F))
+                .usingConvertsTo(Items.GLASS_BOTTLE)));
     }
 
     private static void registerBlock(String name, BlockBehaviour.Properties properties) {

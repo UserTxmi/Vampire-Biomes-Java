@@ -1,6 +1,7 @@
 package com.vampirebiomes.gameplay.test;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -67,26 +69,35 @@ final class HunterPlacementTests {
         for (var candidate : List.of(CENTER, five, six)) {
             setCandidate(test, candidate, Blocks.GRASS_BLOCK);
         }
-        test.setBlock(five.east(), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 6));
-        test.setBlock(six.east(), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 7));
-        test.runAtTickTime(10, () -> {
-            var level = test.getLevel();
-            // Open Overworld columns retain skylight even at midnight. Set the public sky-light
-            // attribute to zero briefly so the real light engine can expose the block-light boundaries.
-            var darkness = EnvironmentAttributeMap.builder().set(EnvironmentAttributes.SKY_LIGHT_LEVEL, 0.0F).build();
-            var previous = level.setEnvironmentAttributes(EnvironmentAttributeSystem.builder()
-                    .addDefaultLayers(level).addConstantLayer(darkness).build());
-            try {
-                level.updateSkyBrightness();
-                assertBoundary(test, type, CENTER, 0, true);
-                assertBoundary(test, type, five, 5, true);
-                assertBoundary(test, type, six, 6, false);
-            } finally {
-                level.setEnvironmentAttributes(previous);
-                level.updateSkyBrightness();
-            }
-            test.succeed();
-        });
+        var fiveSource = five.east();
+        var sixSource = six.east();
+        test.setBlock(fiveSource, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 6));
+        test.setBlock(sixSource, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 7));
+        var level = test.getLevel();
+        var lightEngine = level.getChunkSource().getLightEngine();
+        var fiveChunk = ChunkPos.containing(test.absolutePos(fiveSource));
+        var sixChunk = ChunkPos.containing(test.absolutePos(sixSource));
+        var lighting = CompletableFuture.allOf(lightEngine.waitForPendingTasks(fiveChunk.x(), fiveChunk.z()),
+                lightEngine.waitForPendingTasks(sixChunk.x(), sixChunk.z()));
+        // Wait for the workers without blocking the server tick; the GameTest deadline still applies.
+        test.startSequence().thenWaitUntil(() -> test.assertTrue(lighting.isDone(), "fixture lighting still pending"))
+                .thenExecute(() -> {
+                    test.assertFalse(lighting.isCompletedExceptionally(), "fixture lighting task failed");
+                    // Open Overworld columns retain skylight even at midnight. Set the public sky-light
+                    // attribute to zero briefly so the real light engine can expose the block-light boundaries.
+                    var darkness = EnvironmentAttributeMap.builder().set(EnvironmentAttributes.SKY_LIGHT_LEVEL, 0.0F).build();
+                    var previous = level.setEnvironmentAttributes(EnvironmentAttributeSystem.builder()
+                            .addDefaultLayers(level).addConstantLayer(darkness).build());
+                    try {
+                        level.updateSkyBrightness();
+                        assertBoundary(test, type, CENTER, 0, true);
+                        assertBoundary(test, type, five, 5, true);
+                        assertBoundary(test, type, six, 6, false);
+                    } finally {
+                        level.setEnvironmentAttributes(previous);
+                        level.updateSkyBrightness();
+                    }
+                }).thenSucceed();
     }
 
     static void weather(GameTestHelper test) {

@@ -54,6 +54,15 @@ python -B tools/content/generate.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon
 
 Run the Dead Grass asset importer first if the shared `dead_dirt.png` is missing. The Dead Dirt generator verifies that sprite against the source atlas without rewriting it, emits the blockstate, cube model, item definition, and ordinary self-drop loot table, and adds only the Dead Dirt key to each shared Ground locale. The main content generator owns the shared shovel tag. The native block uses the existing ground mining timings and converts to Vampire Path when used with a shovel. The Java fixed map palette approximates the source color. This generator does not write Dead Grass assets or add spawning behavior.
 
+## Plasmatic Nucleus assets
+
+```sh
+python -B tools/content/generate_plasmatic_nucleus.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_plasmatic_nucleus.py
+```
+
+The importer reads the Bedrock face rotations, terrain atlas, and four names. It copies the side PNG unchanged and checks the existing Plasmatic Log end PNG byte-for-byte without writing it. It emits the blockstate, vertical and horizontal block models, and item definition. It does not register the block or generate gameplay data.
+
 ## Plasmatic Grass assets
 
 ```sh

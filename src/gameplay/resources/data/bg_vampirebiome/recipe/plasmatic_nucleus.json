@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0,
+  "ingredient": "bg_vampirebiome:plasmatic_nucleus",
+  "result": {
+    "id": "bg_vampirebiome:plasma_drop",
+    "count": 16
+  }
+}

@@ -53,6 +53,13 @@ public final class LogContent implements ModInitializer {
         registerPair("dead");
         registerPair("profane");
         registerPair("plasmatic");
+        var nucleusFuel = ResourceKey.create(Registries.CONTEXT_INT_PROVIDER,
+                Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasmatic_nucleus_burn_time"));
+        var nucleus = register("plasmatic_nucleus", Blocks.OAK_LOG, properties -> new RotatedPillarBlock(
+                properties.mapColor(MapColor.TERRACOTTA_PURPLE).strength(1.975F)), "natural_blocks",
+                new Item.Properties().cookingFuel(nucleusFuel), "block.bg_vampirebiome.plasmatic_nucleus");
+        // Bedrock enables fire without giving rates; use the same Java oak rates as the other logs.
+        FlammableBlockRegistry.getDefaultInstance().add(nucleus, 5, 5);
         var deadPlanks = registerPlanks("dead_planks");
         var profanePlanks = registerPlanks("profane_planks");
         registerPlanks("chiseled_dead_planks");
@@ -167,8 +174,12 @@ public final class LogContent implements ModInitializer {
 
     private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock,
                                   String tabName, Item.Properties itemProperties) {
+        return register(name, template, createBlock, tabName, itemProperties, "block.vampirebiomes_logs." + name);
+    }
+
+    private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock,
+                                  String tabName, Item.Properties itemProperties, String description) {
         var id = Identifier.fromNamespaceAndPath("bg_vampirebiome", name);
-        var description = "block.vampirebiomes_logs." + name;
         var block = registerBlock(id, description, template, createBlock);
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         var item = Registry.register(BuiltInRegistries.ITEM, itemKey,

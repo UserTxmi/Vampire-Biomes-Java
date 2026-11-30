@@ -115,6 +115,10 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_branch_profane_placement", test -> branchPlacement(test, "profane", "plasmatic"));
         register("port_branch_plasmatic_placement", test -> branchPlacement(test, "plasmatic", "dead"));
         register("port_branch_fuel", PortLogGameTests::branchFuel);
+        register("port_plasmatic_nucleus_placement", NucleusTests::placement);
+        register("port_plasmatic_nucleus_fuel", NucleusTests::fuel);
+        register("port_plasmatic_nucleus_smelting", NucleusTests::smelting);
+        register("port_plasmatic_nucleus_unlock", NucleusTests::unlock);
         register("port_branch_plasmatic_recipes", test -> {
             branchRecipes(test, "plasmatic");
             test.succeed();

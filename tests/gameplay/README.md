@@ -165,6 +165,10 @@ The `port_vampire_hunter_density_*` cases call the registered natural placement 
 
 The attempts consume vanilla world RNG normally; the test never seeds or replaces it. The fixture and attempt bound are reproducible, not the exact draw or number of attempts. This does not verify passive tick scheduling, spawn frequency, or Bedrock cadence parity.
 
+## Plasmatic Nucleus GameTests
+
+The four `port_plasmatic_nucleus_*` cases check Survival block-item placement on all six faces, a single 300-tick burn, furnace smelting of one nucleus with separate coal fuel into exactly 16 registered Plasma Drops, and recipe unlock when a player obtains a nucleus (not an ordinary log). The Bedrock block records a signed face, but the nucleus has identical rotations for opposite faces and no observed script that distinguishes their signs for this block. Placement therefore checks the resulting visual axis, not a six-value state contract. These checks do not add chest loot or world generation.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

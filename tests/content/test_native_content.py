@@ -220,7 +220,8 @@ class JavaContentTest(unittest.TestCase):
             'shovel': ['skull_block', 'profane_dirt', 'profane_dirt_bones', 'vampire_path', 'profane_grass',
                        'dead_dirt', 'dead_grass', 'plasmatic_grass'],
             'axe': [*LOG_NAMES, *WOOD_NAMES, *PLANK_NAMES, PLASMATIC_PLANK,
-                    *SHAPE_NAMES, *PLASMATIC_SHAPES, *FENCE_NAMES, *PLASMATIC_FENCES, *PLASMATIC_NAMES, *BRANCH_NAMES],
+                    *SHAPE_NAMES, *PLASMATIC_SHAPES, *FENCE_NAMES, *PLASMATIC_FENCES, *PLASMATIC_NAMES, *BRANCH_NAMES,
+                    'plasmatic_nucleus'],
         }
         for tool, names in entries.items():
             self.assertEqual(load(data / f'minecraft/tags/block/mineable/{tool}.json'), {

@@ -70,6 +70,8 @@ Job-48 passed all 289 server GameTests. The Ritual Altar is registered as a bloc
 
 All 293 server GameTests passed, and the altar and fountain classes matched their production JAR copies. In Survival, the final Plasma Sack pour brought the fourth corner fountain to level 4, consumed one Sack, and returned one Bundle. The altar kept its preconfigured scroll and began accepting offers. Four existing cells two blocks from the altar and one block below it were replaced with upward-facing cloth runes indexed 0–3 east, south, west, and north, each with `accepts_offers=true` and `undestroyable=true`. With no configured scroll, an incomplete corner, or an altar already accepting offers, the pour still succeeded without changing the altar or rewriting the cloth cells. Overlapping altars, notification receipt, scroll acquisition, offering consumption, and ritual completion were not verified. No additional catalog credit was awarded.
 
+Job-57 passed all 294 server GameTests, including registration of `bg_vampirebiome:ritual_scroll_flying_bat` with a stack limit of one. The registration class matched its production JAR copy. This is an item foundation only: art, tooltip, and vampire-level behavior were not part of this step. No completed-item or catalog credit was added.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |

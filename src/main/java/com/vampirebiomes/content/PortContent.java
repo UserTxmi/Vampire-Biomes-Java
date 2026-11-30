@@ -161,6 +161,10 @@ public final class PortContent {
                 new Item.Properties().overrideDescription(chestDescription));
         ProfaneChestBlock.registerEntityType(chest);
         registerBlock("ritual_altar", RitualAltarBlock::new, BlockBehaviour.Properties.of());
+        var flyingBatScroll = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(NAMESPACE, "ritual_scroll_flying_bat"));
+        Registry.register(BuiltInRegistries.ITEM, flyingBatScroll,
+                new Item(new Item.Properties().setId(flyingBatScroll).stacksTo(1)));
     }
 
     private static final class DecorativePotBlock extends Block {

@@ -203,6 +203,7 @@ public final class PortLogGameTests implements ModInitializer {
         register("port_vampire_hunter_density_threshold", HunterDensityTests::threshold);
         register("port_vampire_hunter_density_chunks", HunterDensityTests::chunkBoundary);
         register("port_vampire_hunter_density_origin_reload", HunterDensityTests::originAndReload);
+        register("port_vampire_hunter_native_spawn", HunterNaturalSpawnTests::nativeCategoryAttempts);
         register("port_vampire_hunter_tagged_player_acquisition", HunterTargetTests::taggedPlayerAcquisition);
         register("port_vampire_hunter_player_retaliation", HunterTargetTests::playerRetaliation);
         register("port_vampire_hunter_melee_action", test -> HunterTargetTests.meleeAction(test, "melee"));

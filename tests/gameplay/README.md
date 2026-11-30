@@ -159,6 +159,12 @@ Run `./gradlew.bat --gradle-user-home .local/gradle runGameTest` from the reposi
 
 The `port_vampire_hunter_density_*` cases call the registered natural placement predicate, using actual Hunters initialized and inserted in the server world. They check allowance at 0/1 and rejection at 2, the square of chunk offsets −4 through +4 (including diagonal and mixed-axis negatives), and spawn-origin classification: a structure Hunter does not count toward the surface cap, while a surface Hunter moved under a roof still counts after a native save/load round trip. Each case starts with an empty loaded 9×9 Hunter census and removes its entities and temporary chunk tickets. These tests do not infer spawn-egg contribution, unloaded-entity parity, or natural spawn cadence.
 
+## Vampire Hunter native spawn attempt GameTest
+
+`port_vampire_hunter_native_spawn` uses the headless flat world’s actual desert biome, an open dark grass patch, and a server-side Survival player outside the 24-block exclusion. It explicitly runs at most 512 native Monster category attempts. The test constrains the fixture area, not the selected mob; the registered biome table and native placement, creation, and insertion paths remain in use. It checks the inserted Hunter’s skin/role, gear, and saved surface origin, then removes the player and all spawned mobs.
+
+The attempts consume vanilla world RNG normally; the test never seeds or replaces it. The fixture and attempt bound are reproducible, not the exact draw or number of attempts. This does not verify passive tick scheduling, spawn frequency, or Bedrock cadence parity.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

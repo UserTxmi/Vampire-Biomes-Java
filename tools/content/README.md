@@ -72,6 +72,15 @@ python -B -m unittest discover -s tests/content -p test_runic_blocks.py -v
 
 Generate the Ritual Fountain assets first for a fresh output directory. The Runic Block importer resolves both block definitions by identifier and looks up their terrain atlas entries. It verifies the shared base PNG byte for byte without rewriting it and copies the activated PNG unchanged. It writes two blockstates, four models, and four locale files. Opposite facings share rotations, and both activated breakability states use the same appearance. No items, animations, or recipes are generated.
 
+## Decorated Runic Block assets
+
+```sh
+python -B tools/content/generate_runic_cloth.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B -m unittest discover -s tests/content -p test_runic_cloth.py -v
+```
+
+Generate the Ritual Fountain assets first for a fresh output directory. The cloth importer checks the shared base Runic PNG against the Bedrock underside and never rewrites it. It copies the source top and side PNGs unchanged and writes six facing variants, two cube models with distinct ends, the upright block item model, and four localized names. The offering and protection states do not change the source model; this importer does not implement their gameplay effects.
+
 ## Plasma Bottle assets
 
 ```sh

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "bg_vampirebiome:block/runic_block",
+    "side": "bg_vampirebiome:block/runic_block_cloth_side",
+    "top": "bg_vampirebiome:block/runic_block_cloth_top"
+  }
+}

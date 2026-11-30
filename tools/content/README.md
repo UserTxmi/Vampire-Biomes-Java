@@ -72,6 +72,15 @@ python -B tests/content/test_plasma_bottle.py
 
 The importer resolves the original sprite through the Bedrock item atlas and copies its PNG bytes unchanged. It writes the Java item definition, generated item model, and four localized names. It does not register the item or implement drinking, crafting, or vampire effects.
 
+## Plasma Sack assets
+
+```sh
+python -B tools/content/generate_plasma_sack.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B -m unittest discover -s tests/content -p test_plasma_sack.py -v
+```
+
+The importer resolves the Bedrock item atlas entry and copies the original PNG unchanged. It writes the Java item definition, generated model, and four localized names. It does not register the item or implement eating, crafting, or fountain use.
+
 ## Plasma Sword assets
 
 ```sh

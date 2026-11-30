@@ -20,6 +20,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -55,6 +56,7 @@ public final class PortContent {
         registerMaterial("villager_heart");
         registerPlasmaSword();
         registerPlasmaBottle();
+        registerPlasmaSack();
         registerBlock("ritual_fountain", RitualFountainBlock::new, BlockBehaviour.Properties.of()
                         .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE)
                         .mapColor(MapColor.TERRACOTTA_PURPLE).lightLevel(RitualFountainBlock::lightLevel),
@@ -174,6 +176,17 @@ public final class PortContent {
                         Consumables.defaultDrink().consumeSeconds(2.0F).build())
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F))
                 .usingConvertsTo(Items.GLASS_BOTTLE), 4));
+    }
+
+    private static void registerPlasmaSack() {
+        var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, "plasma_sack"));
+        var sack = Registry.register(BuiltInRegistries.ITEM, key, PortGameplay.plasmaFood(new Item.Properties().setId(key)
+                .stacksTo(1)
+                .food(new FoodProperties.Builder().alwaysEdible().build(),
+                        Consumables.defaultFood().consumeSeconds(2.0F).build())
+                .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F))
+                .usingConvertsTo(Items.BUNDLE), 8));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> output.accept(sack));
     }
 
     private static void registerBlock(String name, BlockBehaviour.Properties properties) {

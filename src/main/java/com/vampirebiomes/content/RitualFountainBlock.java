@@ -4,14 +4,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -23,6 +26,7 @@ final class RitualFountainBlock extends Block {
     private static final IntegerProperty LIQUID_LEVEL = IntegerProperty.create("liquid_level", 0, CAPACITY);
     private static final BooleanProperty HALF_LEVEL = BooleanProperty.create("half_level");
     private static final Identifier PLASMA_BOTTLE = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_bottle");
+    private static final Identifier PLASMA_DROP = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_drop");
 
     RitualFountainBlock(Properties properties) {
         super(properties);
@@ -36,6 +40,17 @@ final class RitualFountainBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(LIQUID_LEVEL, HALF_LEVEL);
+    }
+
+    @Override
+    public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
+                              BlockEntity blockEntity, ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
+        int liquid = state.getValue(LIQUID_LEVEL);
+        if (liquid > 0 && player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL) {
+            var plasma = BuiltInRegistries.ITEM.getOptional(PLASMA_DROP).orElseThrow();
+            popResource(level, pos, new ItemStack(plasma, 2 * liquid));
+        }
     }
 
     @Override

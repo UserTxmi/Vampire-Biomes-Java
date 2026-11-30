@@ -32,7 +32,8 @@
       "com.vampirebiomes.gameplay.test.RitualFountainBottleTests",
       "com.vampirebiomes.gameplay.test.RitualFountainRecipeTests",
       "com.vampirebiomes.gameplay.test.RitualFountainDropTests",
-      "com.vampirebiomes.gameplay.test.PlasmaSackTests"
+      "com.vampirebiomes.gameplay.test.PlasmaSackTests",
+      "com.vampirebiomes.gameplay.test.PlasmaSackRecipeTests"
     ]
   },
   "depends": {

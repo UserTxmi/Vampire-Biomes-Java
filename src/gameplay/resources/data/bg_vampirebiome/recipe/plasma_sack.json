@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": "bg_vampirebiome:plasma_drop",
+    "B": "minecraft:bundle"
+  },
+  "result": {
+    "id": "bg_vampirebiome:plasma_sack",
+    "count": 1
+  }
+}

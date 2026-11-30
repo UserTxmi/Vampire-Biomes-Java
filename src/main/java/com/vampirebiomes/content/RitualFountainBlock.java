@@ -2,6 +2,7 @@ package com.vampirebiomes.content;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,10 @@ import net.minecraft.world.phys.BlockHitResult;
 
 final class RitualFountainBlock extends Block {
     private static final int CAPACITY = 4;
+    // Source lookup rotates (3, 0, 3) by successive positive quarter turns in XZ.
+    private static final Vec3i[] CORNER_OFFSETS = {
+            new Vec3i(3, 0, 3), new Vec3i(-3, 0, 3), new Vec3i(-3, 0, -3), new Vec3i(3, 0, -3)
+    };
     private static final IntegerProperty LIQUID_LEVEL = IntegerProperty.create("liquid_level", 0, CAPACITY);
     private static final BooleanProperty HALF_LEVEL = BooleanProperty.create("half_level");
     private static final Identifier PLASMA_BOTTLE = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_bottle");
@@ -93,8 +98,27 @@ final class RitualFountainBlock extends Block {
                         server.setBlockAndUpdate(below, activated);
                     }
                 }
+                activateNearbyAltar(server, pos, player);
             }
         }
         return InteractionResult.SUCCESS_SERVER;
+    }
+
+    private void activateNearbyAltar(ServerLevel level, BlockPos fountainPos, Player player) {
+        for (var offset : CORNER_OFFSETS) {
+            var altarPos = fountainPos.offset(offset);
+            if (!level.hasChunkAt(altarPos)) continue;
+            var altar = level.getBlockState(altarPos);
+            if (!RitualAltarBlock.hasScroll(altar)) continue;
+            for (var corner : CORNER_OFFSETS) {
+                var cornerPos = altarPos.offset(corner);
+                if (!level.hasChunkAt(cornerPos)) return;
+                var fountain = level.getBlockState(cornerPos);
+                if (!fountain.is(this) || fountain.getValue(LIQUID_LEVEL) != CAPACITY) return;
+            }
+            // The first altar with a scroll owns the decision, even when it is already accepting.
+            RitualAltarBlock.enableOffers(level, altarPos, altar, player);
+            return;
+        }
     }
 }

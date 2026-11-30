@@ -6,6 +6,7 @@ import com.vampirebiomes.gameplay.PortGameplay;
 import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -108,15 +109,7 @@ public final class PortContent {
             public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
                                       BlockEntity blockEntity, ItemStack tool) {
                 super.playerDestroy(level, player, pos, state, blockEntity, tool);
-                // Match the scripted self-drop only. Vanilla passes the pre-break tool and gates
-                // popResource on block drops; no loot table is installed for other break paths.
-                if (player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && tool.is(ItemTags.PICKAXES)) {
-                    var silkTouch = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-                            .getOrThrow(Enchantments.SILK_TOUCH);
-                    if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, tool) == 0) {
-                        popResource(level, pos, new ItemStack(asItem()));
-                    }
-                }
+                dropScriptedPickaxeSelf(level, player, pos, this, tool);
             }
         }, BlockBehaviour.Properties.of().strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE),
                 new Item.Properties().useBlockDescriptionPrefix());
@@ -173,7 +166,26 @@ public final class PortContent {
         Registry.register(BuiltInRegistries.ITEM, flyingBatScroll,
                 new Item(new Item.Properties().setId(flyingBatScroll).stacksTo(1)
                         .component(DataComponents.LORE, flyingBatLore)));
-        registerBlock("cursed_bricks", stoneProperties());
+        var cursedBricks = registerBlock("cursed_bricks", Block::new, stoneProperties(),
+                new Item.Properties().useBlockDescriptionPrefix());
+        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, entity) -> {
+            // Fabric 26.3 fires AFTER on successful removal, before mineBlock wears the held tool.
+            if (state.is(cursedBricks) && level instanceof ServerLevel server && player instanceof ServerPlayer user) {
+                dropScriptedPickaxeSelf(server, user, pos, cursedBricks, user.getMainHandItem());
+            }
+        });
+    }
+
+    private static void dropScriptedPickaxeSelf(ServerLevel level, ServerPlayer player, BlockPos pos,
+                                                Block block, ItemStack tool) {
+        // Both callers supply the pre-break tool; popResource honors block drops.
+        if (player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && tool.is(ItemTags.PICKAXES)) {
+            var silkTouch = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                    .getOrThrow(Enchantments.SILK_TOUCH);
+            if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, tool) == 0) {
+                Block.popResource(level, pos, new ItemStack(block.asItem()));
+            }
+        }
     }
 
     private static final class DecorativePotBlock extends Block {

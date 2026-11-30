@@ -1,6 +1,9 @@
 package com.vampirebiomes.content;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -38,6 +41,11 @@ class RunicBlock extends Block {
         @Override
         public BlockState getStateForPlacement(BlockPlaceContext context) {
             return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace());
+        }
+
+        @Override
+        protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+            return state.getValue(UNDESTROYABLE) ? 0.0F : super.getDestroyProgress(state, player, level, pos);
         }
     }
 

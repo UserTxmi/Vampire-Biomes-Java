@@ -174,6 +174,7 @@ public final class PortContent {
                 dropScriptedPickaxeSelf(server, user, pos, cursedBricks, user.getMainHandItem());
             }
         });
+        registerBlock("skull_with_candle", SkullWithCandleBlock::new, BlockBehaviour.Properties.of());
     }
 
     private static void dropScriptedPickaxeSelf(ServerLevel level, ServerPlayer player, BlockPos pos,

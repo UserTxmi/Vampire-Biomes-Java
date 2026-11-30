@@ -84,6 +84,8 @@ Job-83 passed all 127 content tests and the build. All eight regenerated Cursed 
 
 Job-89 passed all 300 server GameTests and the production JAR check after fixing the hand-mining regression found in Job-88. Survival hand mining retains its baseline progress, and a completed hand break leaves the mined-block statistic and food exhaustion unchanged. With block drops enabled, Survival breaks of Cursed Bricks yielded exactly one self-drop with each of the six vanilla pickaxes without Silk Touch. The worn wooden pickaxe broke during mining and still yielded the drop, verifying use of the pre-break tool. Empty hand, an axe, a Silk Touch pickaxe, Creative, and disabled block drops yielded no scripted self-drop. This verifies the scripted player-break path, not Bedrock’s native loot fallback. No recipe or completed-block credit was added.
 
+Job-93 passed all 301 server GameTests, and the Skull with Candle block and registration classes matched their production JAR copies. The block-only foundation defaults to unlit. All eight combinations of horizontal facing and `is_lit` round-tripped through native block-state NBT, with emission 0 unlit and 15 lit. This does not verify an item, player placement, effects, or light propagation. No completed-block credit was added.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |

@@ -27,6 +27,10 @@ python -B tools/world/export_profane_camp_spawners.py "Vampire Biomes Add-On 1.0
 
 Use an existing output directory outside the repository. The exporter validates all 12 source saves and writes one gzip-compressed Java NBT diagnostic, ordered by camp variant and saved rotation. Each record contains local coordinates and a `minecraft:mob_spawner` payload with `SpawnData.entity.id` and the original short timing, count, and range fields. Source-only display, mobility, and absolute coordinates are validated but not emitted. Success is silent; invalid input exits 1 and leaves prior output untouched. This is not a structure template: it includes no camp layout, loot, or unrelated entity data. Do not check it or the source archive into the repository or bundle them in the JAR. The strict structure converter remains separate.
 
+## Profane Camp barrel fragments
+
+Call `tools.world.camp_block_entities.convert_barrels(data)` with the raw bytes of one Bedrock `.mcstructure` member. It returns local Java block fragments (`pos`, `state`, `nbt`) in source cell order and writes no files. A save without barrels returns no fragments; each saved closed barrel with an explicit empty inventory retains its facing and produces `Items: []`. The source byte flags `Findable=0` and `isMovable=1` are validated, not translated into invented Java flags. Unsupported barrel metadata or state, mismatched coordinates, and missing or nonempty inventories raise `ValueError`. This is not a camp template converter and does not supply loot.
+
 The 16 Black Roots templates use the mod's two Profane Leaves blocks. Place
 one with `/place template bg_vampirebiome:profane/black_roots/1/1 ~ ~ ~`.
 Variants and source rotations both run from 1–4. Leave the command rotation

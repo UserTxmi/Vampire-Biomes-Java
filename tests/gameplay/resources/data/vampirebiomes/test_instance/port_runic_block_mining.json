@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_runic_block_mining",
+  "max_ticks": 5,
+  "setup_ticks": 1,
+  "structure": "vampirebiomes:profane_ground_fixture"
+}

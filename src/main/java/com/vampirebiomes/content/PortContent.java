@@ -13,6 +13,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,12 +31,16 @@ import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -62,6 +69,21 @@ public final class PortContent {
             @Override
             public BlockState getStateForPlacement(BlockPlaceContext context) {
                 return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace());
+            }
+
+            @Override
+            public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
+                                      BlockEntity blockEntity, ItemStack tool) {
+                super.playerDestroy(level, player, pos, state, blockEntity, tool);
+                // Match the scripted self-drop only. Vanilla passes the pre-break tool and gates
+                // popResource on block drops; no loot table is installed for other break paths.
+                if (player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && tool.is(ItemTags.PICKAXES)) {
+                    var silkTouch = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                            .getOrThrow(Enchantments.SILK_TOUCH);
+                    if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, tool) == 0) {
+                        popResource(level, pos, new ItemStack(asItem()));
+                    }
+                }
             }
         }, BlockBehaviour.Properties.of().strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE),
                 new Item.Properties().useBlockDescriptionPrefix());

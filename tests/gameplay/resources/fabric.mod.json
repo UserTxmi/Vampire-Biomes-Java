@@ -24,7 +24,8 @@
       "com.vampirebiomes.gameplay.test.ProfaneRuinsGameTests",
       "com.vampirebiomes.gameplay.test.ProfaneBushGameTests",
       "com.vampirebiomes.gameplay.test.PlasmaSwordTests",
-      "com.vampirebiomes.gameplay.test.PlasmaSwordRepairTests"
+      "com.vampirebiomes.gameplay.test.PlasmaSwordRepairTests",
+      "com.vampirebiomes.gameplay.test.PlasmaSwordDamageTests"
     ]
   },
   "depends": {

@@ -12,10 +12,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -140,8 +144,13 @@ public final class PortContent {
         var repairItems = TagKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath(NAMESPACE, "plasma_sword_repair_materials"));
         // Durability sets the native stack limit to one.
-        var sword = Registry.register(BuiltInRegistries.ITEM, key,
-                new Item(new Item.Properties().setId(key).durability(500).enchantable(15).repairable(repairItems)));
+        var sword = Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key)
+                .durability(500).enchantable(15).repairable(repairItems)
+                .attributes(ItemAttributeModifiers.builder()
+                        .add(Attributes.ATTACK_DAMAGE,
+                                new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 6.0, AttributeModifier.Operation.ADD_VALUE),
+                                EquipmentSlotGroup.MAINHAND)
+                        .build())));
         var combat = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("combat"));
         CreativeModeTabEvents.modifyOutputEvent(combat).register(output -> output.accept(sword));
     }

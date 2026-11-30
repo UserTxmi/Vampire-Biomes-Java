@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "liquid_level=0": {
+      "model": "bg_vampirebiome:block/ritual_fountain_0"
+    },
+    "liquid_level=1": {
+      "model": "bg_vampirebiome:block/ritual_fountain_1"
+    },
+    "liquid_level=2": {
+      "model": "bg_vampirebiome:block/ritual_fountain_2"
+    },
+    "liquid_level=3": {
+      "model": "bg_vampirebiome:block/ritual_fountain_3"
+    },
+    "liquid_level=4": {
+      "model": "bg_vampirebiome:block/ritual_fountain_4"
+    }
+  }
+}

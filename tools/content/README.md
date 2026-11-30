@@ -54,6 +54,15 @@ python -B tools/content/generate.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon
 
 Run the Dead Grass asset importer first if the shared `dead_dirt.png` is missing. The Dead Dirt generator verifies that sprite against the source atlas without rewriting it, emits the blockstate, cube model, item definition, and ordinary self-drop loot table, and adds only the Dead Dirt key to each shared Ground locale. The main content generator owns the shared shovel tag. The native block uses the existing ground mining timings and converts to Vampire Path when used with a shovel. The Java fixed map palette approximates the source color. This generator does not write Dead Grass assets or add spawning behavior.
 
+## Ritual Fountain assets
+
+```sh
+python -B tools/content/generate_ritual_fountain.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_ritual_fountain.py
+```
+
+The importer writes five models selected by liquid level, with no additional geometry for the half-level flag. It keeps the source planes, including the coincident pair at level 1, and keeps signed UV endpoints while omitting faces with zero UV area. The block item uses the level-0 model. Both the Fountain PNG and the distinct Runic particle PNG are copied unchanged, along with four localized names. These static checks do not verify in-client cutout rendering, coincident-plane ordering, or particle behavior.
+
 ## Plasma Bottle assets
 
 ```sh

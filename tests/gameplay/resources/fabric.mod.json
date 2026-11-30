@@ -29,6 +29,7 @@
       "com.vampirebiomes.gameplay.test.PlasmaBottleTests",
       "com.vampirebiomes.gameplay.test.PlasmaBottleRecipeTests",
       "com.vampirebiomes.gameplay.test.PlasmaBottleVampireTests",
+      "com.vampirebiomes.gameplay.test.RitualAltarStateTests",
       "com.vampirebiomes.gameplay.test.RitualFountainBottleTests",
       "com.vampirebiomes.gameplay.test.RitualFountainSackTests",
       "com.vampirebiomes.gameplay.test.RitualFountainRunicTests",

@@ -160,6 +160,7 @@ public final class PortContent {
                         .overrideDescription(chestDescription),
                 new Item.Properties().overrideDescription(chestDescription));
         ProfaneChestBlock.registerEntityType(chest);
+        registerBlock("ritual_altar", RitualAltarBlock::new, BlockBehaviour.Properties.of());
     }
 
     private static final class DecorativePotBlock extends Block {

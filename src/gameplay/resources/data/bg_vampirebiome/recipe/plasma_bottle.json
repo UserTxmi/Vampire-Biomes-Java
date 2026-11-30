@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "ABA",
+    " A "
+  ],
+  "key": {
+    "A": "bg_vampirebiome:plasma_drop",
+    "B": "minecraft:glass_bottle"
+  },
+  "result": {
+    "id": "bg_vampirebiome:plasma_bottle",
+    "count": 1
+  }
+}

@@ -26,7 +26,8 @@
       "com.vampirebiomes.gameplay.test.PlasmaSwordTests",
       "com.vampirebiomes.gameplay.test.PlasmaSwordRepairTests",
       "com.vampirebiomes.gameplay.test.PlasmaSwordDamageTests",
-      "com.vampirebiomes.gameplay.test.PlasmaBottleTests"
+      "com.vampirebiomes.gameplay.test.PlasmaBottleTests",
+      "com.vampirebiomes.gameplay.test.PlasmaBottleRecipeTests"
     ]
   },
   "depends": {

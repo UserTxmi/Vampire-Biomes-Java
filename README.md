@@ -6,7 +6,7 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 21%](https://progress-bar.xyz/21/)
 
-**21% estimated overall completion** · **360 of 807 catalog entries ported (44.61%)**. Catalog coverage counts entries, not gameplay parity.
+**21% estimated overall completion** · **361 of 807 catalog entries ported (44.73%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
@@ -14,7 +14,7 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
 | [Structure templates](tools/world/README.md) | **240 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), 28 Profane Trees, 4 Profane Portal rotations, 28 Dead Trees, and 36 Profane Dry Lakes (9 layouts × 4 rotations). Counts are template files, including saved variants and rotations. |
-| Recipes | **44 / 132** | Includes the three active Dead Wood, Profane Wood, and Plasmatic Wood recipes, three plank recipes, four plank slab and stair recipes, four Dead and Profane fence and fence gate recipes, and five active Plasmatic Planks recipes (base planks, slab, stairs, fence, and fence gate). Also includes six registered branch recipes and the Torchiere, Pot, Profane Chest, and Plasmatic Nucleus recipes. Deprecated stripped-wood recipes are not counted. |
+| Recipes | **45 / 132** | Includes the three active Dead Wood, Profane Wood, and Plasmatic Wood recipes, three plank recipes, four plank slab and stair recipes, four Dead and Profane fence and fence gate recipes, and five active Plasmatic Planks recipes (base planks, slab, stairs, fence, and fence gate). Also includes six registered branch recipes and the Torchiere, Pot, Profane Chest, Plasmatic Nucleus, and Plasma Bottle recipes. Deprecated stripped-wood recipes are not counted. |
 
 The structure dependency audit decoded all 311 source templates in the original Bedrock archive, with 0 undecodable. All 39 world tests passed. Decoding is an audit result, not a port or natural-generation check. The four Profane Portal rotations were verified for manual placement only, not for activation, teleportation, or natural generation.
 
@@ -54,18 +54,18 @@ Plasmatic Nucleus was verified as a placeable block item on all six faces, as a 
 
 Plasma Sword is a partial item port. Job-214 passed all 250 server GameTests, including the sword’s registry ID, stack limit of 1, durability of 500, enchantability of 15, and native sword tag. All 99 content tests passed, and all eight sword asset and data files were checked in the JAR. Job-219 passed all 251 server GameTests, including Survival anvil repair with Plasma Drops. Each drop restores up to 50 durability: at 130 damage, one, two, and three drops leave 80, 30, and 0 damage, respectively. The test picked up the result, confirmed an excess drop remained unused, rejected an unrelated ingredient, and verified ordinary Iron Sword repair still worked. All 252 server GameTests passed in the next run, including a fully charged, non-critical Survival melee check against fresh, unarmored targets. It measured 1 health point lost unarmed, 1 with the sword only in the off hand, and 7 with the sword in the main hand. Wear distribution, framebuffer parity, and campsite chest loot remain unverified. The sword does not yet count toward the catalog or overall estimate.
 
-Plasma Bottle is a partial item port. A non-vampire Survival player can start drinking it at full hunger. Releasing at tick 39 leaves the drink untouched and returns no bottle; completing the 40-tick drink consumes it and returns exactly one Glass Bottle. All 253 server GameTests passed, including this case, along with 102 content tests and checks of all seven Bottle assets in the JAR. Vampire effects, ritual-fountain use, and crafting are outside this verified slice. No completed-item or recipe credit was added.
+Plasma Bottle is a partial item port. A non-vampire Survival player can start drinking it at full hunger. Releasing at tick 39 leaves the drink untouched and returns no bottle; completing the 40-tick drink consumes it and returns exactly one Glass Bottle. All 253 server GameTests passed, including this case, along with 102 content tests and checks of all seven Bottle assets in the JAR. Job-238 passed all 255 server GameTests and the JAR check for the recipe and unlock advancement. A cross of four Plasma Drops around a Glass Bottle crafts exactly one Plasma Bottle and consumes all five inputs. A wrong shape or ingredient produces no result, and a Plasma Drop alone unlocks the recipe while a Glass Bottle alone does not. Only the recipe counts toward the catalog. Vampire effects, ritual-fountain use, and campsite loot remain unverified; the bottle is not counted as a completed item.
 
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **360 / 807** from the inventory above. |
+| Catalog | 25% | **361 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion and growth and potting for Profane and Dead Saplings), consumables (Garlic and Beef effects), survival acquisition (crafting and Nucleus smelting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 
-Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.15%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
+Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.18%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
 
 ## Build and launch
 

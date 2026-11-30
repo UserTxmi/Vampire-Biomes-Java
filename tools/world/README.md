@@ -19,6 +19,14 @@ There is no equivalent Dead Grass terrain in this slice. Registering these in
 vanilla biomes would change where they spawn rather than porting that rule.
 Campsites and other unlisted structure families are not converted here.
 
+## Profane Camp spawner diagnostic
+
+```sh
+python -B tools/world/export_profane_camp_spawners.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" /path/outside/repo/profane-camp-spawners.nbt
+```
+
+Use an existing output directory outside the repository. The exporter validates all 12 source saves and writes one gzip-compressed Java NBT diagnostic, ordered by camp variant and saved rotation. Each record contains local coordinates and a `minecraft:mob_spawner` payload with `SpawnData.entity.id` and the original short timing, count, and range fields. Source-only display, mobility, and absolute coordinates are validated but not emitted. Success is silent; invalid input exits 1 and leaves prior output untouched. This is not a structure template: it includes no camp layout, loot, or unrelated entity data. Do not check it or the source archive into the repository or bundle them in the JAR. The strict structure converter remains separate.
+
 The 16 Black Roots templates use the mod's two Profane Leaves blocks. Place
 one with `/place template bg_vampirebiome:profane/black_roots/1/1 ~ ~ ~`.
 Variants and source rotations both run from 1–4. Leave the command rotation

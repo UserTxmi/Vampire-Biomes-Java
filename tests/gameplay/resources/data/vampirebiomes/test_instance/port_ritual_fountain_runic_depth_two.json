@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_ritual_fountain_runic_depth_two",
+  "max_ticks": 8,
+  "setup_ticks": 1,
+  "structure": "vampirebiomes:profane_ground_fixture"
+}

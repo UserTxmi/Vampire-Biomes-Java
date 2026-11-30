@@ -1,6 +1,7 @@
 package com.vampirebiomes.content;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
@@ -29,8 +31,13 @@ final class RitualFountainBlock extends Block {
     private static final Identifier PLASMA_SACK = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_sack");
     private static final Identifier PLASMA_DROP = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_drop");
 
-    RitualFountainBlock(Properties properties) {
+    private final Block runic;
+    private final Block activatedRunic;
+
+    RitualFountainBlock(Properties properties, Block runic, Block activatedRunic) {
         super(properties);
+        this.runic = runic;
+        this.activatedRunic = activatedRunic;
         registerDefaultState(defaultBlockState().setValue(LIQUID_LEVEL, 0).setValue(HALF_LEVEL, false));
     }
 
@@ -78,6 +85,15 @@ final class RitualFountainBlock extends Block {
             }
             var remainder = new ItemStack(sack ? Items.BUNDLE : Items.GLASS_BOTTLE);
             player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, remainder));
+            if (filled.getValue(LIQUID_LEVEL) == CAPACITY) {
+                var activated = activatedRunic.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP);
+                for (int depth = 1; depth <= 2; depth++) {
+                    var below = pos.below(depth);
+                    if (server.getBlockState(below).is(runic)) {
+                        server.setBlockAndUpdate(below, activated);
+                    }
+                }
+            }
         }
         return InteractionResult.SUCCESS_SERVER;
     }

@@ -57,7 +57,12 @@ public final class PortContent {
         registerPlasmaSword();
         registerPlasmaBottle();
         registerPlasmaSack();
-        registerBlock("ritual_fountain", RitualFountainBlock::new, BlockBehaviour.Properties.of()
+        var runic = registerBlock("runic_block", RunicBlock::new, BlockBehaviour.Properties.of()
+                .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE));
+        var activatedRunic = registerBlock("runic_block_activated", RunicBlock.Activated::new, BlockBehaviour.Properties.of()
+                .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE).lightLevel(state -> 6));
+        registerBlock("ritual_fountain", properties -> new RitualFountainBlock(properties, runic, activatedRunic),
+                BlockBehaviour.Properties.of()
                         .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE)
                         .mapColor(MapColor.TERRACOTTA_PURPLE).lightLevel(RitualFountainBlock::lightLevel),
                 new Item.Properties().useBlockDescriptionPrefix());
@@ -196,11 +201,21 @@ public final class PortContent {
     private static Block registerBlock(String name, Function<BlockBehaviour.Properties, Block> factory,
                                       BlockBehaviour.Properties properties, Item.Properties itemProperties) {
         var id = Identifier.fromNamespaceAndPath(NAMESPACE, name);
-        var blockKey = ResourceKey.create(Registries.BLOCK, id);
-        var block = Registry.register(BuiltInRegistries.BLOCK, blockKey, factory.apply(properties.setId(blockKey)));
+        var block = registerBlock(id, factory, properties);
         // Fabric Registry Sync indexes block states and tracks the matching BlockItem.
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, itemProperties.setId(itemKey)));
         return block;
+    }
+
+    private static Block registerBlock(String name, Function<BlockBehaviour.Properties, Block> factory,
+                                      BlockBehaviour.Properties properties) {
+        return registerBlock(Identifier.fromNamespaceAndPath(NAMESPACE, name), factory, properties);
+    }
+
+    private static Block registerBlock(Identifier id, Function<BlockBehaviour.Properties, Block> factory,
+                                      BlockBehaviour.Properties properties) {
+        var blockKey = ResourceKey.create(Registries.BLOCK, id);
+        return Registry.register(BuiltInRegistries.BLOCK, blockKey, factory.apply(properties.setId(blockKey)));
     }
 }

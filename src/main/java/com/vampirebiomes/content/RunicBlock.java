@@ -1,9 +1,13 @@
 package com.vampirebiomes.content;
 
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -46,6 +50,14 @@ class RunicBlock extends Block {
         @Override
         protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
             return state.getValue(UNDESTROYABLE) ? 0.0F : super.getDestroyProgress(state, player, level, pos);
+        }
+
+        @Override
+        protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion,
+                                      BiConsumer<ItemStack, BlockPos> dropConsumer) {
+            if (!state.getValue(UNDESTROYABLE)) {
+                super.onExplosionHit(state, level, pos, explosion, dropConsumer);
+            }
         }
     }
 

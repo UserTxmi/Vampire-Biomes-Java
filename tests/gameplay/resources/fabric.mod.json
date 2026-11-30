@@ -39,6 +39,7 @@
       "com.vampirebiomes.gameplay.test.RunicClothTests",
       "com.vampirebiomes.gameplay.test.RunicClothPistonTests",
       "com.vampirebiomes.gameplay.test.RunicClothMiningTests",
+      "com.vampirebiomes.gameplay.test.RunicClothExplosionTests",
       "com.vampirebiomes.gameplay.test.RitualFountainRecipeTests",
       "com.vampirebiomes.gameplay.test.RitualFountainDropTests",
       "com.vampirebiomes.gameplay.test.PlasmaSackTests",

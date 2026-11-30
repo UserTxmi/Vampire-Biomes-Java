@@ -1,5 +1,6 @@
 package com.vampirebiomes.content;
 
+import com.vampirebiomes.gameplay.VampirePlayerData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -8,7 +9,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -16,10 +21,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
 
 final class RitualAltarBlock extends Block {
     private static final EnumProperty<Scroll> SCROLL_USED = EnumProperty.create("scroll_used", Scroll.class);
     private static final BooleanProperty ACCEPTS_OFFERS = BooleanProperty.create("accepts_offers");
+    private static final Identifier FLYING_BAT_SCROLL = Identifier.fromNamespaceAndPath("bg_vampirebiome",
+            Scroll.FLYING_BAT.getSerializedName());
     private static final Identifier CLOTH = Identifier.fromNamespaceAndPath("bg_vampirebiome", "runic_block_cloth");
     private static final Direction[] OFFER_DIRECTIONS = {Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH};
 
@@ -31,6 +39,23 @@ final class RitualAltarBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(SCROLL_USED, ACCEPTS_OFFERS);
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                          Player player, InteractionHand hand, BlockHitResult hit) {
+        if (level instanceof ServerLevel && hand == InteractionHand.MAIN_HAND
+                && state.getValue(SCROLL_USED) == Scroll.NONE
+                && FLYING_BAT_SCROLL.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
+            var vampireLevel = player.getAttached(VampirePlayerData.LEVEL);
+            if ((vampireLevel == null ? 0 : vampireLevel) < 5) {
+                player.sendSystemMessage(Component.literal(
+                        "You do not meet the requirements to initiate the ritual using this ritual scroll. Read the Vampire Guide Book.")
+                        .withStyle(ChatFormatting.RED));
+                return InteractionResult.FAIL;
+            }
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     static boolean hasScroll(BlockState state) {

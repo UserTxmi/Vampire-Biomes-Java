@@ -169,6 +169,22 @@ The attempts consume vanilla world RNG normally; the test never seeds or replace
 
 The four `port_plasmatic_nucleus_*` cases check Survival block-item placement on all six faces, a single 300-tick burn, furnace smelting of one nucleus with separate coal fuel into exactly 16 registered Plasma Drops, and recipe unlock when a player obtains a nucleus (not an ordinary log). The Bedrock block records a signed face, but the nucleus has identical rotations for opposite faces and no observed script that distinguishes their signs for this block. Placement therefore checks the resulting visual axis, not a six-value state contract. These checks do not add chest loot or world generation.
 
+## Ritual Fountain baked-model client smoke
+
+Run from the repository root on a graphical desktop:
+
+```powershell
+$previous = $env:JAVA_TOOL_OPTIONS
+try {
+    $env:JAVA_TOOL_OPTIONS = "$previous -Dvampirebiomes.smoke.ritualFountain=true"
+    .\gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke
+} finally {
+    $env:JAVA_TOOL_OPTIONS = $previous
+}
+```
+
+This selects the fountain check instead of the Hunter assertions in the same bounded client launcher. It needs no world: after resource loading, it checks all ten baked block states for 46/48/46/46/44 nondegenerate faces, identical geometry and materials across half flags, the fountain face sprite, and the distinct Runic particle sprite. It inspects the native per-quad render layer for cutout faces in source regions with binary alpha, without requiring opaque faces to use cutout. Success prints `Ritual Fountain client smoke PASS`. This is not a framebuffer, in-world draw order, lighting, item rendering, or destruction-particle emission test.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

@@ -49,6 +49,7 @@ public final class HunterClientSmoke implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        if (Boolean.getBoolean(RitualFountainClientSmoke.ENABLED)) return;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (finished || !client.isGameLoadFinished()) return;
             var type = BuiltInRegistries.ENTITY_TYPE.getOptional(HUNTER)

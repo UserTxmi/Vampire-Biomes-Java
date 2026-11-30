@@ -124,6 +124,9 @@ public final class PortContent {
                         .mapColor(MapColor.TERRACOTTA_PURPLE).lightLevel(RitualFountainBlock::lightLevel),
                 new Item.Properties().useBlockDescriptionPrefix());
 
+        registerBlock("runic_block_cloth", RunicBlock.Cloth::new, BlockBehaviour.Properties.of()
+                        .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE),
+                new Item.Properties().useBlockDescriptionPrefix());
         registerBlock("mossy_rocks", stoneProperties());
         registerBlock("rocks", stoneProperties());
         registerBlock("plasmatic_bricks", stoneProperties());

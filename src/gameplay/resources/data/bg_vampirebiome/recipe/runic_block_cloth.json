@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "A",
+    "B"
+  ],
+  "key": {
+    "A": "minecraft:purple_carpet",
+    "B": "bg_vampirebiome:runic_block"
+  },
+  "result": {
+    "id": "bg_vampirebiome:runic_block_cloth",
+    "count": 1
+  }
+}

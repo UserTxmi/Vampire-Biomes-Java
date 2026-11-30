@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "minecraft:magenta_wool",
+    "bg_vampirebiome:runic_block"
+  ],
+  "result": {
+    "id": "bg_vampirebiome:runic_block_cloth",
+    "count": 1
+  }
+}

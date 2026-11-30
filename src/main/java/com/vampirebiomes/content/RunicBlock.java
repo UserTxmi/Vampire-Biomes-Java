@@ -1,10 +1,12 @@
 package com.vampirebiomes.content;
 
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 class RunicBlock extends Block {
     RunicBlock(Properties properties) {
@@ -14,6 +16,29 @@ class RunicBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(BlockStateProperties.FACING);
+    }
+
+    static final class Cloth extends RunicBlock {
+        private static final BooleanProperty ACCEPTS_OFFERS = BooleanProperty.create("accepts_offers");
+        private static final IntegerProperty ITEM_INDEX = IntegerProperty.create("item_index", 0, 3);
+        private static final BooleanProperty UNDESTROYABLE = BooleanProperty.create("undestroyable");
+
+        Cloth(Properties properties) {
+            super(properties);
+            registerDefaultState(defaultBlockState().setValue(ACCEPTS_OFFERS, false)
+                    .setValue(ITEM_INDEX, 0).setValue(UNDESTROYABLE, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(ACCEPTS_OFFERS, ITEM_INDEX, UNDESTROYABLE);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace());
+        }
     }
 
     static final class Activated extends RunicBlock {

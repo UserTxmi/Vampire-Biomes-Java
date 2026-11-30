@@ -6,21 +6,28 @@ import com.vampirebiomes.gameplay.PortGameplay;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -46,6 +53,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -64,11 +72,32 @@ public final class PortContent {
         registerMaterial("villager_heart");
         registerPlasmaSword();
         registerPlasmaBottle();
-        registerPlasmaSack();
+        var sack = registerPlasmaSack();
+        var activatedRunic = registerBlock("runic_block_activated", RunicBlock.Activated::new, BlockBehaviour.Properties.of()
+                .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE).lightLevel(state -> 6));
         var runic = registerBlock("runic_block", properties -> new RunicBlock(properties) {
             @Override
             public BlockState getStateForPlacement(BlockPlaceContext context) {
                 return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace());
+            }
+
+            @Override
+            protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                  Player player, InteractionHand hand, BlockHitResult hit) {
+                if (hand != InteractionHand.MAIN_HAND || !stack.is(sack)) {
+                    return super.useItemOn(stack, state, level, pos, player, hand, hit);
+                }
+                if (level instanceof ServerLevel server && player instanceof ServerPlayer user) {
+                    if (!server.mayInteract(user, pos) || server.getBlockState(pos) != state
+                            || !server.setBlockAndUpdate(pos, activatedRunic.defaultBlockState())) {
+                        return InteractionResult.FAIL;
+                    }
+                    if (user.gameMode.getGameModeForPlayer() != GameType.CREATIVE) stack.shrink(1);
+                    // The source plays the cue for the activating player, not the surrounding world.
+                    user.connection.send(new ClientboundSoundPacket(Holder.direct(SoundEvents.CONDUIT_ACTIVATE),
+                            SoundSource.PLAYERS, user.getX(), user.getY(), user.getZ(), 1.0F, 1.0F, server.getRandom().nextLong()));
+                }
+                return InteractionResult.SUCCESS_SERVER;
             }
 
             @Override
@@ -89,8 +118,6 @@ public final class PortContent {
                 new Item.Properties().useBlockDescriptionPrefix());
         var building = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("building_blocks"));
         CreativeModeTabEvents.modifyOutputEvent(building).register(output -> output.accept(runic));
-        var activatedRunic = registerBlock("runic_block_activated", RunicBlock.Activated::new, BlockBehaviour.Properties.of()
-                .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE).lightLevel(state -> 6));
         registerBlock("ritual_fountain", properties -> new RitualFountainBlock(properties, runic, activatedRunic),
                 BlockBehaviour.Properties.of()
                         .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE)
@@ -213,7 +240,7 @@ public final class PortContent {
                 .usingConvertsTo(Items.GLASS_BOTTLE), 4));
     }
 
-    private static void registerPlasmaSack() {
+    private static Item registerPlasmaSack() {
         var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, "plasma_sack"));
         var sack = Registry.register(BuiltInRegistries.ITEM, key, PortGameplay.plasmaFood(new Item.Properties().setId(key)
                 .stacksTo(1)
@@ -222,6 +249,7 @@ public final class PortContent {
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F))
                 .usingConvertsTo(Items.BUNDLE), 8));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> output.accept(sack));
+        return sack;
     }
 
     private static void registerBlock(String name, BlockBehaviour.Properties properties) {

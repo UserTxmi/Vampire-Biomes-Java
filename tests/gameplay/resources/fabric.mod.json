@@ -35,6 +35,7 @@
       "com.vampirebiomes.gameplay.test.RunicBlockRecipeTests",
       "com.vampirebiomes.gameplay.test.RunicBlockMiningTests",
       "com.vampirebiomes.gameplay.test.ActivatedRunicBlockTests",
+      "com.vampirebiomes.gameplay.test.RunicSackActivationTests",
       "com.vampirebiomes.gameplay.test.RitualFountainRecipeTests",
       "com.vampirebiomes.gameplay.test.RitualFountainDropTests",
       "com.vampirebiomes.gameplay.test.PlasmaSackTests",

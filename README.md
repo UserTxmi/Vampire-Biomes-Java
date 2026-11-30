@@ -80,6 +80,8 @@ All 297 server GameTests passed, and the Ritual Altar class matched its producti
 
 All 298 server GameTests passed, and the Cursed Bricks registration class matched its production JAR copy. `bg_vampirebiome:cursed_bricks` is a plain block with no state properties and a matching implicit BlockItem. Native Survival placement consumes exactly one item, and the block exposes an explosion resistance of 6.63. This verifies block and item registration and placement only; no recipe, template placement, or completed-block credit was added.
 
+Job-83 passed all 127 content tests and the build. All eight regenerated Cursed Bricks assets matched their production JAR copies byte for byte: the default blockstate, cube model, item definition, original PNG, and four locale files. This verifies static assets and packaging, not client rendering. No recipe or completed-block credit was added.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |

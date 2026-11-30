@@ -72,6 +72,15 @@ python -B -m unittest discover -s tests/content -p test_runic_blocks.py -v
 
 Generate the Ritual Fountain assets first for a fresh output directory. The Runic Block importer resolves both block definitions by identifier and looks up their terrain atlas entries. It verifies the shared base PNG byte for byte without rewriting it and copies the activated PNG unchanged. It writes two blockstates, four models, and four locale files. Opposite facings share rotations, and both activated breakability states use the same appearance. No items, animations, or recipes are generated.
 
+## Cursed Bricks assets
+
+```sh
+python -B tools/content/generate_cursed_bricks.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B -m unittest discover -s tests/content -p test_cursed_bricks.py -v
+```
+
+The importer resolves the block’s single static texture through Bedrock’s `blocks.json` and terrain atlas, then copies the original PNG unchanged. It writes the default Java blockstate, `cube_all` model, matching item definition, and four localized block names. It does not modify shared assets or add recipes or loot.
+
 ## Decorated Runic Block assets
 
 ```sh

@@ -3,6 +3,7 @@ package com.vampirebiomes.content;
 import com.vampirebiomes.content.chest.ProfaneChestBlock;
 import com.vampirebiomes.content.ground.ProfaneGround;
 import java.util.function.Function;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
@@ -41,6 +42,7 @@ public final class PortContent {
         registerMaterial("plasmatic_bone");
         registerMaterial("vampiric_heart");
         registerMaterial("villager_heart");
+        registerPlasmaSword();
 
         registerBlock("mossy_rocks", stoneProperties());
         registerBlock("rocks", stoneProperties());
@@ -130,6 +132,15 @@ public final class PortContent {
     private static void registerMaterial(String name) {
         var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, name));
         Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key).stacksTo(64)));
+    }
+
+    private static void registerPlasmaSword() {
+        var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, "plasma_sword"));
+        // Durability sets the native stack limit to one. Combat and repair rules are separate slices.
+        var sword = Registry.register(BuiltInRegistries.ITEM, key,
+                new Item(new Item.Properties().setId(key).durability(500).enchantable(15)));
+        var combat = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("combat"));
+        CreativeModeTabEvents.modifyOutputEvent(combat).register(output -> output.accept(sword));
     }
 
     private static void registerBlock(String name, BlockBehaviour.Properties properties) {

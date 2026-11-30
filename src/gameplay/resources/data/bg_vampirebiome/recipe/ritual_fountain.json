@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BBB",
+    "BAB",
+    "BBB"
+  ],
+  "key": {
+    "A": "minecraft:glass",
+    "B": "minecraft:polished_tuff"
+  },
+  "result": {
+    "id": "bg_vampirebiome:ritual_fountain",
+    "count": 1
+  }
+}

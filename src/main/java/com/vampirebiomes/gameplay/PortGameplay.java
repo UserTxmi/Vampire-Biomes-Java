@@ -55,6 +55,10 @@ public final class PortGameplay {
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F)), 1));
     }
 
+    public static Item plasmaFood(Item.Properties properties, int plasmaNutrition) {
+        return new PlasmaFoodItem(properties, plasmaNutrition);
+    }
+
     private static final class GarlicItem extends Item {
         private GarlicItem(Properties properties) {
             super(properties);

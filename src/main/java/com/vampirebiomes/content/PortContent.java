@@ -2,6 +2,7 @@ package com.vampirebiomes.content;
 
 import com.vampirebiomes.content.chest.ProfaneChestBlock;
 import com.vampirebiomes.content.ground.ProfaneGround;
+import com.vampirebiomes.gameplay.PortGameplay;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.BlockPos;
@@ -163,12 +164,12 @@ public final class PortContent {
 
     private static void registerPlasmaBottle() {
         var key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, "plasma_bottle"));
-        Registry.register(BuiltInRegistries.ITEM, key, new Item(new Item.Properties().setId(key)
+        Registry.register(BuiltInRegistries.ITEM, key, PortGameplay.plasmaFood(new Item.Properties().setId(key)
                 .stacksTo(1)
                 .food(new FoodProperties.Builder().alwaysEdible().build(),
                         Consumables.defaultDrink().consumeSeconds(2.0F).build())
                 .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, 0.5F))
-                .usingConvertsTo(Items.GLASS_BOTTLE)));
+                .usingConvertsTo(Items.GLASS_BOTTLE), 4));
     }
 
     private static void registerBlock(String name, BlockBehaviour.Properties properties) {

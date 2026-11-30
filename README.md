@@ -78,6 +78,8 @@ Job-66 passed all 295 server GameTests and the production JAR check. The Flying 
 
 All 297 server GameTests passed, and the Ritual Altar class matched its production JAR copy. In Survival, main-hand use of the Flying Bat Ritual Scroll on an unused altar emitted exactly one outbound denial message for each tested case: stored vampire level 4 and missing vampire level, both with vanilla XP level 30. The scroll, stored vampire level, vanilla XP, altar, and surrounding block states remained unchanged. This verifies rejection only, not successful initiation, live-client chat rendering, or ritual completion. No catalog credit was added.
 
+All 298 server GameTests passed, and the Cursed Bricks registration class matched its production JAR copy. `bg_vampirebiome:cursed_bricks` is a plain block with no state properties and a matching implicit BlockItem. Native Survival placement consumes exactly one item, and the block exposes an explosion resistance of 6.63. This verifies block and item registration and placement only; no recipe, template placement, or completed-block credit was added.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |

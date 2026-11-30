@@ -173,6 +173,7 @@ public final class PortContent {
         Registry.register(BuiltInRegistries.ITEM, flyingBatScroll,
                 new Item(new Item.Properties().setId(flyingBatScroll).stacksTo(1)
                         .component(DataComponents.LORE, flyingBatLore)));
+        registerBlock("cursed_bricks", stoneProperties());
     }
 
     private static final class DecorativePotBlock extends Block {

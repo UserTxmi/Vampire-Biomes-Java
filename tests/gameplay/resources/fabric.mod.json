@@ -8,6 +8,7 @@
       "com.vampirebiomes.gameplay.test.GarlicGameTests",
       "com.vampirebiomes.gameplay.test.ContentGameTests",
       "com.vampirebiomes.gameplay.test.PlasmaticBricksGameTests",
+      "com.vampirebiomes.gameplay.test.CursedBricksTests",
       "com.vampirebiomes.gameplay.test.PlasmaticBeefGameTests",
       "com.vampirebiomes.gameplay.test.PlasmaDropGameTests",
       "com.vampirebiomes.gameplay.test.RockSlabGameTests",

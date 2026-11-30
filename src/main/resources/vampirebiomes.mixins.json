@@ -1,5 +1,5 @@
 {
   "required": true,
   "package": "com.vampirebiomes.mixin",
-  "mixins": ["AnvilMenuMixin"]
+  "mixins": ["AnvilMenuMixin", "PistonBaseBlockMixin"]
 }

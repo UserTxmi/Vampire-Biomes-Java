@@ -74,6 +74,8 @@ Job-57 passed all 294 server GameTests, including registration of `bg_vampirebio
 
 Job-61 passed all 123 content tests. All seven regenerated Flying Bat Ritual Scroll assets matched their production JAR copies byte for byte: the item definition, generated model, original icon PNG, and four locale files with separate name and level-description translations. This verifies the packaged assets, not tooltip attachment, level gating, or live rendering. No completed-item or catalog credit was added.
 
+Job-66 passed all 295 server GameTests and the production JAR check. The Flying Bat Ritual Scroll’s default stack generates exactly two native translatable tooltip lines: the unchanged item name and one gray, nonitalic description using `bg_vampirebiome.flying_bat.desc`. This verifies native tooltip output, not client rendering or a gameplay level gate. No catalog credit was added.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |

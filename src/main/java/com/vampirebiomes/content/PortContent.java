@@ -3,8 +3,10 @@ package com.vampirebiomes.content;
 import com.vampirebiomes.content.chest.ProfaneChestBlock;
 import com.vampirebiomes.content.ground.ProfaneGround;
 import com.vampirebiomes.gameplay.PortGameplay;
+import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -12,6 +14,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -36,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -163,8 +167,12 @@ public final class PortContent {
         registerBlock("ritual_altar", RitualAltarBlock::new, BlockBehaviour.Properties.of());
         var flyingBatScroll = ResourceKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath(NAMESPACE, "ritual_scroll_flying_bat"));
+        var flyingBatDescription = Component.translatable("bg_vampirebiome.flying_bat.desc")
+                .withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false));
+        var flyingBatLore = new ItemLore(List.of(flyingBatDescription));
         Registry.register(BuiltInRegistries.ITEM, flyingBatScroll,
-                new Item(new Item.Properties().setId(flyingBatScroll).stacksTo(1)));
+                new Item(new Item.Properties().setId(flyingBatScroll).stacksTo(1)
+                        .component(DataComponents.LORE, flyingBatLore)));
     }
 
     private static final class DecorativePotBlock extends Block {

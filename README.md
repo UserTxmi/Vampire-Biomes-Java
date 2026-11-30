@@ -72,6 +72,8 @@ All 293 server GameTests passed, and the altar and fountain classes matched thei
 
 Job-57 passed all 294 server GameTests, including registration of `bg_vampirebiome:ritual_scroll_flying_bat` with a stack limit of one. The registration class matched its production JAR copy. This is an item foundation only: art, tooltip, and vampire-level behavior were not part of this step. No completed-item or catalog credit was added.
 
+Job-61 passed all 123 content tests. All seven regenerated Flying Bat Ritual Scroll assets matched their production JAR copies byte for byte: the item definition, generated model, original icon PNG, and four locale files with separate name and level-description translations. This verifies the packaged assets, not tooltip attachment, level gating, or live rendering. No completed-item or catalog credit was added.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |

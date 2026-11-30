@@ -99,6 +99,15 @@ python -B -m unittest discover -s tests/content -p test_plasma_sack.py -v
 
 The importer resolves the Bedrock item atlas entry and copies the original PNG unchanged. It writes the Java item definition, generated model, and four localized names. It does not register the item or implement eating, crafting, or fountain use.
 
+## Flying Bat Ritual Scroll assets
+
+```sh
+python -B tools/content/generate_flying_bat_scroll.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B -m unittest discover -s tests/content -p test_flying_bat_scroll.py -v
+```
+
+The importer resolves the original icon through the Bedrock item atlas and copies the PNG unchanged. It writes the Java item definition, generated model, and four locales with separate name and level-description keys. It does not attach a tooltip or implement a level gate or ritual.
+
 ## Plasma Sword assets
 
 ```sh

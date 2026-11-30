@@ -1,0 +1,64 @@
+package com.vampirebiomes.content;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+
+final class RitualFountainBlock extends Block {
+    private static final int CAPACITY = 4;
+    private static final IntegerProperty LIQUID_LEVEL = IntegerProperty.create("liquid_level", 0, CAPACITY);
+    private static final BooleanProperty HALF_LEVEL = BooleanProperty.create("half_level");
+    private static final Identifier PLASMA_BOTTLE = Identifier.fromNamespaceAndPath("bg_vampirebiome", "plasma_bottle");
+
+    RitualFountainBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(defaultBlockState().setValue(LIQUID_LEVEL, 0).setValue(HALF_LEVEL, false));
+    }
+
+    static int lightLevel(BlockState state) {
+        return 3 * state.getValue(LIQUID_LEVEL);
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(LIQUID_LEVEL, HALF_LEVEL);
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                         Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND || !PLASMA_BOTTLE.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()))) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        int liquid = state.getValue(LIQUID_LEVEL);
+        if (liquid >= CAPACITY || !player.getAbilities().mayBuild) {
+            return InteractionResult.FAIL;
+        }
+        if (level instanceof ServerLevel server) {
+            if (!server.mayInteract(player, pos) || server.getBlockState(pos) != state) {
+                return InteractionResult.FAIL;
+            }
+            boolean half = state.getValue(HALF_LEVEL);
+            var filled = state.setValue(LIQUID_LEVEL, liquid + (half ? 1 : 0)).setValue(HALF_LEVEL, !half);
+            if (!server.setBlockAndUpdate(pos, filled)) {
+                return InteractionResult.FAIL;
+            }
+            player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE)));
+        }
+        return InteractionResult.SUCCESS_SERVER;
+    }
+}

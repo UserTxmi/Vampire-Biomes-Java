@@ -55,6 +55,10 @@ public final class PortContent {
         registerMaterial("villager_heart");
         registerPlasmaSword();
         registerPlasmaBottle();
+        registerBlock("ritual_fountain", RitualFountainBlock::new, BlockBehaviour.Properties.of()
+                        .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE)
+                        .mapColor(MapColor.TERRACOTTA_PURPLE).lightLevel(RitualFountainBlock::lightLevel),
+                new Item.Properties().useBlockDescriptionPrefix());
 
         registerBlock("mossy_rocks", stoneProperties());
         registerBlock("rocks", stoneProperties());

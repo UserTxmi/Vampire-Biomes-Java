@@ -1,0 +1,80 @@
+{
+  "textures": {
+    "trapdoor": "bg_vampirebiome:block/profane_trapdoor",
+    "particle": "#trapdoor"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        3
+      ],
+      "faces": {
+        "down": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            3,
+            0,
+            0
+          ]
+        },
+        "west": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            3,
+            0,
+            0
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            3,
+            0,
+            0
+          ],
+          "rotation": 180
+        },
+        "east": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            3,
+            0,
+            0
+          ],
+          "rotation": 270
+        },
+        "south": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            16,
+            0,
+            0
+          ],
+          "rotation": 180
+        },
+        "north": {
+          "texture": "#trapdoor",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

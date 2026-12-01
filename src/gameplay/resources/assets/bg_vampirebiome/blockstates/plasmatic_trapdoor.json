@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=south,half=bottom,open=false": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_bottom"
+    },
+    "facing=west,half=bottom,open=false": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_bottom",
+      "y": 90
+    },
+    "facing=north,half=bottom,open=false": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_bottom",
+      "y": 180
+    },
+    "facing=east,half=bottom,open=false": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_bottom",
+      "y": 270
+    },
+    "facing=south,half=top,open=false": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_top"
+    },
+    "facing=west,half=top,open=false": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_top",
+      "y": 90
+    },
+    "facing=north,half=top,open=false": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_top",
+      "y": 180
+    },
+    "facing=east,half=top,open=false": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_top",
+      "y": 270
+    },
+    "facing=south,half=bottom,open=true": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_open_bottom"
+    },
+    "facing=west,half=bottom,open=true": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_open_bottom",
+      "y": 90
+    },
+    "facing=north,half=bottom,open=true": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_open_bottom",
+      "y": 180
+    },
+    "facing=east,half=bottom,open=true": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_open_bottom",
+      "y": 270
+    },
+    "facing=south,half=top,open=true": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_open_top"
+    },
+    "facing=west,half=top,open=true": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_open_top",
+      "y": 90
+    },
+    "facing=north,half=top,open=true": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_open_top",
+      "y": 180
+    },
+    "facing=east,half=top,open=true": {
+      "model": "bg_vampirebiome:block/plasmatic_trapdoor_open_top",
+      "y": 270
+    }
+  }
+}

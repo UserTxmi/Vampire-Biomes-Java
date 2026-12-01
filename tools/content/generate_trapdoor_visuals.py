@@ -1,9 +1,9 @@
-"""Import the north-facing closed-bottom trapdoor models and their source PNGs.
+"""Import static trapdoor models, blockstate bindings and original PNGs.
 
 Usage: python -B tools/content/generate_trapdoor_visuals.py ARCHIVE OUTPUT
-OUTPUT is a Java resource root; all six targets must be absent. No blockstates,
-items, open/top poses or gameplay are generated. v074 rejects the original
-geometry's GUI-only item_display_transforms; the block cuboid is read directly.
+OUTPUT is a fresh Java resource root; existing targets are never overwritten.
+No item models, registration or gameplay are generated. v074 rejects the
+GUI-only item_display_transforms (Toolkit #19); read the block cuboid directly.
 """
 
 import argparse
@@ -17,9 +17,18 @@ NS = 'bg_vampirebiome'
 ASSETS = Path('assets') / NS
 GEOMETRY = f'geometry.{NS}_trapdoor'
 MATERIALS = {'dead': 'opaque', 'profane': 'alpha_test_single_sided', 'plasmatic': 'alpha_test_single_sided'}
-CANONICAL = ("q.block_state('minecraft:vertical_half') == 'bottom' && "
-             "q.block_state('minecraft:cardinal_direction') == 'north' && "
-             f"!q.block_state('{NS}:open')")
+# Source cardinal names are opposite Java's: native north-open occupies +Z.
+FACINGS = {'north': ('south', 0), 'east': ('west', 90), 'south': ('north', 180), 'west': ('east', 270)}
+POSES = {('bottom', False): 'bottom', ('top', False): 'top',
+         ('bottom', True): 'open_bottom', ('top', True): 'open_top'}
+CORNERS = {
+    'down': ('001', '000', '100', '101'), 'up': ('010', '011', '111', '110'),
+    'north': ('110', '100', '000', '010'), 'south': ('011', '001', '101', '111'),
+    'west': ('010', '000', '001', '011'), 'east': ('111', '101', '100', '110'),
+}
+NORMALS = {'down': (0, -1, 0), 'up': (0, 1, 0), 'north': (0, 0, -1),
+           'south': (0, 0, 1), 'west': (-1, 0, 0), 'east': (1, 0, 0)}
+OPEN_SLABS = {'north': (2, 13, 16), 'south': (2, 0, 3), 'east': (0, 0, 3), 'west': (0, 13, 16)}
 VISUAL = {'minecraft:geometry', 'minecraft:material_instances', 'minecraft:transformation'}
 PNG_HEADER = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', 16, 16)
 
@@ -54,19 +63,90 @@ def source_binding(block, family, render_method):
     name = f'{family}_trapdoor'
     desc = block['description']
     components = block['components']
-    active, = [p['components'] for p in block['permutations'] if p['condition'] == CANONICAL]
     sprite_key = f'{NS}:{name}'
     if (desc['identifier'] != sprite_key or desc['states'] != {f'{NS}:open': [False, True]}
             or desc['traits'] != {
                 'minecraft:placement_direction': {'enabled_states': ['minecraft:cardinal_direction']},
                 'minecraft:placement_position': {'enabled_states': ['minecraft:vertical_half']},
             }
-            or VISUAL.intersection(active) != {'minecraft:transformation'}
-            or active['minecraft:transformation'] != {'rotation': [0, 0, 0]}
             or 'minecraft:transformation' in components or components['minecraft:geometry'] != GEOMETRY
             or components['minecraft:material_instances'] != {'*': {'texture': sprite_key, 'render_method': render_method}}):
-        raise ValueError(f'unexpected {family} closed-bottom north visual')
+        raise ValueError(f'unexpected {family} source block binding')
     return sprite_key
+
+
+def rotate(point, rotation):
+    # Right-handed source turns about X, then Y, then Z. Keep block-edge coordinates exact.
+    x, y, z = point
+    for axis, angle in enumerate(rotation):
+        for _ in range(angle // 90 % 4):
+            x, y, z = ((x, -z, y), (z, y, -x), (-y, x, z))[axis]
+    return x, y, z
+
+
+def corner_points(element, side):
+    return [tuple(element['to' if bit == '1' else 'from'][i] for i, bit in enumerate(corner))
+            for corner in CORNERS[side]]
+
+
+def posed_element(element, rotation):
+    if rotation == [0, 0, 0]:
+        return element
+
+    def turn(point):
+        return tuple(x + 8 for x in rotate(tuple(x - 8 for x in point), rotation))
+
+    a, b = turn(element['from']), turn(element['to'])
+    result = {'from': list(map(min, zip(a, b))), 'to': list(map(max, zip(a, b))), 'faces': {}}
+    for side, face in element['faces'].items():
+        normal = rotate(NORMALS[side], rotation)
+        target = next(name for name, direction in NORMALS.items() if direction == normal)
+        corners = [turn(point) for point in corner_points(element, side)]
+        # Rotation preserves winding; find the source UV index of each destination
+        # corner via a cyclic shift. Keep signed U/V endpoints unchanged.
+        shift = corners.index(corner_points(result, target)[0])
+        result['faces'][target] = {**face, **({'rotation': shift * 90} if shift else {})}
+    return result
+
+
+def poses(block, element, family):
+    permutations = block['permutations']
+    by_condition = {p['condition']: p['components'] for p in permutations}
+    if len(permutations) != 16 or len(by_condition) != 16:
+        raise ValueError(f'expected 16 distinct {family} trapdoor permutations')
+    models, bindings = {}, {}
+    for (half, opened), suffix in POSES.items():
+        rotations = {}
+        for facing, (java_facing, _) in FACINGS.items():
+            condition = (f"q.block_state('minecraft:vertical_half') == '{half}' && "
+                         f"q.block_state('minecraft:cardinal_direction') == '{facing}' && "
+                         f"{'' if opened else '!'}q.block_state('{NS}:open')")
+            components = by_condition.get(condition, {})
+            transform = components.get('minecraft:transformation', {})
+            rotation = transform.get('rotation')
+            label = ('closed-bottom north' if (half, facing, opened) == ('bottom', 'north', False)
+                     else f"{half} {facing} {'open' if opened else 'closed'}")
+            if (VISUAL.intersection(components) != {'minecraft:transformation'} or set(transform) != {'rotation'}
+                    or not isinstance(rotation, list) or len(rotation) != 3
+                    or any(type(a) is not int or a % 90 for a in rotation)
+                    or (label == 'closed-bottom north' and rotation != [0, 0, 0])):
+                raise ValueError(f'unexpected {family} {label} visual')
+            rotated = posed_element(element, rotation)
+            axis, low, high = OPEN_SLABS[java_facing] if opened else (1, 13, 16) if half == 'top' else (1, 0, 3)
+            if (rotated['from'][axis], rotated['to'][axis]) != (low, high):
+                raise ValueError(f'unexpected {family} {label} visual')
+            rotations[facing] = rotation
+        base = rotations['north']
+        models[suffix] = posed_element(element, base)
+        # Reuse only when all three oriented local axes match, which also fixes
+        # the UV frame; equality of slab bounds alone would allow flipped art.
+        for facing, (java_facing, y) in FACINGS.items():
+            axes = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+            if any(rotate(rotate(a, base), [0, -y, 0]) != rotate(a, rotations[facing]) for a in axes):
+                raise ValueError(f'{family} {suffix} {facing} is not a matching Y-rotated pose')
+            key = f'facing={java_facing},half={half},open={str(opened).lower()}'
+            bindings[key] = {'model': f'{NS}:block/{family}_trapdoor_{suffix}', **({'y': y} if y else {})}
+    return models, bindings
 
 
 def import_assets(archive):
@@ -87,8 +167,11 @@ def import_assets(archive):
         sprite = archive.read(f'{rp}/{sprite_path}.png')
         if not sprite.startswith(PNG_HEADER):
             raise ValueError(f'expected a 16-by-16 PNG for {sprite_key}')
-        model = {'textures': {'trapdoor': f'{NS}:block/{name}', 'particle': '#trapdoor'}, 'elements': [element]}
-        outputs[ASSETS / f'models/block/{name}_bottom.json'] = (json.dumps(model, indent=2) + '\n').encode('utf-8')
+        models, bindings = poses(block, element, family)
+        for suffix, pose in models.items():
+            model = {'textures': {'trapdoor': f'{NS}:block/{name}', 'particle': '#trapdoor'}, 'elements': [pose]}
+            outputs[ASSETS / f'models/block/{name}_{suffix}.json'] = (json.dumps(model, indent=2) + '\n').encode('utf-8')
+        outputs[ASSETS / f'blockstates/{name}.json'] = (json.dumps({'variants': bindings}, indent=2) + '\n').encode('utf-8')
         outputs[ASSETS / f'textures/block/{name}.png'] = sprite
     return outputs
 

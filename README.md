@@ -6,7 +6,7 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 21%](https://progress-bar.xyz/21/)
 
-**21% estimated overall completion** · **370 of 807 catalog entries ported (45.85%)**. Catalog coverage counts entries, not gameplay parity.
+**21% estimated overall completion** · **371 of 807 catalog entries ported (45.97%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
@@ -14,7 +14,7 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
 | [Structure templates](tools/world/README.md) | **241 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), 28 Profane Trees, 4 Profane Portal rotations, 28 Dead Trees, 36 Profane Dry Lakes (9 layouts × 4 rotations), and 1 [inactive ritual](tools/world/README.md#inactive-ritual). Counts are template files, including saved variants and rotations. |
-| Recipes | **53 / 132** | Includes the three active Dead Wood, Profane Wood, and Plasmatic Wood recipes, three plank recipes, four plank slab and stair recipes, four Dead and Profane fence and fence gate recipes, and five active Plasmatic Planks recipes (base planks, slab, stairs, fence, and fence gate). Also includes six registered branch recipes and the Torchiere, Pot, Profane Chest, Plasmatic Nucleus, Plasma Bottle, Ritual Fountain, Plasma Sack, the base Runic Block, both cloth Runic Block recipes, Red Dye from Messy Profane Bush, and both decorative bookshelf recipes. Deprecated stripped-wood recipes are not counted. |
+| Recipes | **54 / 132** | Includes the three active Dead Wood, Profane Wood, and Plasmatic Wood recipes, three plank recipes, four plank slab and stair recipes, four Dead and Profane fence and fence gate recipes, and five active Plasmatic Planks recipes (base planks, slab, stairs, fence, and fence gate). Also includes six registered branch recipes and the Torchiere, Pot, Profane Chest, Plasmatic Nucleus, Plasma Bottle, Ritual Fountain, Plasma Sack, the base Runic Block, both cloth Runic Block recipes, Red Dye from Messy Profane Bush, both decorative bookshelf recipes, and the Gothic Candlestick recipe. Deprecated stripped-wood recipes are not counted. |
 
 The structure dependency audit decoded all 311 source templates in the original Bedrock archive, with 0 undecodable. All 60 world tests passed in the inactive ritual build. Decoding is an audit result, not a port or natural-generation check. The four Profane Portal rotations were verified for manual placement only, not for activation, teleportation, or natural generation.
 
@@ -98,12 +98,12 @@ The overall estimate uses a fixed weighted rubric. The catalog scores its exact 
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **370 / 807** from the inventory above. |
+| Catalog | 25% | **371 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion and growth and potting for Profane and Dead Saplings), consumables (Garlic and Beef effects), survival acquisition (crafting, including the base and cloth Runic Blocks, and Nucleus smelting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 
-Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.46%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
+Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.49%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
 
 ## Build and launch
 
@@ -169,6 +169,8 @@ Batch 21 adds [paired Dead and Profane Tall Grass placement, unlit floor candles
 Batch 22 extends the [live client smoke to stacked floor candlesticks and paired tall grass](tests/gameplay/README.md#batch-22-parallel-families). Job 17 passed 188/188 content tests before the client timed out because the fixtures overlapped. Job 18 isolated the fixtures without extending the deadline; the client passed and all 339 server GameTests passed. The JAR adds only three door blockstate files, with no door registration or catalog credit.
 
 Batch 23 adds [native wooden-door placement and manual use, floor candlestick ignition, and tall-grass shears drops](tests/gameplay/README.md#batch-23-parallel-families). Job 20 passed 188/188 Python content tests, 344/344 server GameTests, and the existing client smoke checks. No packaged assets or data changed; the checks do not establish full parity or add catalog credit.
+
+Batch 24 adds the [Gothic Candlestick recipe, tall-grass seed drops, and live door visual checks](tests/gameplay/README.md#batch-24-parallel-families). Job 24 passed 189/189 Python content tests and 348/348 server GameTests; the client verified 24 doors and three inventory icons. Only the proven recipe earns catalog credit; the overall badge stays at 21%.
 
 Next: port the Bone Ribs recipe and its unlock using the existing block item; then evaluate Cursed Bricks crafting against the two locally ported `profane_flowers` members. The static plan ranks shared boat geometry first by impact; it is a separate visual task, not a new 0.7.4 export or a ready gameplay port.
 

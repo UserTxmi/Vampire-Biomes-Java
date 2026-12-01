@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": "minecraft:candle",
+    "B": "minecraft:iron_ingot",
+    "C": "minecraft:stick"
+  },
+  "result": {
+    "id": "bg_vampirebiome:gothic_candlestick",
+    "count": 1
+  }
+}

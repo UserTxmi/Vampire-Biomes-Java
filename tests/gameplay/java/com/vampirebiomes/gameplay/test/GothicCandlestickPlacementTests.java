@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -128,19 +129,35 @@ public final class GothicCandlestickPlacementTests implements ModInitializer {
     }
 
     private static void checkUp(GameTestHelper test, ServerPlayer player, BlockState support, boolean allowed) {
+        // Air and other replaceable clicked states can make BlockItem target the
+        // clicked cell itself. Clear its support as well as the cell above it.
+        test.setBlock(POS.below(2), Blocks.AIR);
         test.setBlock(POS, Blocks.AIR);
         test.setBlock(POS.below(), support);
         var before = test.getBlockState(POS.below());
-        int count = player.getMainHandItem().getCount();
-        test.assertValueEqual(use(test, player, POS.below(), Direction.UP), allowed, "UP on " + support);
+        test.assertTrue(before.is(support.getBlock()), "fixture has requested clicked block: " + support);
+        var stack = player.getMainHandItem();
+        var hit = hitAt(test, POS.below(), Direction.UP);
+        if (support.isAir()) {
+            var context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit);
+            test.assertValueEqual(context.getClickedPos(), test.absolutePos(POS.below()), "air click targets the replaceable clicked cell");
+            test.assertBlockPresent(Blocks.AIR, POS.below(2));
+        }
+        int count = stack.getCount();
+        test.assertValueEqual(player.gameMode.useItemOn(player, test.getLevel(), stack, InteractionHand.MAIN_HAND, hit)
+                .consumesAction(), allowed, "UP on " + support);
         test.assertValueEqual(player.getMainHandItem().getCount(), count - (allowed ? 1 : 0), "Survival item count on " + support);
         test.assertBlockPresent(allowed ? ((BlockItem) player.getMainHandItem().getItem()).getBlock() : Blocks.AIR, POS);
         test.assertValueEqual(test.getBlockState(POS.below()), before, "support remains unchanged");
     }
 
     private static boolean use(GameTestHelper test, ServerPlayer player, BlockPos clicked, Direction face) {
+        return player.gameMode.useItemOn(player, test.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                hitAt(test, clicked, face)).consumesAction();
+    }
+
+    private static BlockHitResult hitAt(GameTestHelper test, BlockPos clicked, Direction face) {
         var pos = test.absolutePos(clicked);
-        var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false);
-        return player.gameMode.useItemOn(player, test.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit).consumesAction();
+        return new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false);
     }
 }

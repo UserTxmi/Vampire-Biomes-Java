@@ -63,6 +63,26 @@ python -B tests/content/test_ritual_fountain.py
 
 The importer writes five models selected by liquid level, with no additional geometry for the half-level flag. It keeps the source planes, including the coincident pair at level 1, and keeps signed UV endpoints while omitting faces with zero UV area. The block item uses the level-0 model. Both the Fountain PNG and the distinct Runic particle PNG are copied unchanged, along with four localized names. These static checks do not verify in-client cutout rendering, coincident-plane ordering, or particle behavior.
 
+## Ritual Altar block assets
+
+From the repository root, use the verified Bedrock Port Toolkit 0.7.3 environment. Check `--help` first, then export just the altar into a **new** directory under ignored local staging. The example uses Windows PowerShell; choose another staging directory if `altar-model-repro` already exists.
+
+```powershell
+$toolkit = '.\.local\toolkit-v073\venv\Scripts\python.exe'
+$archive = 'Vampire Biomes Add-On 1.0.0 (addon).mcaddon'
+$stage = '.local/toolkit-v073/altar-model-repro'
+& $toolkit -B -m bedrock_port export-models --help
+New-Item -ItemType Directory -Path $stage
+& $toolkit -B -m bedrock_port export-models $archive "$stage/export" --id geometry.bg_vampirebiome_ritual_altar > "$stage/report.json"
+python -B tools/content/generate_ritual_altar.py $archive "$stage/export/geometry.bg_vampirebiome_ritual_altar.json" src/gameplay/resources
+```
+
+The report identifies `minecraft:geometry[0]` in `Vampire Biomes Add-On 1.0.0 RP/models/blocks/bg/ritual_altar.json` (SHA-256 `2d000759fdae743eb3ee2480195ce04bd1e65f5eac5cbe94483ceed9c48bfaeb`). It selected one model and reported `partial` because it also listed unsupported entries outside the selection. This is an intermediate geometry export, not a Java block model or a parity verdict.
+
+The offline importer checks the export against the independently parsed source: four cuboids, zero pivots and transforms, and all 20 directed face UVs. It uses the exported cuboids and UVs, converts entity coordinates to Java 26.3 block coordinates, and keeps missing faces absent. The export contains no material or sprite, so the importer reads the original block's wildcard `alpha_test` binding and copies the exact 32 × 32 terrain PNG (not the inventory sprite). It writes only the default blockstate, one model for all 16 states, and the PNG. The build uses those Java assets without Toolkit or the original archive. These are static checks, not client rendering or item or ritual behavior verification.
+
+The third local build passed 140 content tests and 306 server GameTests. All three outputs matched `build/manual/feature-toolkit-assisted-port/03-ritual-altar/vampirebiomes-0.1.0.jar` byte for byte. JAR SHA-256: `e93f4da94201dce15e7f7244d177448896dbaded88168bc3b159070ea3ea47ca`.
+
 ## Runic Block assets
 
 ```sh

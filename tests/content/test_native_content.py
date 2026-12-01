@@ -221,7 +221,7 @@ class JavaContentTest(unittest.TestCase):
                        'dead_dirt', 'dead_grass', 'plasmatic_grass'],
             'axe': [*LOG_NAMES, *WOOD_NAMES, *PLANK_NAMES, PLASMATIC_PLANK,
                     *SHAPE_NAMES, *PLASMATIC_SHAPES, *FENCE_NAMES, *PLASMATIC_FENCES, *PLASMATIC_NAMES, *BRANCH_NAMES,
-                    'plasmatic_nucleus'],
+                    'plasmatic_nucleus', 'aged_bookshelf', 'old_bookshelf'],
         }
         for tool, names in entries.items():
             self.assertEqual(load(data / f'minecraft/tags/block/mineable/{tool}.json'), {

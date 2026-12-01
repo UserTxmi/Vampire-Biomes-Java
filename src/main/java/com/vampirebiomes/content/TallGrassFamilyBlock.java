@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -42,6 +43,7 @@ public final class TallGrassFamilyBlock extends DoublePlantBlock implements Liqu
             Identifier.fromNamespaceAndPath("bg_vampirebiome", "dead_dirt_bones"));
     private static final VoxelShape LOWER_SHAPE = box(5.25, 0, 5.25, 11, 12.75, 11);
     private static final VoxelShape UPPER_SHAPE = box(5.25, 3.25, 5.25, 11, 16, 11);
+    private static final double SEED_CHANCE = 0.15;
 
     public TallGrassFamilyBlock(Properties properties) {
         super(properties.noCollision().instabreak().replaceable());
@@ -72,14 +74,21 @@ public final class TallGrassFamilyBlock extends DoublePlantBlock implements Liqu
     public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
                               BlockEntity blockEntity, ItemStack tool) {
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
-        // Successful player break only. Java supplies the tool before wear, and the other half
-        // vanishes through neighbor updates. Keep the separate Bedrock Wheat Seeds pool out of this port.
-        if (player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && tool.is(Items.SHEARS)) {
-            var silkTouch = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-                    .getOrThrow(Enchantments.SILK_TOUCH);
-            if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, tool) == 0) {
-                popResource(level, pos, new ItemStack(asItem()));
-            }
+        if (player.gameMode.getGameModeForPlayer() != GameType.SURVIVAL
+                || !level.getGameRules().get(GameRules.BLOCK_DROPS)) return;
+        var silkTouch = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.SILK_TOUCH);
+        if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, tool) != 0) return;
+
+        // Bedrock checks the same entry chance both when selecting candidates and when resolving
+        // the selected entry (main.js:8177, 8213). The sole seed entry must pass both checks.
+        var random = level.getRandom();
+        if (random.nextDouble() < SEED_CHANCE && random.nextDouble() < SEED_CHANCE) {
+            popResource(level, pos, new ItemStack(Items.WHEAT_SEEDS));
+        }
+        // Independent pool: Java supplies the pre-wear tool for the mined half only.
+        if (tool.is(Items.SHEARS)) {
+            popResource(level, pos, new ItemStack(asItem()));
         }
     }
 

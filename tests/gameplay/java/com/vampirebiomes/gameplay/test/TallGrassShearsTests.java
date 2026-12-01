@@ -21,8 +21,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 final class TallGrassShearsTests {
-    private static final BlockPos LOWER = new BlockPos(8, 4, 8);
-    private static final BlockPos UPPER = LOWER.above();
+    static final BlockPos LOWER = new BlockPos(8, 4, 8);
+    static final BlockPos UPPER = LOWER.above();
 
     private TallGrassShearsTests() {
     }
@@ -76,6 +76,12 @@ final class TallGrassShearsTests {
 
     private static void mine(GameTestHelper test, ServerPlayer player, Block block, AABB area, BlockPos broken,
                              ItemStack tool, boolean expectDrop, String label) {
+        // 7813 starts above 0.15; keep the original exact no-seeds assertions.
+        mine(test, player, block, area, broken, tool, 7813L, expectDrop, false, label);
+    }
+
+    static void mine(GameTestHelper test, ServerPlayer player, Block block, AABB area, BlockPos broken,
+                     ItemStack tool, long seed, boolean expectGrass, boolean expectSeeds, String label) {
         var level = test.getLevel();
         test.assertTrue(level.getEntitiesOfClass(ItemEntity.class, area).isEmpty(), label + ": drop area not empty");
         test.setBlock(LOWER.below(), Blocks.DIRT);
@@ -84,15 +90,19 @@ final class TallGrassShearsTests {
         test.assertBlockState(UPPER, block.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
         player.setItemInHand(InteractionHand.MAIN_HAND, tool);
         try {
+            level.getRandom().setSeed(seed);
             test.assertTrue(player.gameMode.destroyBlock(test.absolutePos(broken)), label + ": break rejected");
             test.assertBlockPresent(Blocks.AIR, LOWER);
             test.assertBlockPresent(Blocks.AIR, UPPER);
             var drops = level.getEntitiesOfClass(ItemEntity.class, area);
-            test.assertValueEqual(drops.size(), expectDrop ? 1 : 0, label + ": total drop entities for both halves");
-            if (expectDrop) {
-                var drop = drops.getFirst();
-                test.assertTrue(drop.getItem().is(block.asItem()), label + ": wrong item " + drop.getItem());
-                test.assertValueEqual(drop.getItem().getCount(), 1, label + ": grass drop count");
+            test.assertValueEqual(drops.size(), (expectGrass ? 1 : 0) + (expectSeeds ? 1 : 0),
+                    label + ": total drop entities for both halves");
+            test.assertValueEqual((int) drops.stream().filter(drop -> drop.getItem().is(block.asItem())).count(),
+                    expectGrass ? 1 : 0, label + ": grass drop entities");
+            test.assertValueEqual((int) drops.stream().filter(drop -> drop.getItem().is(Items.WHEAT_SEEDS)).count(),
+                    expectSeeds ? 1 : 0, label + ": seed drop entities");
+            for (var drop : drops) {
+                test.assertValueEqual(drop.getItem().getCount(), 1, label + ": drop stack count");
                 test.assertValueEqual(drop.blockPosition(), test.absolutePos(broken), label + ": drop belongs to broken half");
             }
         } finally {

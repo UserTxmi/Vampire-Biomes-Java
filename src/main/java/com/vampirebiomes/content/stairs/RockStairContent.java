@@ -36,10 +36,12 @@ public final class RockStairContent implements ModInitializer {
         var base = BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("bg_vampirebiome", baseName))
                 .orElseThrow();
         var blockKey = ResourceKey.create(Registries.BLOCK, id);
-        var properties = Block.Properties.ofLegacyCopy(base).strength(RockStairBlock.HARDNESS, 6.63F)
+        var properties = Block.Properties.ofLegacyCopy(base).strength(TimedStairBlock.HARDNESS, 6.63F)
                 .setId(blockKey).overrideDescription(description);
-        var stair = Registry.register(BuiltInRegistries.BLOCK, blockKey,
-                new RockStairBlock(base.defaultBlockState(), properties));
+        var baseState = base.defaultBlockState();
+        var stair = Registry.register(BuiltInRegistries.BLOCK, blockKey, baseName.equals("plasmatic_bricks")
+                ? new TimedStairBlock(baseState, properties)
+                : new RockStairBlock(baseState, properties));
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         var item = Registry.register(BuiltInRegistries.ITEM, itemKey,
                 new BlockItem(stair, new Item.Properties().setId(itemKey).overrideDescription(description)));
@@ -47,20 +49,12 @@ public final class RockStairContent implements ModInitializer {
         CreativeModeTabEvents.modifyOutputEvent(building).register(output -> output.accept(item));
     }
 
-    private static final class RockStairBlock extends StairBlock {
+    private static class TimedStairBlock extends StairBlock {
         // Java divides hand progress by 100 for a block that requires the correct tool.
         private static final float HARDNESS = 133F / 100F;
-        private static final VoxelShape BOTTOM_COLLISION = Block.box(0, 0, 0, 16, 8, 16);
-        private static final VoxelShape TOP_COLLISION = Block.box(0, 8, 0, 16, 16, 16);
 
-        private RockStairBlock(BlockState base, Properties properties) {
+        private TimedStairBlock(BlockState base, Properties properties) {
             super(base, properties);
-        }
-
-        @Override
-        protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
-                                               CollisionContext context) {
-            return state.getValue(HALF) == Half.BOTTOM ? BOTTOM_COLLISION : TOP_COLLISION;
         }
 
         @Override
@@ -80,6 +74,21 @@ public final class RockStairContent implements ModInitializer {
             float baseSpeed = stack.getDestroySpeed(state);
             float efficiency = baseSpeed > 1F ? (float) player.getAttributeValue(Attributes.MINING_EFFICIENCY) : 0F;
             return vanilla / (baseSpeed + efficiency) * (HARDNESS * 30F / ticks + efficiency);
+        }
+    }
+
+    private static final class RockStairBlock extends TimedStairBlock {
+        private static final VoxelShape BOTTOM_COLLISION = Block.box(0, 0, 0, 16, 8, 16);
+        private static final VoxelShape TOP_COLLISION = Block.box(0, 8, 0, 16, 16, 16);
+
+        private RockStairBlock(BlockState base, Properties properties) {
+            super(base, properties);
+        }
+
+        @Override
+        protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
+                                               CollisionContext context) {
+            return state.getValue(HALF) == Half.BOTTOM ? BOTTOM_COLLISION : TOP_COLLISION;
         }
     }
 }

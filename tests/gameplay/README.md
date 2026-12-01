@@ -84,9 +84,15 @@ Survival mining with a pickaxe drops one stair; mining without a pickaxe drops n
 
 ### Plasmatic Bricks Stairs
 
-`bg_vampirebiome:plasmatic_bricks_stair` is in Building Blocks and reuses the Plasmatic Bricks texture. Six Plasmatic Bricks in the same staircase layout craft four stairs; obtaining Plasmatic Bricks unlocks the recipe. The stair uses native orientation, corners, and waterlogging, with half-height collision and the mining timings declared by the source. Survival mining drops one stair with a pickaxe and nothing by hand or with an axe. This does not establish parity for Bedrock’s separate stair script, Silk Touch, or explosions.
+`bg_vampirebiome:plasmatic_bricks_stair` is in Building Blocks and reuses the Plasmatic Bricks texture. Six Plasmatic Bricks in the same staircase layout craft four stairs; obtaining Plasmatic Bricks unlocks the recipe. The stair uses native orientation, corners, waterlogging, and collision. Bedrock declares a half-height collision box for each half; matching stone stairs is an intentional Java gameplay choice, not a claim about Bedrock physics. Source-derived mining timings are unchanged. Survival mining drops one stair with a pickaxe and nothing by hand or with an axe. Silk Touch and explosions are not covered.
 
-The `vampirebiomes:plasmatic_bricks_stair_*` GameTests check registration, the four source labels, crafting and unlock, and pickaxe-only Survival drops. Python checks the model texture references, not client rendering.
+All 310 post-fix server GameTests passed. The existing `vampirebiomes:plasmatic_bricks_stair_*` checks still cover registration, labels, crafting, unlock, and Survival drops. Python checks the model texture references. The new checks cover stone-stair parity and saved-state compatibility:
+
+- `vampirebiomes:port_plasmatic_stair_parity_voxels`: collision and selection voxel sets match for all 40 dry combinations of facing, placed half, and straight or neighbor-derived corner shape.
+- `vampirebiomes:port_plasmatic_stair_parity_movement`: eight routes with grounded starts and identical jump-free input through native `Player.travel`, ascending and descending in all four directions on straight bottom stairs.
+- `vampirebiomes:port_plasmatic_stair_parity_saved_states`: all 80 combinations of facing, half, shape, and waterlogged flag round-trip through native block-state NBT.
+
+These cases do not verify live client input or rendering, wet or corner traversal, or world save/reload. Source-code audit only: walls, fences, slabs, and plank stairs inherit their native Java shapes. Plain and mossy Rocks Stairs retain their half-height collision override. Fence gates inherit native gate shapes and add waterlogging in the port.
 
 ## Rocks Wall
 

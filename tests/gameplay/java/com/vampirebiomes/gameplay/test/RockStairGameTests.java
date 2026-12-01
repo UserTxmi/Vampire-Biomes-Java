@@ -35,6 +35,8 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
 
 public final class RockStairGameTests implements ModInitializer {
     private static final Identifier STAIR = id("rocks_stair");
@@ -85,10 +87,18 @@ public final class RockStairGameTests implements ModInitializer {
             test.assertBlockTag(BlockTags.MINEABLE_WITH_PICKAXE, pos);
             test.assertValueEqual(Block.stateById(Block.getId(state)), state, "synchronized stair state");
             if (stairId.equals(STAIR) || stairId.equals(PLASMATIC_STAIR)) {
-                var bottom = half == Half.BOTTOM;
-                var collision = state.getCollisionShape(test.getLevel(), test.absolutePos(pos));
-                test.assertValueEqual(collision.toAabbs(), List.of(new AABB(0, bottom ? 0 : 0.5, 0,
-                        1, bottom ? 0.5 : 1, 1)), "source " + half + " collision box");
+                var level = test.getLevel();
+                var absolute = test.absolutePos(pos);
+                var collision = state.getCollisionShape(level, absolute);
+                if (stairId.equals(PLASMATIC_STAIR)) {
+                    var vanilla = Blocks.STONE_STAIRS.withPropertiesOf(state).getCollisionShape(level, absolute);
+                    test.assertFalse(Shapes.joinIsNotEmpty(vanilla, collision, BooleanOp.NOT_SAME),
+                            "Plasmatic " + half + " collision differs from vanilla stone stairs");
+                } else {
+                    var bottom = half == Half.BOTTOM;
+                    test.assertValueEqual(collision.toAabbs(), List.of(new AABB(0, bottom ? 0 : 0.5, 0,
+                            1, bottom ? 0.5 : 1, 1)), "source " + half + " collision box");
+                }
             }
         }
         var stack = new ItemStack(item);

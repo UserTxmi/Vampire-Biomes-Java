@@ -390,6 +390,14 @@ Compared with Batch 24, the only resource additions are four recipe JSONs and th
 
 Verification passed **196/196 Python content tests**, **363/363 server GameTests**, and the existing client smoke. Compared with Batch 25, the JAR adds ten assets (four lit models and six trapdoor resources). The candlestick blockstate is the only changed prior resource; the other 1,140 `assets/` and `data/` files are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/26-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `2736922a5b6b112849bfa102f5d6e8c4a7c4cd57deb317cda23c4e23dc0593e0`. No catalog credit.
 
+## Batch 27 parallel families
+
+- **Lit Gothic Candlestick:** The live client synchronized 16 floor ignitions from player item use (four facings × four counts). It checked emission values 6/9/12/15 and 840 baked faces against the source geometry and signed UVs. Only candle elements had the UP shade override; the pedestal did not. This is baked-model and state evidence, not a framebuffer comparison or a light-propagation check.
+- **Wooden-door drops:** Java Survival breaks of either half of each custom wooden door remove both halves and yield exactly one matching item at the lower half with block drops enabled. Bare hand, iron axe, and Silk Touch axe all passed; Creative and disabled block drops yielded none. This proves direct player breaks in Java, not an observed Bedrock fallback or support-loss or explosion loot.
+- **Trapdoor resources:** Nine pose models and three blockstate files complete the static open/closed, top/bottom bindings for Dead, Profane, and Plasmatic Trapdoors. There are 48 bindings total (16 per family); no trapdoor registration or runtime behavior.
+
+Job 33 passed **197/197 Python content tests**, **366/366 server GameTests**, and the live client check. The JAR adds only the 12 trapdoor resources under `assets/` and `data/`; all 1,151 prior files in those directories are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/27-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `96f7889965536752349481d5ecbfbd04f4ca4708b016df1afc3fd2f5ed71b810`. No catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

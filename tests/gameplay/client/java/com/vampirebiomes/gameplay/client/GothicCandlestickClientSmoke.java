@@ -18,9 +18,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -118,9 +121,13 @@ final class GothicCandlestickClientSmoke {
     private record Pose(BlockPos pos, Orientation orientation, int amount) {}
     private record Orientation(Direction facing, int turns, float tx, float tz) {}
     private record Vertex(Vector3f pos, float u, float v) {}
+    private record Face(BakedQuad quad, boolean candle) {}
 
     private static final long PLACEMENT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(15);
     private CompletableFuture<List<Pose>> placed;
+    private CompletableFuture<Void> ignited;
+    private final List<List<Face>> unlitFaces = new ArrayList<>();
+    private Identifier terrain;
     private long placementStarted;
 
     boolean observePlacement(Minecraft client) {
@@ -160,7 +167,7 @@ final class GothicCandlestickClientSmoke {
                                         "player item use rejected for " + orientation.facing() + " amount=" + step);
                                 var state = level.getBlockState(pos);
                                 require(state.is(block), "wrong server placement at " + pos + ": " + state);
-                                checkState(state, new Pose(pos, orientation, step));
+                                checkState(state, new Pose(pos, orientation, step), false);
                             }
                             poses.add(new Pose(pos, orientation, amount));
                         }
@@ -178,19 +185,70 @@ final class GothicCandlestickClientSmoke {
             require(!expired, "server placement task did not finish within 15 seconds");
             return false;
         }
+        if (ignited != null && !ignited.isDone()) {
+            require(!expired, "server ignition task did not finish within 15-second fixture limit");
+            return false;
+        }
+        boolean expectLit = ignited != null;
+        if (expectLit) ignited.join();
+        if (!statesSynchronized(client, block, expectLit, expired)) return false;
+        if (expectLit) return true;
+
+        // Check actual unlit client models before submitting any ignition interactions.
+        terrain = RunicBlocksClientSmoke.checkSprite(client, "gothic_candlestick",
+                "843a945a5af19bc8f1356558f7894cb82ec57515aa065fa9b2ad705c344e20d3");
+        for (var pose : placed.join()) {
+            var state = client.level.getBlockState(pose.pos());
+            var quads = bakedFaces(client, state, pose);
+            unlitFaces.add(checkFaces(quads, pose, terrain, state.toString(), false));
+            if (pose.orientation().facing().getAxis() == Direction.Axis.X) {
+                checkFaces(quads, pose, terrain, state.toString(), true);
+            }
+        }
+        var server = client.getSingleplayerServer();
+        var playerId = client.player.getUUID();
+        var poses = placed.join();
+        ignited = server.submit(() -> {
+            var player = server.getPlayerList().getPlayer(playerId);
+            require(player != null, "missing integrated server player for ignition");
+            var level = player.level();
+            var oldStack = player.getMainHandItem();
+            var tool = new ItemStack(Items.FLINT_AND_STEEL);
+            try {
+                player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+                for (var pose : poses) {
+                    var pos = pose.pos();
+                    var state = level.getBlockState(pos);
+                    require(state.is(block), "missing server candlestick before ignition: " + pos + ": " + state);
+                    checkState(state, pose, false);
+                    var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.UP, 0.5), Direction.UP, pos, false);
+                    require(player.gameMode.useItemOn(player, level, tool, InteractionHand.MAIN_HAND, hit).consumesAction(),
+                            "flint and steel interaction rejected at " + pos);
+                    state = level.getBlockState(pos);
+                    require(state.is(block), "ignition replaced candlestick at " + pos + ": " + state);
+                    checkState(state, pose, true);
+                }
+            } finally {
+                player.setItemInHand(InteractionHand.MAIN_HAND, oldStack);
+            }
+        });
+        return false;
+    }
+
+    private boolean statesSynchronized(Minecraft client, Block block, boolean expectLit, boolean expired) {
         var pending = new ArrayList<String>();
         for (var pose : placed.join()) {
             var pos = pose.pos();
             var state = client.level.getBlockState(pos);
             // The server verified each resulting state before completing the task.
             // Placement and stacking updates can reach the client on separate ticks.
-            if (!state.is(block) || amount(state) != pose.amount()) {
+            if (!state.is(block) || amount(state) != pose.amount() || lit(state) != expectLit) {
                 if (!expired) return false;
                 pending.add(pos + " [client chunk loaded=" + client.level.hasChunkAt(pos)
                         + ", expected facing=" + pose.orientation().facing() + ", amount=" + pose.amount()
-                        + ", client state=" + state + "]");
+                        + ", expected lit=" + expectLit + ", client state=" + state + "]");
             } else {
-                checkState(state, pose);
+                checkState(state, pose, expectLit);
             }
         }
         require(pending.isEmpty(), "client did not synchronize server-verified floor poses within 15 seconds: " + pending);
@@ -208,40 +266,64 @@ final class GothicCandlestickClientSmoke {
         return state.getValue((IntegerProperty) property);
     }
 
-    private static void checkState(BlockState state, Pose pose) {
+    private static boolean lit(BlockState state) {
+        var property = state.getBlock().getStateDefinition().getProperty("is_lit");
+        require(property instanceof BooleanProperty, "missing boolean is_lit property");
+        return state.getValue((BooleanProperty) property);
+    }
+
+    private static void checkState(BlockState state, Pose pose, boolean expectLit) {
         require(state.getValue(BlockStateProperties.HORIZONTAL_FACING) == pose.orientation().facing()
                         && amount(state) == pose.amount(), "wrong floor pose at " + pose.pos() + ": " + state);
-        require(state.getLightEmission() == 0, state + ": floor stack must stay unlit");
+        int expected = expectLit ? 6 + 3 * pose.amount() : 0;
+        require(lit(state) == expectLit && state.getLightEmission() == expected,
+                pose.pos() + ": expected lit=" + expectLit + " and emission=" + expected + ", got "
+                        + state + " and emission=" + state.getLightEmission());
     }
 
     void check(Minecraft client) {
-        // The source block's candle and pedestal materials both bind this terrain PNG.
-        var terrain = RunicBlocksClientSmoke.checkSprite(client, "gothic_candlestick",
-                "843a945a5af19bc8f1356558f7894cb82ec57515aa065fa9b2ad705c344e20d3");
+        int index = 0;
         for (var pose : placed.join()) {
             var state = client.level.getBlockState(pose.pos());
-            var orientation = pose.orientation();
-            int count = FACE_COUNTS[pose.amount()];
-            var particle = client.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
-            require(particle.contents().name().equals(terrain), state + ": wrong particle sprite");
-            var quads = RunicBlocksClientSmoke.bakedQuads(client, state);
-            require(quads.size() == count, state + ": expected " + count + " baked faces, got " + quads.size());
-            checkFaces(quads, pose, terrain, state.toString(), false);
-            if (orientation.facing().getAxis() == Direction.Axis.X) {
-                checkFaces(quads, pose, terrain, state.toString(), true);
+            checkState(state, pose, true);
+            var litFaces = checkFaces(bakedFaces(client, state, pose), pose, terrain, state.toString(), false);
+            var baseline = unlitFaces.get(index++);
+            for (int i = 0; i < litFaces.size(); i++) {
+                var face = litFaces.get(i);
+                var before = baseline.get(i).quad().materialInfo();
+                var after = face.quad().materialInfo();
+                var hint = face.candle() ? Direction.UP : before.shadeDirectionOverride();
+                // UP geometric normals are not UP material overrides. The matched
+                // unlit quad supplies the baseline independently of its normal.
+                require(before.shadeDirectionOverride() == null && after.shadeDirectionOverride() == hint
+                                && after.layer() == before.layer() && after.lightEmission() == before.lightEmission(),
+                        state + ": wrong " + (face.candle() ? "candle" : "pedestal") + " face material on " + face.quad().direction()
+                                + "; shade hint " + before.shadeDirectionOverride() + " -> " + after.shadeDirectionOverride());
             }
         }
         int itemFaces = checkItem(client, terrain);
         System.out.println("Gothic Candlestick client smoke PASS: 16 synchronized floor poses from player item use, 840 baked block faces, "
                 + "source vertices, signed UVs and terrain sprite, reversed east/west rotation rejected, "
                 + itemFaces + " flat GUI faces using the separate source icon");
+        System.out.println("Gothic Candlestick lit client smoke PASS: 16 synchronized ignitions, emission 6/9/12/15, "
+                + "840 baked faces with source geometry and signed UVs, candle-only UP shade overrides");
     }
 
-    private static void checkFaces(List<BakedQuad> quads, Pose pose, Identifier terrain, String state, boolean reversed) {
+    private List<BakedQuad> bakedFaces(Minecraft client, BlockState state, Pose pose) {
+        var particle = client.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
+        require(particle.contents().name().equals(terrain), state + ": wrong particle sprite");
+        var quads = RunicBlocksClientSmoke.bakedQuads(client, state);
+        int count = FACE_COUNTS[pose.amount()];
+        require(quads.size() == count, state + ": expected " + count + " baked faces, got " + quads.size());
+        return quads;
+    }
+
+    private static List<Face> checkFaces(List<BakedQuad> quads, Pose pose, Identifier terrain, String state, boolean reversed) {
         // The negative control changes only the rotation: it retains the correct translated center.
         var orientation = pose.orientation();
         int turns = reversed ? 4 - orientation.turns() : orientation.turns();
         var remaining = new ArrayList<>(quads);
+        var matched = new ArrayList<Face>();
         for (var cube : SOURCE.get(pose.amount())) {
             for (int i = 0; i < FACES.size(); i++) {
                 var face = FACES.get(i);
@@ -254,13 +336,17 @@ final class GothicCandlestickClientSmoke {
                 var quad = remaining.stream().filter(q -> RunicBlocksClientSmoke.matchesFace(q, positions, normal)
                                 && q.materialInfo().sprite().contents().name().equals(terrain) && matchesUV(q, vertices))
                         .findFirst();
-                if (reversed && quad.isEmpty()) return;
+                if (reversed && quad.isEmpty()) return List.of();
                 require(quad.isPresent(), state + ": no matching " + face + " quad with source winding, sprite and signed UVs at " + vertices);
-                remaining.remove(quad.orElseThrow());
+                var baked = quad.orElseThrow();
+                remaining.remove(baked);
+                // Source UV rows 2 and 3 belong to the candle material (wick and wax).
+                matched.add(new Face(baked, cube.uv() == 2 || cube.uv() == 3));
             }
         }
         require(!reversed, state + ": reversed east/west source rotation unexpectedly matched");
         require(remaining.isEmpty(), state + ": unexpected baked faces " + remaining.size());
+        return matched;
     }
 
     private static boolean matchesUV(BakedQuad quad, List<Vertex> vertices) {

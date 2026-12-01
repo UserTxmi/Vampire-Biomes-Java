@@ -176,6 +176,8 @@ Batch 25 adds [four verified recipes and the Gothic Candlestick’s Survival bre
 
 Batch 26 adds [wooden-door furnace fuel, lit floor candlestick models, and closed-bottom trapdoor visuals](tests/gameplay/README.md#batch-26-parallel-families). All 196 Python content tests, 363 server GameTests, and the existing client checks passed. The client checks do not verify lit visual parity. Trapdoors are not registered, and there is no catalog credit.
 
+Batch 27 adds [live lit-candlestick checks, Java wooden-door drops, and static trapdoor poses](tests/gameplay/README.md#batch-27-parallel-families). Job 33 passed 197/197 Python content tests and 366/366 server GameTests. The client verified 16 synchronized ignitions and candle-only shading, not framebuffer parity. No trapdoor registration or catalog credit.
+
 Next: evaluate Cursed Bricks crafting against the two locally ported `profane_flowers` members. The static plan ranks shared boat geometry first by impact; it is a separate visual task, not a new 0.7.4 export or a ready gameplay port.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

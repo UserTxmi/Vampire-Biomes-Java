@@ -185,6 +185,12 @@ public final class PortContent {
                 dropScriptedPickaxeSelf(server, user, pos, state.getBlock(), user.getMainHandItem());
             }
         });
+        for (String name : List.of("dead_tall_grass", "profane_tall_grass")) {
+            var description = "block.vampirebiomes_tall_grass." + name;
+            registerBlock(name, TallGrassFamilyBlock::new, BlockBehaviour.Properties.of()
+                            .sound(SoundType.GRASS).noLootTable().overrideDescription(description),
+                    new Item.Properties().stacksTo(64).overrideDescription(description));
+        }
         for (String name : List.of("aged_bookshelf", "old_bookshelf")) {
             var bookshelf = registerBlock(name, DecorativeBookshelfBlock::new, BlockBehaviour.Properties.of()
                             .strength(1.975F, 3F).sound(SoundType.WOOD).ignitedByLava(),

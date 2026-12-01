@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "bg_vampirebiome:block/batch_tall_plant_profane_tall_grass_upper"
+  }
+}

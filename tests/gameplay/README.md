@@ -217,9 +217,15 @@ Expect `Ritual Altar client smoke PASS: 16 baked states, 20 faces per state, fou
 
 The same Runic smoke separately checks quads emitted by Minecraft’s native block tessellator, not just baked-model faces. It tests oak log and stone against all four horizontal sides of each of the 16 altar states. Air and the decorative pot must leave the neighbor face visible; solid stone must cull it. Job-44 emitted 0/128 faces beside the altar; Job-45 emitted 128/128 with the full-cube collision and outline preserved in every state. Expect `Ritual Altar neighbor culling PASS: 128 emitted oak log and stone faces, air and solid controls, full-cube collision and outline preserved`.
 
-Job-45 also reported `Runic neighbor culling audit (emitted/tested): pot=8/8, skull_with_candle=0/64, ritual_fountain=0/80`. The Skull with Candle and Ritual Fountain counts are diagnostics, not expected results or fixes. The altar bug came from the manually registered Java block using default occlusion, not from the Bedrock Port Toolkit or the baked geometry.
+Job-45 also reported `Runic neighbor culling audit (emitted/tested): pot=8/8, skull_with_candle=0/64, ritual_fountain=0/80`. These were diagnostics at the time of Job-45, before the [batch 07 fixes](#skull-with-candle-and-ritual-fountain-neighbor-culling). The altar bug came from the manually registered Java block using default occlusion, not from the Bedrock Port Toolkit or the baked geometry.
 
 **Manual visual check:** In a Minecraft Java 26.3 Fabric test world with commands enabled, place the block with `/setblock ~2 ~ ~ bg_vampirebiome:ritual_altar` (the altar has no block item). Place an oak log and a stone block flush against two horizontal sides at the same height. Look at each shared side through the space below the altar’s top slab: the bark or stone face should be visible, with no hole in the adjacent block. Move the blocks to the other two sides and repeat. This is a separate visual check; the automated smoke captures emitted quads, not framebuffer pixels.
+
+### Skull with Candle and Ritual Fountain neighbor culling
+
+Batch 07 turns the former diagnostics into assertions in the same Runic smoke. The test-only RED run on the real Fabric 26.3 client exited 1: Skull with Candle emitted **0/64** expected oak-log and stone faces and Ritual Fountain **0/80**. GREEN exited 0 with **64/64** and **80/80**, covering all four horizontal sides of all eight Skull states and all ten Fountain states. The Altar matched **128/128** in both runs, and all **24** air, solid stone, and decorative pot controls passed.
+
+The targeted Toolkit 0.7.3 `export-models` run selected two normalized geometries with no unmatched IDs. Comparing them with the source and existing Java models confirmed gaps on every horizontal side in every tested state. The export was evidence only: no generated files were reused and no Toolkit change was needed. The native fix disables render occlusion only for these two blocks while retaining light dampening of 15. The smoke also asserts unchanged emission, skylight propagation flags, and full-cube collision and outline. It does not verify framebuffer appearance or in-world light propagation.
 
 ## Vampire Hunter automated client smoke
 

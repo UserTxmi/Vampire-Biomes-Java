@@ -62,6 +62,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");
             System.out.println("Ritual Altar client smoke PASS: 16 baked states, 20 faces per state, four source cuboids, source sprite and signed UVs, scroll/offer parity");
             System.out.println("Ritual Altar neighbor culling PASS: 128 emitted oak log and stone faces, air and solid controls, full-cube collision and outline preserved");
+            System.out.println("Skull with Candle and Ritual Fountain neighbor culling PASS: 64 and 80 emitted oak log and stone faces respectively; full-cube collision, outline, and lighting properties preserved");
             client.stop();
         });
     }
@@ -143,6 +144,8 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             var quads = bakedQuads(client, unlit);
             require(quads.equals(bakedQuads(client, burning)), burning + ": lit flag changed baked quads");
             for (var state : List.of(unlit, burning)) {
+                require(state.getLightEmission() == (state.getValue(lit) ? 15 : 0),
+                        state + ": changed pre-fix light emission");
                 var particle = models.getParticleMaterial(state).sprite().contents().name();
                 require(spriteId.equals(particle), state + ": expected particle sprite " + spriteId + ", got " + particle);
             }
@@ -195,29 +198,38 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             require(quads.equals(baseline), state + ": scroll/offer state changed baked quads");
         }
         checkAltarGeometry(altar.defaultBlockState(), baseline);
-        checkAltarNeighborCulling(client, states);
+        checkNeighborCulling(client, states);
     }
 
-    private static void checkAltarNeighborCulling(Minecraft client, List<BlockState> altars) {
-        for (var altar : altars) {
-            // The pre-fix block inherits BlockBehaviour's full-cube outline and collision.
-            var world = EmptyBlockGetter.INSTANCE;
-            require(Shapes.equal(Shapes.block(), altar.getCollisionShape(world, BlockPos.ZERO)),
-                    altar + ": changed pre-fix full-cube collision shape");
-            require(Shapes.equal(Shapes.block(), altar.getShape(world, BlockPos.ZERO)),
-                    altar + ": changed pre-fix full-cube outline shape");
+    private static void checkNeighborCulling(Minecraft client, List<BlockState> altars) {
+        var pot = neighborStates("pot", 1).getFirst();
+        var skulls = neighborStates("skull_with_candle", 8);
+        var fountains = neighborStates("ritual_fountain", 10);
+        if (!(fountains.getFirst().getBlock().getStateDefinition().getProperty("liquid_level") instanceof IntegerProperty level)) {
+            throw new AssertionError("Ritual Fountain requires native integer liquid_level");
+        }
+        for (var state : fountains) {
+            require(state.getLightEmission() == 3 * state.getValue(level), state + ": changed pre-fix light emission");
+        }
+        var groups = List.of(altars, skulls, fountains);
+        for (var states : groups) {
+            for (var state : states) {
+                var world = EmptyBlockGetter.INSTANCE;
+                require(Shapes.equal(Shapes.block(), state.getCollisionShape(world, BlockPos.ZERO)),
+                        state + ": changed pre-fix full-cube collision shape");
+                require(Shapes.equal(Shapes.block(), state.getShape(world, BlockPos.ZERO)),
+                        state + ": changed pre-fix full-cube outline shape");
+                if (states != altars) {
+                    require(state.getLightDampening() == 15, state + ": changed pre-fix light dampening");
+                    require(!state.propagatesSkylightDown(), state + ": changed pre-fix skylight propagation flag");
+                }
+            }
         }
 
         var renderer = new ModelBlockRenderer(false, true, client.getBlockColors());
         var air = Blocks.AIR.defaultBlockState();
         var stone = Blocks.STONE.defaultBlockState();
-        var pot = neighborStates("pot", 1).getFirst();
-        var skulls = neighborStates("skull_with_candle", 8);
-        var fountains = neighborStates("ritual_fountain", 10);
-        int skullEmitted = 0;
-        int fountainEmitted = 0;
-        int solidFaces = 0;
-        var failures = new ArrayList<String>();
+        var failures = groups.stream().map(states -> new ArrayList<String>()).toList();
         for (var solid : List.of(Blocks.OAK_LOG.defaultBlockState(), stone)) {
             var baked = bakedQuads(client, solid);
             for (var face : Direction.Plane.HORIZONTAL) {
@@ -230,32 +242,30 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
                         label + ": negative control emitted a face next to solid stone");
                 require(emittedFace(client, renderer, solid, face, pot).equals(expected),
                         label + ": pot control did not emit the baked face");
-                solidFaces++;
-                // These two blocks are audited for follow-up, not held to any culling result here.
-                for (var skull : skulls) {
-                    if (!emittedFace(client, renderer, solid, face, skull).isEmpty()) skullEmitted++;
-                }
-                for (var fountain : fountains) {
-                    if (!emittedFace(client, renderer, solid, face, fountain).isEmpty()) fountainEmitted++;
-                }
-                // The source model fills these boundary planes only at y=10/16 and above.
+                // Each source model leaves a gap on every horizontal boundary in every tested state.
                 // Vanilla emits or culls the solid's whole face; it does not clip it to the gap.
-                for (var altar : altars) {
-                    var emitted = emittedFace(client, renderer, solid, face, altar);
-                    if (!emitted.equals(expected)) {
-                        failures.add(label + " next to " + altar + ": expected the baked face to be emitted, got "
-                                + emitted.size() + " emitted quads");
+                for (int i = 0; i < groups.size(); i++) {
+                    for (var neighbor : groups.get(i)) {
+                        var emitted = emittedFace(client, renderer, solid, face, neighbor);
+                        if (!emitted.equals(expected)) {
+                            failures.get(i).add(label + " next to " + neighbor
+                                    + ": expected the baked face to be emitted, got " + emitted.size() + " emitted quads");
+                        }
                     }
                 }
             }
         }
-        if (!failures.isEmpty()) {
-            throw new AssertionError("Ritual Altar neighbor culling FAIL: " + failures.size() + "/128 faces; "
-                    + "air and solid controls passed; full-cube collision and outline preserved; " + failures.getFirst());
+        var results = new ArrayList<String>();
+        for (int i = 0; i < groups.size(); i++) {
+            var states = groups.get(i);
+            var mismatches = failures.get(i);
+            int total = 8 * states.size();
+            results.add(BuiltInRegistries.BLOCK.getKey(states.getFirst().getBlock()) + "="
+                    + (total - mismatches.size()) + "/" + total
+                    + (mismatches.isEmpty() ? "" : " (" + mismatches.getFirst() + ")"));
         }
-        System.out.println("Runic neighbor culling audit (emitted/tested): pot=" + solidFaces + "/" + solidFaces
-                + ", skull_with_candle=" + skullEmitted + "/" + (solidFaces * skulls.size())
-                + ", ritual_fountain=" + fountainEmitted + "/" + (solidFaces * fountains.size()));
+        require(failures.stream().allMatch(List::isEmpty), "Neighbor culling FAIL (matched/tested): "
+                + String.join("; ", results) + "; air, solid, and pot controls passed");
     }
 
     private static List<BlockState> neighborStates(String name, int expected) {

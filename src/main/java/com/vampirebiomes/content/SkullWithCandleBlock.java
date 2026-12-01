@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.phys.BlockHitResult;
 
 final class SkullWithCandleBlock extends Block {
@@ -27,6 +28,12 @@ final class SkullWithCandleBlock extends Block {
     SkullWithCandleBlock(Properties properties) {
         super(properties.lightLevel(state -> state.getValue(IS_LIT) ? 15 : 0));
         registerDefaultState(defaultBlockState().setValue(IS_LIT, false));
+    }
+
+    @Override
+    protected int getLightDampening(BlockState state) {
+        // Keep the pre-fix light blocking despite disabling render occlusion.
+        return LightEngine.MAX_LEVEL;
     }
 
     @Override

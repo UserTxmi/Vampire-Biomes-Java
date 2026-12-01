@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.phys.BlockHitResult;
 
 final class RitualFountainBlock extends Block {
@@ -48,6 +49,12 @@ final class RitualFountainBlock extends Block {
 
     static int lightLevel(BlockState state) {
         return 3 * state.getValue(LIQUID_LEVEL);
+    }
+
+    @Override
+    protected int getLightDampening(BlockState state) {
+        // Keep the pre-fix light blocking despite disabling render occlusion.
+        return LightEngine.MAX_LEVEL;
     }
 
     @Override

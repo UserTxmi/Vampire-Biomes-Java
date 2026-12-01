@@ -116,7 +116,7 @@ public final class PortContent {
         var building = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("building_blocks"));
         CreativeModeTabEvents.modifyOutputEvent(building).register(output -> output.accept(runic));
         registerBlock("ritual_fountain", properties -> new RitualFountainBlock(properties, runic, activatedRunic),
-                BlockBehaviour.Properties.of()
+                BlockBehaviour.Properties.of().noOcclusion()
                         .strength(6.63F * 2F / 3F, 6.63F).sound(SoundType.STONE)
                         .mapColor(MapColor.TERRACOTTA_PURPLE).lightLevel(RitualFountainBlock::lightLevel),
                 new Item.Properties().useBlockDescriptionPrefix());
@@ -174,7 +174,7 @@ public final class PortContent {
                 dropScriptedPickaxeSelf(server, user, pos, cursedBricks, user.getMainHandItem());
             }
         });
-        registerBlock("skull_with_candle", SkullWithCandleBlock::new, BlockBehaviour.Properties.of());
+        registerBlock("skull_with_candle", SkullWithCandleBlock::new, BlockBehaviour.Properties.of().noOcclusion());
     }
 
     private static void dropScriptedPickaxeSelf(ServerLevel level, ServerPlayer player, BlockPos pos,

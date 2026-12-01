@@ -329,6 +329,15 @@ Job 11 passed **335/335** server GameTests. Local Python discovery found 174 con
 
 Compared with Batch 18, all **1,032 previous `assets/` and `data/` files** are byte-identical and none were removed. All 41 additions match the source tree. Local JAR: `build/manual/feature-toolkit-assisted-port/19-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `951f8f895b690300b941008eb9d1d4a7abd62a17b133de9b3d0aa412ce29e89f`. No catalog credit.
 
+## Batch 20 parallel families
+
+The existing [Runic Blocks client smoke](#runic-blocks-baked-model-client-smoke) now checks the Gothic Candlestick after four actual floor placements on the integrated server synchronize to the client. All **128 baked block quads** match source-derived vertices, signed UVs, and the terrain sprite. The reversed east/west control is rejected. Separately, the item submits **68 flat GUI quads** using its original inventory icon, not the terrain sprite. This verifies the baked and submitted geometry, not framebuffer pixels, wall placement, or lit states.
+
+- **Doors:** 18 new models extend the Dead, Profane, and Plasmatic upper and lower halves with closed/flipped, open/unflipped, and open/flipped poses. The six original closed, unflipped models are unchanged. These are north-basis assets, not blockstates or door mechanics.
+- **Eye and Soul plants:** 11 resources add four half models, four original PNGs, and three `.png.mcmeta` files for the Eye upper and both Soul flipbooks. This verifies the assets, not animation playback in the client or plant behavior.
+
+Job 13 passed **176/176 Python content tests** and **335/335 server GameTests** together. Compared with Batch 19, all **1,151 previous JAR files** are byte-identical and none were removed; the only additions are the 29 assets above. Local JAR: `build/manual/feature-toolkit-assisted-port/20-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `88d95f593ab5d82e697b6aec8f4820dcd1edb009c7a976a6880f9399769fcbc6`. No new registration or catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

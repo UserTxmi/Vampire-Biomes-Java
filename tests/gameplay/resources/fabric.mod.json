@@ -17,6 +17,7 @@
       "com.vampirebiomes.gameplay.test.GothicCandlestickDropTests",
       "com.vampirebiomes.gameplay.test.NativeWoodDoorTests",
       "com.vampirebiomes.gameplay.test.NativeDoorRecipeTests",
+      "com.vampirebiomes.gameplay.test.NativeDoorFuelTests",
       "com.vampirebiomes.gameplay.test.BoneRibsDropTests",
       "com.vampirebiomes.gameplay.test.BoneRibsRecipeTests",
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfTests",

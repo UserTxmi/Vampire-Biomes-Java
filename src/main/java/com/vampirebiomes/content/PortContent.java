@@ -194,7 +194,7 @@ public final class PortContent {
         }
         for (String name : List.of("dead_door", "profane_door", "plasmatic_door")) {
             registerBlock(name, NativeWoodDoorFamily::new, BlockBehaviour.Properties.ofLegacyCopy(Blocks.OAK_DOOR),
-                    new Item.Properties().useBlockDescriptionPrefix());
+                    NativeWoodDoorFamily.itemProperties());
         }
         for (String name : List.of("aged_bookshelf", "old_bookshelf")) {
             var bookshelf = registerBlock(name, DecorativeBookshelfBlock::new, BlockBehaviour.Properties.of()

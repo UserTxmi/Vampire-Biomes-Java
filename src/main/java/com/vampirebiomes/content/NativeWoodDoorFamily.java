@@ -1,12 +1,14 @@
 package com.vampirebiomes.content;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 /**
  * Shared block implementation for dead_door, profane_door and plasmatic_door.
@@ -15,6 +17,12 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 public final class NativeWoodDoorFamily extends DoorBlock {
     public NativeWoodDoorFamily(Properties properties) {
         super(BlockSetType.OAK, properties.noOcclusion().strength(1.975F, 1.975F));
+    }
+
+    /** Item defaults for the three custom door IDs only: source fuel duration is 15 seconds. */
+    public static Item.Properties itemProperties() {
+        return new Item.Properties().useBlockDescriptionPrefix()
+                .cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS);
     }
 
     @Override

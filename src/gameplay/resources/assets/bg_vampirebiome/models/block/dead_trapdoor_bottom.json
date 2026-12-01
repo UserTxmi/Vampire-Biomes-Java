@@ -1,0 +1,76 @@
+{
+  "textures": {
+    "trapdoor": "bg_vampirebiome:block/dead_trapdoor",
+    "particle": "#trapdoor"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            3,
+            0,
+            0
+          ]
+        },
+        "east": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            3,
+            0,
+            0
+          ]
+        },
+        "south": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            3,
+            0,
+            0
+          ]
+        },
+        "west": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            3,
+            0,
+            0
+          ]
+        },
+        "up": {
+          "texture": "#trapdoor",
+          "uv": [
+            16,
+            16,
+            0,
+            0
+          ]
+        },
+        "down": {
+          "texture": "#trapdoor",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

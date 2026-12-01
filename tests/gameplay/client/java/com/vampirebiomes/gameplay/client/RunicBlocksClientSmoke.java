@@ -41,8 +41,10 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             checkBlock(client, "runic_block_activated", true,
                     "1c2e484052cc499e66694117a1175bff5af7c968efef9ae49772e4f812675e9c");
             checkCloth(client);
+            checkSkullWithCandle(client);
             finished = true;
             System.out.println("Runic Blocks client smoke PASS: 114 baked states (18 base/activated, 96 cloth), 684 opaque faces, source sprites and oriented UVs");
+            System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");
             client.stop();
         });
     }
@@ -99,12 +101,110 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             var actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(png.readAllBytes()));
             require(digest.equals(actual), texture + ": expected source SHA-256 " + digest + ", got " + actual);
         } catch (IOException | NoSuchAlgorithmException e) {
-            throw new AssertionError("Could not verify Runic texture " + texture, e);
+            throw new AssertionError("Could not verify source texture " + texture, e);
         }
         return id("block/" + name);
     }
 
-    private static void checkState(Minecraft client, BlockState state, Function<Direction, Identifier> spriteForFace) {
+    private static void checkSkullWithCandle(Minecraft client) {
+        String name = "skull_with_candle";
+        var block = BuiltInRegistries.BLOCK.getOptional(id(name))
+                .orElseThrow(() -> new AssertionError("Missing Skull with Candle block " + id(name)));
+        var definition = block.getStateDefinition();
+        var facing = BlockStateProperties.HORIZONTAL_FACING;
+        if (definition.getProperty("facing") != facing
+                || !(definition.getProperty("is_lit") instanceof BooleanProperty lit)) {
+            throw new AssertionError("Skull with Candle requires horizontal facing and boolean is_lit");
+        }
+        require(definition.getPossibleStates().size() == 8, name + ": expected eight states");
+        var spriteId = checkSprite(client, name,
+                "483995192791a57043f9b197b8c9eaab1be27b25310a5a6e2564a35c5f268bf5");
+        var models = client.getModelManager().getBlockStateModelSet();
+        for (var direction : Direction.Plane.HORIZONTAL) {
+            var unlit = block.defaultBlockState().setValue(facing, direction).setValue(lit, false);
+            var burning = unlit.setValue(lit, true);
+            var quads = bakedQuads(client, unlit);
+            require(quads.equals(bakedQuads(client, burning)), burning + ": lit flag changed baked quads");
+            for (var state : List.of(unlit, burning)) {
+                var particle = models.getParticleMaterial(state).sprite().contents().name();
+                require(spriteId.equals(particle), state + ": expected particle sprite " + spriteId + ", got " + particle);
+            }
+            for (var quad : quads) {
+                var material = quad.materialInfo();
+                var sprite = material.sprite().contents();
+                require(spriteId.equals(sprite.name()), unlit + ": wrong face sprite " + sprite.name());
+                // Unused atlas pixels have binary alpha (CUTOUT for the whole sprite), but
+                // all 16 source UV rectangles sample only opaque pixels (SOLID per quad).
+                require(ChunkSectionLayer.byTransparency(sprite.transparency()) == ChunkSectionLayer.CUTOUT,
+                        unlit + ": expected binary alpha in the full terrain sprite");
+                require(material.layer() == ChunkSectionLayer.SOLID,
+                        unlit + ": expected opaque sampled UVs, got " + material.layer());
+            }
+            checkSkullGeometry(unlit, direction, quads);
+        }
+    }
+
+    private static void checkSkullGeometry(BlockState state, Direction facing, List<BakedQuad> quads) {
+        require(quads.size() == 16, state + ": expected 16 baked faces, got " + quads.size());
+        // BP cardinal transforms translated to Java block axes. Rotate after the local X tilt.
+        float turn = (float) Math.toRadians(switch (facing) {
+            case SOUTH -> 0;
+            case EAST -> 90;
+            case NORTH -> 180;
+            case WEST -> 270;
+            default -> throw new AssertionError("Unexpected Skull with Candle facing " + facing);
+        });
+        var remaining = new ArrayList<>(quads);
+        // Bedrock bounds translated by +8 in X/Z; no live model JSON is used as the oracle.
+        checkSkullElement(remaining, state, turn, true, 6, 0.95F, 4, 13, 6.95F, 11, Direction.values());
+        checkSkullElement(remaining, state, turn, true, 7, -0.05F, 4, 12, 0.95F, 6,
+                Direction.NORTH, Direction.EAST, Direction.WEST);
+        checkSkullElement(remaining, state, turn, false, 8, 6.15F, 7, 10, 11.15F, 9,
+                Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.UP);
+        checkSkullElement(remaining, state, turn, false, 9, 11.15F, 7.5F, 9, 12.15F, 8.5F, Direction.EAST);
+        checkSkullElement(remaining, state, turn, false, 8.5F, 11.15F, 8, 9.5F, 12.15F, 8, Direction.SOUTH);
+        require(remaining.isEmpty(), state + ": unexpected baked faces " + remaining.size());
+    }
+
+    private static void checkSkullElement(List<BakedQuad> remaining, BlockState state, float turn, boolean tilted,
+                                          float x0, float y0, float z0, float x1, float y1, float z1, Direction... faces) {
+        var center = new Vector3f(8, 0, 8);
+        var pivot = new Vector3f(9.5F, 2.2F, 6.25F);
+        float tilt = (float) Math.toRadians(-10.5);
+        for (var face : faces) {
+            var expected = new ArrayList<Vector3f>(4);
+            for (int i = 0; i < 8; i++) {
+                int x = i & 1, y = (i >> 1) & 1, z = (i >> 2) & 1;
+                if (along(face, x, y, z) != 1) continue;
+                var point = new Vector3f(x == 0 ? x0 : x1, y == 0 ? y0 : y1, z == 0 ? z0 : z1);
+                if (tilted) point.sub(pivot).rotateX(tilt).add(pivot);
+                expected.add(point.sub(center).rotateY(turn).add(center).div(16));
+            }
+            var normal = new Vector3f(face.step());
+            if (tilted) normal.rotateX(tilt);
+            normal.rotateY(turn);
+            require(remaining.removeIf(quad -> matchesSkullFace(quad, expected, normal)),
+                    state + ": missing face " + face + " with vertices " + expected);
+        }
+    }
+
+    private static boolean matchesSkullFace(BakedQuad quad, List<Vector3f> expected, Vector3f normal) {
+        if (normal.dot(quad.direction().step()) < 0.98F) return false;
+        int used = 0;
+        for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
+            int corner = 0;
+            while (corner < expected.size() && expected.get(corner).distanceSquared(quad.position(i)) >= EPSILON * EPSILON) {
+                corner++;
+            }
+            if (corner == expected.size() || (used & (1 << corner)) != 0) return false;
+            used |= 1 << corner;
+        }
+        // A correctly wound quad must have area, including each single-faced wick plane.
+        var edge = new Vector3f(quad.position1()).sub(quad.position0());
+        return edge.cross(new Vector3f(quad.position2()).sub(quad.position0())).dot(normal) > 0;
+    }
+
+    private static List<BakedQuad> bakedQuads(Minecraft client, BlockState state) {
         var models = client.getModelManager().getBlockStateModelSet();
         var model = models.get(state);
         require(model != models.missingModel(), state + ": missing baked model");
@@ -115,6 +215,11 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             quads.addAll(part.getQuads(null));
             for (var face : Direction.values()) quads.addAll(part.getQuads(face));
         }
+        return quads;
+    }
+
+    private static void checkState(Minecraft client, BlockState state, Function<Direction, Identifier> spriteForFace) {
+        var quads = bakedQuads(client, state);
         require(quads.size() == 6, state + ": expected six baked faces, got " + quads.size());
         var found = EnumSet.noneOf(Direction.class);
         for (var quad : quads) {

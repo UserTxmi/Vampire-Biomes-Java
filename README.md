@@ -88,7 +88,9 @@ Job-93 passed all 301 server GameTests, and the Skull with Candle block and regi
 
 The published Skull with Candle update (`f844b2d`) passed all 303 server GameTests. In Survival, an empty main hand extinguishes a lit candle on all four horizontal facings, preserving its facing and changing light emission from 15 to 0. A Stick or an already-unlit candle leaves the state unchanged. Audible playback was not verified.
 
-The separate [Skull with Candle asset import](tools/content/README.md#skull-with-candle-block-assets) passed all 130 content tests and the build. The regenerated blockstate, model, and original 32 × 32 PNG each matched the production JAR byte for byte. One model serves all four facings regardless of whether the candle is lit. This verifies packaged block assets, not live rendering or a block item. Neither update adds a completed catalog entry or changes the overall estimate.
+The separate [Skull with Candle asset import](tools/content/README.md#skull-with-candle-block-assets) passed all 130 content tests and the build. The regenerated blockstate, model, and original 32 × 32 PNG each matched the production JAR byte for byte. One model serves all four facings regardless of whether the candle is lit. These static checks verify packaging only.
+
+Job-12 passed the real Fabric client baked-model smoke test for all eight Skull with Candle states. Each state had 16 baked faces, including both wick planes. The check verified the exact −10.5° tilt from the vertices, all four facing rotations, the original sprite, `CUTOUT` classification for the full sprite and `SOLID` layers for the opaque sampled quads, and identical baked quads for lit and unlit states. All 114 existing Runic states still passed. This check did not verify framebuffer appearance, item rendering, or particle emission. Catalog credit and the overall estimate are unchanged.
 
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 

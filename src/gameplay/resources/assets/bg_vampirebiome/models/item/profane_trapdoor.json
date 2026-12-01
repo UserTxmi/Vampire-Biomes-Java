@@ -1,0 +1,12 @@
+{
+  "display": {
+    "gui": {
+      "translation": [
+        0,
+        -0.35,
+        0
+      ]
+    }
+  },
+  "parent": "bg_vampirebiome:block/profane_trapdoor_bottom"
+}

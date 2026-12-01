@@ -177,6 +177,27 @@ also independently compare every generated template's reconstructed grid to
 its source. Malformed selected entries, unsupported states, entities, block
 position data, and occupied secondary layers abort conversion before writes.
 
+## Inactive ritual
+
+The manual adapter converts only the original `bg_vb:ritual/ritual_1`; it does not convert `ritual_2` or add natural generation, automatic placement, or ritual gameplay. Toolkit 0.7.3 exported 24 structures, but none of those outputs were used for this template.
+
+Regenerate from the repository root with the local archive (the archive is not needed to place the bundled template):
+
+```sh
+python -B tools/world/convert_inactive_ritual.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/world/test_inactive_ritual.py
+```
+
+The CLI writes `data/bg_vampirebiome/structure/ritual/ritual_1.nbt` under the given resource root. It validates the selected source before replacing the output.
+
+In a disposable test world or an expendable, dry **9 × 3 × 9** volume, stand at the intended minimum corner and place with the default rotation:
+
+```mcfunction
+/place template bg_vampirebiome:ritual/ritual_1 ~ ~ ~
+```
+
+**Placement overwrites the entire volume**, extending from that corner in the positive X, Y, and Z directions. The 148 explicit air cells clear existing blocks. The server GameTest `vampirebiomes:port_inactive_ritual_placement` checked all 243 placed cells against the source layout, including the dry bottom slabs, upward-facing runes, and inactive altar, and verified that all 362 cells in the one-block boundary shell remained unchanged.
+
 ## Audit source template dependencies
 
 From the repository root, run:

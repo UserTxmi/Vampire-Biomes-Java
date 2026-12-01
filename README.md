@@ -6,17 +6,17 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 21%](https://progress-bar.xyz/21/)
 
-**21% estimated overall completion** · **367 of 807 catalog entries ported (45.48%)**. Catalog coverage counts entries, not gameplay parity.
+**21% estimated overall completion** · **368 of 807 catalog entries ported (45.60%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
 | Blocks | **68 / 145** | Includes Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, Profane Vine, Profane Sapling (partial gameplay), Dead Leaves, Dead Side Flower, Dead Sapling, Profane Short Grass, Profane Long Grass, Profane Grass soil, Profane Bush, Messy Profane Bush, Dark Mushroom, Torchiere, the decorative Pot, Profane Chest, Dead Dirt, Dead Grass, Plasmatic Grass, and Plasmatic Nucleus. Block-item forms are counted here only. |
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
-| [Structure templates](tools/world/README.md) | **240 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), 28 Profane Trees, 4 Profane Portal rotations, 28 Dead Trees, and 36 Profane Dry Lakes (9 layouts × 4 rotations). Counts are template files, including saved variants and rotations. |
+| [Structure templates](tools/world/README.md) | **241 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), 28 Profane Trees, 4 Profane Portal rotations, 28 Dead Trees, 36 Profane Dry Lakes (9 layouts × 4 rotations), and 1 [inactive ritual](tools/world/README.md#inactive-ritual). Counts are template files, including saved variants and rotations. |
 | Recipes | **51 / 132** | Includes the three active Dead Wood, Profane Wood, and Plasmatic Wood recipes, three plank recipes, four plank slab and stair recipes, four Dead and Profane fence and fence gate recipes, and five active Plasmatic Planks recipes (base planks, slab, stairs, fence, and fence gate). Also includes six registered branch recipes and the Torchiere, Pot, Profane Chest, Plasmatic Nucleus, Plasma Bottle, Ritual Fountain, Plasma Sack, the base Runic Block, both cloth Runic Block recipes, and Red Dye from Messy Profane Bush. Deprecated stripped-wood recipes are not counted. |
 
-The structure dependency audit decoded all 311 source templates in the original Bedrock archive, with 0 undecodable. All 39 world tests passed. Decoding is an audit result, not a port or natural-generation check. The four Profane Portal rotations were verified for manual placement only, not for activation, teleportation, or natural generation.
+The structure dependency audit decoded all 311 source templates in the original Bedrock archive, with 0 undecodable. All 60 world tests passed in the inactive ritual build. Decoding is an audit result, not a port or natural-generation check. The four Profane Portal rotations were verified for manual placement only, not for activation, teleportation, or natural generation.
 
 Dead and Profane Logs and Wood support axis-oriented placement and axe stripping that preserves the axis. These are block behaviors, not natural log or tree generation. The three plank blocks use standard Java opacity rather than Bedrock's light dampening value of 4. In Java, mining a single Dead or Profane Plank Slab drops one slab, and mining a double slab drops two. Bedrock loot parity for these slabs is unconfirmed.
 
@@ -98,12 +98,12 @@ The overall estimate uses a fixed weighted rubric. The catalog scores its exact 
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **367 / 807** from the inventory above. |
+| Catalog | 25% | **368 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion and growth and potting for Profane and Dead Saplings), consumables (Garlic and Beef effects), survival acquisition (crafting, including the base and cloth Runic Blocks, and Nucleus smelting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 
-Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.37%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
+Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.40%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
 
 ## Build and launch
 
@@ -127,5 +127,7 @@ For [Skull with Candle inventory assets](tools/content/README.md#skull-with-cand
 For the [Ritual Altar block assets](tools/content/README.md#ritual-altar-block-assets), the third local Toolkit-assisted build passed all 140 content tests and 306 server GameTests. The Java 26.3 importer reused four cuboids and all 20 face UVs from the targeted Toolkit 0.7.3 export and retrieved the material binding and original sprite from Bedrock. The blockstate, model, and PNG matched the JAR byte for byte.
 
 Job-38 passed the [Fabric client baked-model smoke test](tests/gameplay/README.md#runic-blocks-baked-model-client-smoke): all 16 Ritual Altar states baked the same 20 faces, with source-matching vertices and signed UVs for all four cuboids and the original sprite on faces and particle material. The existing 114 Runic and eight Skull with Candle states still passed. This does not verify framebuffer appearance, item rendering, particle emission, or ritual behavior. No catalog credit or progress change.
+
+For the [inactive ritual template](tools/world/README.md#inactive-ritual), Toolkit 0.7.3 exported 24 structures, but none of those outputs were used. A manual adapter converted only `ritual_1` from the original Bedrock archive. The fourth local build passed 60 world tests and 307 server GameTests. Native placement matched all 243 source cells, cleared all 148 explicit air cells from solid prefill, and left the 362 adjacent boundary cells unchanged. This adds one manual template, no automatic placement, and no new ritual gameplay.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

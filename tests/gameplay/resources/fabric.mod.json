@@ -32,6 +32,7 @@
       "com.vampirebiomes.gameplay.test.PlasmaBottleRecipeTests",
       "com.vampirebiomes.gameplay.test.PlasmaBottleVampireTests",
       "com.vampirebiomes.gameplay.test.RitualAltarStateTests",
+      "com.vampirebiomes.gameplay.test.InactiveRitualPlacementTests",
       "com.vampirebiomes.gameplay.test.RitualAltarActivationTests",
       "com.vampirebiomes.gameplay.test.FlyingBatScrollTests",
       "com.vampirebiomes.gameplay.test.FlyingBatAltarRequirementTests",

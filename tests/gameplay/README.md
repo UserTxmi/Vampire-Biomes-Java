@@ -346,6 +346,15 @@ Job 13 passed **176/176 Python content tests** and **335/335 server GameTests** 
 
 Job 15 passed **185/185 content tests** and **339/339 server GameTests**. Compared with Batch 20, the JAR adds **26 assets**: 10 grass resources, three candlestick stack models, and 13 door inventory resources. Among existing assets and data, only `assets/bg_vampirebiome/blockstates/gothic_candlestick.json` changed; no files were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/21-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `5f48f5fa552530571681969e198591410b82e22f028080f375f8a29b109e3b69`. No catalog credit.
 
+## Batch 22 parallel families
+
+Job 17 passed **188/188 Python content tests**, then the client timed out because the candlestick and tall-grass fixtures overlapped. Job 18 separated the fixtures and kept the original **400-client-tick readiness deadline**. The existing [Runic Blocks client smoke](#runic-blocks-baked-model-client-smoke) then passed both checks:
+
+- **Gothic Candlestick:** 16 synchronized floor poses from player item use (four facings × four candle counts), **840 baked block faces** matching source vertices, signed UVs, and the terrain sprite, and **68 flat GUI quads** using the separate inventory icon. The reversed east/west control was rejected.
+- **Dead and Profane Tall Grass:** two synchronized native pairs, **16 crossed-plane block quads**, and **204 GUI quads** using the upper sprite. The wrong-half controls were rejected.
+
+These checks verify model geometry and sprite binding, not framebuffer pixels. Job 18 also passed **339/339 server GameTests**. The only JAR additions are `assets/bg_vampirebiome/blockstates/dead_door.json`, `plasmatic_door.json`, and `profane_door.json` (32 model bindings per file). All **1,207 previous files** are byte-identical and none were removed. The bindings do not register doors or implement door behavior. Local JAR: `build/manual/feature-toolkit-assisted-port/22-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `4d4e3c1596f14d9f7dea3a5427fce141d3a6ed8a3f8071526d3e2340605d0143`. No catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

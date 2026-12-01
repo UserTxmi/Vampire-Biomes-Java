@@ -42,10 +42,13 @@ import org.joml.Vector3f;
 public final class RunicBlocksClientSmoke implements ClientModInitializer {
     static final String ENABLED = "vampirebiomes.smoke.runicBlocks";
     private static final float EPSILON = 0.0001F;
+    private static final int READINESS_LIMIT_TICKS = 400;
     private final BoneRibsClientSmoke boneRibs = new BoneRibsClientSmoke();
     private final GothicCandlestickClientSmoke gothicCandlestick = new GothicCandlestickClientSmoke();
+    private final TallGrassFamilyClientSmoke tallGrass = new TallGrassFamilyClientSmoke();
     private boolean worldRequested;
     private boolean finished;
+    private int waitingTicks;
 
     @Override
     public void onInitializeClient() {
@@ -57,8 +60,22 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
                 DecorativeBookshelfClientSmoke.openWorld(client);
                 return;
             }
-            if (client.level == null || client.player == null || !boneRibs.observePlacement(client)) return;
-            if (!gothicCandlestick.observePlacement(client)) return;
+            if (client.level == null || client.player == null || client.getSingleplayerServer() == null) {
+                waitFor(client, "integrated world and local player");
+                return;
+            }
+            if (!boneRibs.observePlacement(client)) {
+                waitFor(client, "Bone Ribs server placement and client sync");
+                return;
+            }
+            if (!gothicCandlestick.observePlacement(client)) {
+                waitFor(client, "Gothic Candlestick server placement and client sync");
+                return;
+            }
+            if (!tallGrass.observePlacement(client)) {
+                waitFor(client, "Tall Grass server placement and client sync");
+                return;
+            }
             // Original Bedrock terrain atlas PNGs: runic.png and runic_activated.png.
             checkBlock(client, "runic_block", false,
                     "b08e40efc921059b2da99e12c7a83d386c5dcecc1a7b2939cecf38e2c1f27636");
@@ -70,6 +87,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             DecorativeBookshelfClientSmoke.check(client);
             boneRibs.check(client);
             gothicCandlestick.check(client);
+            tallGrass.check(client);
             finished = true;
             System.out.println("Runic Blocks client smoke PASS: 114 baked states (18 base/activated, 96 cloth), 684 opaque faces, source sprites and oriented UVs");
             System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");
@@ -78,6 +96,14 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             System.out.println("Skull with Candle and Ritual Fountain neighbor culling PASS: 64 and 80 emitted oak log and stone faces respectively; full-cube collision, outline, and lighting properties preserved");
             client.stop();
         });
+    }
+
+    private void waitFor(Minecraft client, String phase) {
+        if (++waitingTicks >= READINESS_LIMIT_TICKS) {
+            String detail = phase.startsWith("Tall Grass") ? ": " + tallGrass.placementDetails(client) : "";
+            throw new AssertionError("Runic Blocks client smoke: waiting for " + phase + " after "
+                    + waitingTicks + " client ticks since requesting the world" + detail);
+        }
     }
 
     private static void checkBlock(Minecraft client, String name, boolean activated, String digest) {

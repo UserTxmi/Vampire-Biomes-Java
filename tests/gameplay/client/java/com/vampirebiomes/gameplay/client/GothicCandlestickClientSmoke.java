@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.SubmitNodeStorage;
@@ -18,7 +19,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -29,25 +32,73 @@ final class GothicCandlestickClientSmoke {
             Direction.SOUTH, Direction.WEST, Direction.EAST);
     private static final float EPSILON = 0.0001F;
 
-    // Original RP/models/blocks/bg/gothic_candlesticks_floor.json, ground_0.
-    // Its bone pivot is (0,1,0), but neither the bone nor its cubes rotate locally.
-    // UV rows are (u,v,signed du,signed dv) in the original 32x32 terrain sprite.
-    private static final List<Cube> SOURCE = List.of(
-            new Cube(-1, 5, -1, 2, 3, 2, new float[][] {
-                    {6, 20, 2, -2}, {6, 16, 2, 2}, {0, 16, 2, 4.28571F}, {2, 16, 2, 4.28571F},
-                    {4, 16, 2, 4.28571F}, {16, 0, 2, 4.28571F}}),
-            new Cube(-1, 1, -1, 2, 4, 2, new float[][] {
-                    {6, 20, 2, -2}, {6, 16, 2, 2}, {0, 20.28571F, 2, 5.71429F}, {2, 20.28571F, 2, 5.71429F},
-                    {4, 20.28571F, 2, 5.71429F}, {16, 4.28571F, 2, 5.71429F}}),
-            new Cube(-0.5F, 15, 0, 1, 1, 0, new float[][] {
-                    {0, 0, 1, 0}, {0, 0, 1, 0}, {30, 21, 1, 1}, {30, 21, 1, 1}, {0, 0, 0, 1}, {0, 0, 0, 1}}),
-            new Cube(-1, 9, -1, 2, 6, 2, new float[][] {
-                    {30, 32, 2, -2}, {30, 22.2F, 2, 1.8F}, {30, 24, 2, 6}, {30, 24, 2, 6},
-                    {30, 24, 2, 6}, {30, 24, 2, 6}}),
-            new Cube(-4, 0, -4, 8, 1, 8, new float[][] {
-                    {0, 16, 8, -8}, {0, 0, 8, 8}, {24, 0, 8, 1}, {24, 2, 8, 1}, {24, 3, 8, 1}, {24, 1, 8, 1}}),
-            new Cube(-2, 8, -2, 4, 1, 4, new float[][] {
-                    {6, 24, 4, -4}, {16, 18, 4, 4}, {24, 11, 4, 1}, {24, 13, 4, 1}, {24, 14, 4, 1}, {24, 12, 4, 1}}));
+    // Original RP/models/blocks/bg/gothic_candlesticks_floor.json, ground_0 through ground_3.
+    // UV rows are (u,v,signed du,signed dv) in source 32x32 pixels, in FACES order.
+    private static final float[][][] UV = {
+            {{6, 20, 2, -2}, {6, 16, 2, 2}, {0, 16, 2, 4.28571F}, {2, 16, 2, 4.28571F}, {4, 16, 2, 4.28571F}, {16, 0, 2, 4.28571F}},
+            {{6, 20, 2, -2}, {6, 16, 2, 2}, {0, 20.28571F, 2, 5.71429F}, {2, 20.28571F, 2, 5.71429F}, {4, 20.28571F, 2, 5.71429F}, {16, 4.28571F, 2, 5.71429F}},
+            {{0, 0, 1, 0}, {0, 0, 1, 0}, {30, 21, 1, 1}, {30, 21, 1, 1}, {0, 0, 0, 1}, {0, 0, 0, 1}},
+            {{30, 32, 2, -2}, {30, 22.2F, 2, 1.8F}, {30, 24, 2, 6}, {30, 24, 2, 6}, {30, 24, 2, 6}, {30, 24, 2, 6}},
+            {{0, 16, 8, -8}, {0, 0, 8, 8}, {24, 0, 8, 1}, {24, 2, 8, 1}, {24, 3, 8, 1}, {24, 1, 8, 1}},
+            {{6, 24, 4, -4}, {16, 18, 4, 4}, {24, 11, 4, 1}, {24, 13, 4, 1}, {24, 14, 4, 1}, {24, 12, 4, 1}},
+            {{6, 20, 2, -2}, {6, 16, 2, 2}, {0, 16, 2, 10}, {2, 16, 2, 10}, {4, 16, 2, 10}, {16, 0, 2, 10}},
+            {{0, 0, 8, 0}, {0, 0, 8, 0}, {8, 10, 8, 5}, {8, 15, 8, 5}, {0, 0, 0, 5}, {0, 0, 0, 5}},
+            {{0, 0, 8, 0}, {0, 0, 8, 0}, {8, 0, 8, 5}, {8, 5, 8, 5}, {0, 0, 0, 5}, {0, 0, 0, 5}},
+            {{8, 0, -8, 0}, {8, 0, -8, 0}, {16, 0, -8, 5}, {16, 5, -8, 5}, {0, 0, 0, 5}, {0, 0, 0, 5}}
+    };
+    private static final List<List<Cube>> SOURCE = List.of(
+            List.of(
+                    new Cube(-1, 5, -1, 2, 3, 2, 0),
+                    new Cube(-1, 1, -1, 2, 4, 2, 1),
+                    new Cube(-0.5F, 15, 0, 1, 1, 0, 2),
+                    new Cube(-1, 9, -1, 2, 6, 2, 3),
+                    new Cube(-4, 0, -4, 8, 1, 8, 4),
+                    new Cube(-2, 8, -2, 4, 1, 4, 5)),
+            List.of(
+                    new Cube(-1, 1, -1, 2, 10, 2, 6),
+                    new Cube(-4, 0, -4, 8, 1, 8, 4),
+                    new Cube(-10, 10, -2, 4, 1, 4, 5),
+                    new Cube(6, 10, -2, 4, 1, 4, 5),
+                    new Cube(-9, 5, 0, 8, 5, 0, 7),
+                    new Cube(1, 5, 0, 8, 5, 0, 8),
+                    new Cube(7, 11, -1, 2, 6, 2, 3),
+                    new Cube(-9, 11, -1, 2, 6, 2, 3),
+                    new Cube(7.5F, 17, 0, 1, 1, 0, 2),
+                    new Cube(-8.5F, 17, 0, 1, 1, 0, 2)),
+            List.of(
+                    new Cube(-1, 1, -1, 2, 10, 2, 6),
+                    new Cube(-4, 0, -4, 8, 1, 8, 4),
+                    new Cube(1, 5, 0, 8, 5, 0, 8),
+                    new Cube(-9, 5, 0, 8, 5, 0, 7),
+                    new Cube(-2, 11, -2, 4, 1, 4, 5),
+                    new Cube(6, 10, -2, 4, 1, 4, 5),
+                    new Cube(-10, 10, -2, 4, 1, 4, 5),
+                    new Cube(-9, 11, -1, 2, 6, 2, 3),
+                    new Cube(-8.5F, 17, 0, 1, 1, 0, 2),
+                    new Cube(-1, 12, -1, 2, 6, 2, 3),
+                    new Cube(-0.5F, 18, 0, 1, 1, 0, 2),
+                    new Cube(7, 11, -1, 2, 6, 2, 3),
+                    new Cube(7.5F, 17, 0, 1, 1, 0, 2)),
+            List.of(
+                    new Cube(-1, 1, -1, 2, 10, 2, 6),
+                    new Cube(-4, 0, -4, 8, 1, 8, 4),
+                    new Cube(-2, 10, 6, 4, 1, 4, 5),
+                    new Cube(-9, 5, 0, 8, 5, 0, 7),
+                    new Cube(0, 5, 3, 8, 5, 0, 8, new Vector3f(1, 8, 2)),
+                    new Cube(6, 10, -2, 4, 1, 4, 5),
+                    new Cube(1, 5, 0, 8, 5, 0, 8),
+                    new Cube(-2, 10, -10, 4, 1, 4, 5),
+                    new Cube(-10, 10, -2, 4, 1, 4, 5),
+                    new Cube(-1, 11, 7, 2, 6, 2, 3),
+                    new Cube(-0.5F, 17, 8, 1, 1, 0, 2),
+                    new Cube(7, 11, -1, 2, 6, 2, 3),
+                    new Cube(7.5F, 17, 0, 1, 1, 0, 2),
+                    new Cube(-1, 11, -9, 2, 6, 2, 3),
+                    new Cube(-0.5F, 17, -8, 1, 1, 0, 2),
+                    new Cube(-9, 11, -1, 2, 6, 2, 3),
+                    new Cube(-8.5F, 17, 0, 1, 1, 0, 2),
+                    new Cube(-6, 5, -1, 8, 5, 0, 9, new Vector3f(1, 8, -2))));
+    private static final int[] FACE_COUNTS = {32, 44, 58, 76};
 
     // Original BP/blocks/vb/gothic_candlestick.json: right-handed Y quarter turns
     // around the block center, followed by world-axis translations (blocks).
@@ -57,11 +108,20 @@ final class GothicCandlestickClientSmoke {
             new Orientation(Direction.SOUTH, 2, 0, 0.13F),
             new Orientation(Direction.WEST, 1, -0.13F, 0));
 
-    private record Cube(float x, int y, int z, int dx, int dy, int dz, float[][] uv) {}
+    // The four bone pivots (0,1,0) are unrotated. Only two arms rotate locally:
+    // source -90 degrees about Y around the specified cube pivot.
+    private record Cube(float x, int y, int z, int dx, int dy, int dz, int uv, Vector3f pivot) {
+        Cube(float x, int y, int z, int dx, int dy, int dz, int uv) {
+            this(x, y, z, dx, dy, dz, uv, null);
+        }
+    }
+    private record Pose(BlockPos pos, Orientation orientation, int amount) {}
     private record Orientation(Direction facing, int turns, float tx, float tz) {}
     private record Vertex(Vector3f pos, float u, float v) {}
 
-    private CompletableFuture<List<BlockPos>> placed;
+    private static final long PLACEMENT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(15);
+    private CompletableFuture<List<Pose>> placed;
+    private long placementStarted;
 
     boolean observePlacement(Minecraft client) {
         var block = BuiltInRegistries.BLOCK.getOptional(ID)
@@ -69,86 +129,128 @@ final class GothicCandlestickClientSmoke {
         if (placed == null) {
             var server = client.getSingleplayerServer();
             var playerId = client.player.getUUID();
+            placementStarted = System.nanoTime();
             placed = server.submit(() -> {
                 var player = server.getPlayerList().getPlayer(playerId);
+                require(player != null, "missing integrated server player");
                 var level = player.level();
-                var origin = player.blockPosition().offset(-3, 3, -1);
+                var feet = player.blockPosition();
+                // Keep the entire 4×4 grid in the player's tracked chunk, and
+                // place it above the grass fixture's upper halves and the Bone Ribs.
+                var origin = new BlockPos(gridStart(feet.getX()), feet.getY() + 6, gridStart(feet.getZ()));
                 var oldStack = player.getMainHandItem();
                 float oldYaw = player.getYRot();
-                var positions = new ArrayList<BlockPos>(ORIENTATIONS.size());
+                var poses = new ArrayList<Pose>(ORIENTATIONS.size() * SOURCE.size());
                 try {
-                    for (var orientation : ORIENTATIONS) {
-                        var pos = origin.south(positions.size());
-                        var support = pos.below();
-                        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-                        level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+                    for (int row = 0; row < ORIENTATIONS.size(); row++) {
+                        var orientation = ORIENTATIONS.get(row);
                         player.setYRot(orientation.facing().toYRot());
-                        var stack = new ItemStack(block);
-                        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-                        var hit = new BlockHitResult(Vec3.atCenterOf(support).relative(Direction.UP, 0.5),
-                                Direction.UP, support, false);
-                        require(player.gameMode.useItemOn(player, level, stack, InteractionHand.MAIN_HAND, hit).consumesAction(),
-                                "player placement rejected for " + orientation.facing());
-                        var state = level.getBlockState(pos);
-                        require(state.is(block) && state.getValue(BlockStateProperties.HORIZONTAL_FACING) == orientation.facing(),
-                                "wrong server placement for " + orientation.facing() + ": " + state);
-                        positions.add(pos);
+                        for (int amount = 0; amount < SOURCE.size(); amount++) {
+                            var pos = origin.east(amount).south(row);
+                            var support = pos.below();
+                            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                            level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+                            var stack = new ItemStack(block, amount + 1);
+                            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                            for (int step = 0; step <= amount; step++) {
+                                var clicked = step == 0 ? support : pos;
+                                var hit = new BlockHitResult(Vec3.atCenterOf(clicked).relative(Direction.UP, 0.5),
+                                        Direction.UP, clicked, false);
+                                require(player.gameMode.useItemOn(player, level, stack, InteractionHand.MAIN_HAND, hit).consumesAction(),
+                                        "player item use rejected for " + orientation.facing() + " amount=" + step);
+                                var state = level.getBlockState(pos);
+                                require(state.is(block), "wrong server placement at " + pos + ": " + state);
+                                checkState(state, new Pose(pos, orientation, step));
+                            }
+                            poses.add(new Pose(pos, orientation, amount));
+                        }
                     }
                 } finally {
                     player.setYRot(oldYaw);
                     player.setItemInHand(InteractionHand.MAIN_HAND, oldStack);
                 }
-                return positions;
+                return poses;
             });
             return false;
         }
-        if (!placed.isDone()) return false;
-        var positions = placed.join();
-        for (int i = 0; i < positions.size(); i++) {
-            var state = client.level.getBlockState(positions.get(i));
-            if (!state.is(block)) return false;
-            require(state.getValue(BlockStateProperties.HORIZONTAL_FACING) == ORIENTATIONS.get(i).facing(),
-                    "client received wrong facing at " + positions.get(i) + ": " + state);
+        boolean expired = System.nanoTime() - placementStarted >= PLACEMENT_TIMEOUT_NANOS;
+        if (!placed.isDone()) {
+            require(!expired, "server placement task did not finish within 15 seconds");
+            return false;
         }
+        var pending = new ArrayList<String>();
+        for (var pose : placed.join()) {
+            var pos = pose.pos();
+            var state = client.level.getBlockState(pos);
+            // The server verified each resulting state before completing the task.
+            // Placement and stacking updates can reach the client on separate ticks.
+            if (!state.is(block) || amount(state) != pose.amount()) {
+                if (!expired) return false;
+                pending.add(pos + " [client chunk loaded=" + client.level.hasChunkAt(pos)
+                        + ", expected facing=" + pose.orientation().facing() + ", amount=" + pose.amount()
+                        + ", client state=" + state + "]");
+            } else {
+                checkState(state, pose);
+            }
+        }
+        require(pending.isEmpty(), "client did not synchronize server-verified floor poses within 15 seconds: " + pending);
         return true;
+    }
+
+    private static int gridStart(int coordinate) {
+        int local = Math.floorMod(coordinate, 16);
+        return coordinate - local + Math.clamp(local - 1, 0, 12);
+    }
+
+    private static int amount(BlockState state) {
+        var property = state.getBlock().getStateDefinition().getProperty("amount");
+        require(property instanceof IntegerProperty, "missing integer amount property");
+        return state.getValue((IntegerProperty) property);
+    }
+
+    private static void checkState(BlockState state, Pose pose) {
+        require(state.getValue(BlockStateProperties.HORIZONTAL_FACING) == pose.orientation().facing()
+                        && amount(state) == pose.amount(), "wrong floor pose at " + pose.pos() + ": " + state);
+        require(state.getLightEmission() == 0, state + ": floor stack must stay unlit");
     }
 
     void check(Minecraft client) {
         // The source block's candle and pedestal materials both bind this terrain PNG.
         var terrain = RunicBlocksClientSmoke.checkSprite(client, "gothic_candlestick",
                 "843a945a5af19bc8f1356558f7894cb82ec57515aa065fa9b2ad705c344e20d3");
-        var positions = placed.join();
-        for (int i = 0; i < positions.size(); i++) {
-            var state = client.level.getBlockState(positions.get(i));
-            var orientation = ORIENTATIONS.get(i);
+        for (var pose : placed.join()) {
+            var state = client.level.getBlockState(pose.pos());
+            var orientation = pose.orientation();
+            int count = FACE_COUNTS[pose.amount()];
             var particle = client.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
             require(particle.contents().name().equals(terrain), state + ": wrong particle sprite");
             var quads = RunicBlocksClientSmoke.bakedQuads(client, state);
-            require(quads.size() == 32, state + ": expected 32 baked faces including both wick faces, got " + quads.size());
-            checkFaces(quads, orientation, terrain, state.toString(), false);
+            require(quads.size() == count, state + ": expected " + count + " baked faces, got " + quads.size());
+            checkFaces(quads, pose, terrain, state.toString(), false);
             if (orientation.facing().getAxis() == Direction.Axis.X) {
-                checkFaces(quads, orientation, terrain, state.toString(), true);
+                checkFaces(quads, pose, terrain, state.toString(), true);
             }
         }
         int itemFaces = checkItem(client, terrain);
-        System.out.println("Gothic Candlestick client smoke PASS: 4 synchronized player placements, 128 baked block faces, "
+        System.out.println("Gothic Candlestick client smoke PASS: 16 synchronized floor poses from player item use, 840 baked block faces, "
                 + "source vertices, signed UVs and terrain sprite, reversed east/west rotation rejected, "
                 + itemFaces + " flat GUI faces using the separate source icon");
     }
 
-    private static void checkFaces(List<BakedQuad> quads, Orientation orientation, Identifier terrain, String state,
-                                   boolean reversed) {
+    private static void checkFaces(List<BakedQuad> quads, Pose pose, Identifier terrain, String state, boolean reversed) {
         // The negative control changes only the rotation: it retains the correct translated center.
+        var orientation = pose.orientation();
         int turns = reversed ? 4 - orientation.turns() : orientation.turns();
         var remaining = new ArrayList<>(quads);
-        for (var cube : SOURCE) {
+        for (var cube : SOURCE.get(pose.amount())) {
             for (int i = 0; i < FACES.size(); i++) {
                 var face = FACES.get(i);
-                var uv = cube.uv()[i];
+                var uv = UV[cube.uv()][i];
                 if (uv[2] == 0 || uv[3] == 0) continue;
                 var vertices = expectedFace(cube, face, uv, orientation, turns);
                 var positions = vertices.stream().map(Vertex::pos).toList();
-                var normal = turn(face.getStepX(), face.getStepY(), face.getStepZ(), turns);
+                int normalTurns = (turns + (cube.pivot() == null ? 0 : 3)) % 4;
+                var normal = turn(face.getStepX(), face.getStepY(), face.getStepZ(), normalTurns);
                 var quad = remaining.stream().filter(q -> RunicBlocksClientSmoke.matchesFace(q, positions, normal)
                                 && q.materialInfo().sprite().contents().name().equals(terrain) && matchesUV(q, vertices))
                         .findFirst();
@@ -191,8 +293,12 @@ final class GothicCandlestickClientSmoke {
                 case DOWN -> 1 - dz;
                 default -> 1 - dy;
             };
-            var pos = turn(cube.x() + cube.dx() * dx, cube.y() + cube.dy() * dy, cube.z() + cube.dz() * dz, turns)
-                    .div(16).add(0.5F + orientation.tx(), 0, 0.5F + orientation.tz());
+            var pos = new Vector3f(cube.x() + cube.dx() * dx, cube.y() + cube.dy() * dy, cube.z() + cube.dz() * dz);
+            if (cube.pivot() != null) {
+                pos.sub(cube.pivot());
+                pos = turn(pos.x(), pos.y(), pos.z(), 3).add(cube.pivot());
+            }
+            pos = turn(pos.x(), pos.y(), pos.z(), turns).div(16).add(0.5F + orientation.tx(), 0, 0.5F + orientation.tz());
             vertices.add(new Vertex(pos, (uv[0] + uv[2] * u) / 32, (uv[1] + uv[3] * v) / 32));
         }
         return vertices;

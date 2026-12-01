@@ -207,6 +207,14 @@ For Skull with Candle, the smoke compares all 16 native baked quads per state wi
 
 Expect `Ritual Altar client smoke PASS: 16 baked states, 20 faces per state, four source cuboids, source sprite and signed UVs, scroll/offer parity`. The smoke checks all eight `scroll_used` values with both `accepts_offers` values. All 16 baked states must have identical quads. The geometry oracle checks face vertices and winding against the four original cuboids, including the absent top and bottom faces of the two middle cuboids. The check compares the signed UV endpoints at each vertex and verifies that faces and particle material use the original terrain sprite. This does not verify framebuffer appearance, particle emission, item rendering, or ritual behavior.
 
+### Ritual Altar neighbor culling
+
+The same Runic smoke separately checks quads emitted by Minecraft’s native block tessellator, not just baked-model faces. It tests oak log and stone against all four horizontal sides of each of the 16 altar states. Air and the decorative pot must leave the neighbor face visible; solid stone must cull it. Job-44 emitted 0/128 faces beside the altar; Job-45 emitted 128/128 with the full-cube collision and outline preserved in every state. Expect `Ritual Altar neighbor culling PASS: 128 emitted oak log and stone faces, air and solid controls, full-cube collision and outline preserved`.
+
+Job-45 also reported `Runic neighbor culling audit (emitted/tested): pot=8/8, skull_with_candle=0/64, ritual_fountain=0/80`. The Skull with Candle and Ritual Fountain counts are diagnostics, not expected results or fixes. The altar bug came from the manually registered Java block using default occlusion, not from the Bedrock Port Toolkit or the baked geometry.
+
+**Manual visual check:** In a Minecraft Java 26.3 Fabric test world with commands enabled, place the block with `/setblock ~2 ~ ~ bg_vampirebiome:ritual_altar` (the altar has no block item). Place an oak log and a stone block flush against two horizontal sides at the same height. Look at each shared side through the space below the altar’s top slab: the bark or stone face should be visible, with no hole in the adjacent block. Move the blocks to the other two sides and repeat. This is a separate visual check; the automated smoke captures emitted quads, not framebuffer pixels.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

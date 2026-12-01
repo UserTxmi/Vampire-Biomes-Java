@@ -14,18 +14,29 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.joml.Vector3f;
 
 public final class RunicBlocksClientSmoke implements ClientModInitializer {
@@ -50,6 +61,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             System.out.println("Runic Blocks client smoke PASS: 114 baked states (18 base/activated, 96 cloth), 684 opaque faces, source sprites and oriented UVs");
             System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");
             System.out.println("Ritual Altar client smoke PASS: 16 baked states, 20 faces per state, four source cuboids, source sprite and signed UVs, scroll/offer parity");
+            System.out.println("Ritual Altar neighbor culling PASS: 128 emitted oak log and stone faces, air and solid controls, full-cube collision and outline preserved");
             client.stop();
         });
     }
@@ -183,6 +195,104 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             require(quads.equals(baseline), state + ": scroll/offer state changed baked quads");
         }
         checkAltarGeometry(altar.defaultBlockState(), baseline);
+        checkAltarNeighborCulling(client, states);
+    }
+
+    private static void checkAltarNeighborCulling(Minecraft client, List<BlockState> altars) {
+        for (var altar : altars) {
+            // The pre-fix block inherits BlockBehaviour's full-cube outline and collision.
+            var world = EmptyBlockGetter.INSTANCE;
+            require(Shapes.equal(Shapes.block(), altar.getCollisionShape(world, BlockPos.ZERO)),
+                    altar + ": changed pre-fix full-cube collision shape");
+            require(Shapes.equal(Shapes.block(), altar.getShape(world, BlockPos.ZERO)),
+                    altar + ": changed pre-fix full-cube outline shape");
+        }
+
+        var renderer = new ModelBlockRenderer(false, true, client.getBlockColors());
+        var air = Blocks.AIR.defaultBlockState();
+        var stone = Blocks.STONE.defaultBlockState();
+        var pot = neighborStates("pot", 1).getFirst();
+        var skulls = neighborStates("skull_with_candle", 8);
+        var fountains = neighborStates("ritual_fountain", 10);
+        int skullEmitted = 0;
+        int fountainEmitted = 0;
+        int solidFaces = 0;
+        var failures = new ArrayList<String>();
+        for (var solid : List.of(Blocks.OAK_LOG.defaultBlockState(), stone)) {
+            var baked = bakedQuads(client, solid);
+            for (var face : Direction.Plane.HORIZONTAL) {
+                var expected = baked.stream().filter(quad -> quad.direction() == face).toList();
+                String label = solid + " face=" + face;
+                require(expected.size() == 1, label + ": expected one baked face, got " + expected.size());
+                require(emittedFace(client, renderer, solid, face, air).equals(expected),
+                        label + ": positive control did not emit the baked face next to air");
+                require(emittedFace(client, renderer, solid, face, stone).isEmpty(),
+                        label + ": negative control emitted a face next to solid stone");
+                require(emittedFace(client, renderer, solid, face, pot).equals(expected),
+                        label + ": pot control did not emit the baked face");
+                solidFaces++;
+                // These two blocks are audited for follow-up, not held to any culling result here.
+                for (var skull : skulls) {
+                    if (!emittedFace(client, renderer, solid, face, skull).isEmpty()) skullEmitted++;
+                }
+                for (var fountain : fountains) {
+                    if (!emittedFace(client, renderer, solid, face, fountain).isEmpty()) fountainEmitted++;
+                }
+                // The source model fills these boundary planes only at y=10/16 and above.
+                // Vanilla emits or culls the solid's whole face; it does not clip it to the gap.
+                for (var altar : altars) {
+                    var emitted = emittedFace(client, renderer, solid, face, altar);
+                    if (!emitted.equals(expected)) {
+                        failures.add(label + " next to " + altar + ": expected the baked face to be emitted, got "
+                                + emitted.size() + " emitted quads");
+                    }
+                }
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new AssertionError("Ritual Altar neighbor culling FAIL: " + failures.size() + "/128 faces; "
+                    + "air and solid controls passed; full-cube collision and outline preserved; " + failures.getFirst());
+        }
+        System.out.println("Runic neighbor culling audit (emitted/tested): pot=" + solidFaces + "/" + solidFaces
+                + ", skull_with_candle=" + skullEmitted + "/" + (solidFaces * skulls.size())
+                + ", ritual_fountain=" + fountainEmitted + "/" + (solidFaces * fountains.size()));
+    }
+
+    private static List<BlockState> neighborStates(String name, int expected) {
+        var blockId = id(name);
+        var block = BuiltInRegistries.BLOCK.getOptional(blockId)
+                .orElseThrow(() -> new AssertionError("Missing audit block " + blockId));
+        var states = block.getStateDefinition().getPossibleStates();
+        require(states.size() == expected, blockId + ": expected " + expected + " states, got " + states.size());
+        return states;
+    }
+
+    private static List<BakedQuad> emittedFace(Minecraft client, ModelBlockRenderer renderer, BlockState solid,
+                                              Direction face, BlockState neighbor) {
+        var pos = BlockPos.ZERO;
+        var world = new NeighborRenderView(solid, pos.relative(face), neighbor);
+        var model = client.getModelManager().getBlockStateModelSet().get(solid);
+        var emitted = new ArrayList<BakedQuad>();
+        renderer.tesselateBlock((x, y, z, quad, instance) -> {
+            if (quad.direction() == face) emitted.add(quad);
+        }, 0, 0, 0, world, pos, solid, model, solid.getSeed(pos));
+        return emitted;
+    }
+
+    private record NeighborRenderView(BlockState solid, BlockPos neighborPos, BlockState neighbor)
+            implements BlockAndTintGetter {
+        @Override public BlockState getBlockState(BlockPos pos) {
+            if (pos.equals(BlockPos.ZERO)) return solid;
+            return pos.equals(neighborPos) ? neighbor : Blocks.AIR.defaultBlockState();
+        }
+
+        @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
+        @Override public BlockEntity getBlockEntity(BlockPos pos) { return null; }
+        @Override public CardinalLighting cardinalLighting() { return CardinalLighting.DEFAULT; }
+        @Override public int getBlockTint(BlockPos pos, ColorResolver resolver) { return -1; }
+        @Override public LevelLightEngine getLightEngine() { return LevelLightEngine.EMPTY; }
+        @Override public int getMinY() { return 0; }
+        @Override public int getHeight() { return 1; }
     }
 
     private record AltarUv(int u, int v, int width, int height) {}

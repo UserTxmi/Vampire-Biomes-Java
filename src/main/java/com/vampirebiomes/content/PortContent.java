@@ -157,7 +157,7 @@ public final class PortContent {
                         .overrideDescription(chestDescription),
                 new Item.Properties().overrideDescription(chestDescription));
         ProfaneChestBlock.registerEntityType(chest);
-        registerBlock("ritual_altar", RitualAltarBlock::new, BlockBehaviour.Properties.of());
+        registerBlock("ritual_altar", RitualAltarBlock::new, BlockBehaviour.Properties.of().noOcclusion());
         var flyingBatScroll = ResourceKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath(NAMESPACE, "ritual_scroll_flying_bat"));
         var flyingBatDescription = Component.translatable("bg_vampirebiome.flying_bat.desc")

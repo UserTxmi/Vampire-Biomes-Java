@@ -292,6 +292,12 @@ Use the [Runic Blocks client smoke command](#runic-blocks-baked-model-client-smo
 
 All 288 baked block quads (72 per facing) match independently source-derived vertices, winding, and signed per-vertex UVs. Face and particle materials bind the original terrain sprite. All 62 quads submitted by the flat GUI item model use the separate source icon. Both loaded PNGs match their source hashes. The fixture sets block states directly, so it does not retest player placement. It checks baked geometry and GUI render-state submission, not framebuffer pixels, Bone Ribs neighbor culling or lighting, or a live Bedrock render.
 
+### Bone Ribs Survival drops
+
+The three `vampirebiomes:port_bone_ribs_drop_*` tests use the native server player break path. With block drops enabled, wood, stone, iron, gold, diamond, and netherite pickaxes each yield exactly one Bone Ribs item with no extra drops and take one durability damage. A wooden pickaxe on its last durability still yields one item and breaks in the same action. Empty hand, an iron axe, Silk Touch, Creative, and disabled block drops yield nothing. Hand-mining progress, the mined-stat increment, and food exhaustion match the prior Java behavior; vanilla Stone still yields one Cobblestone. Behavior RED: 330/332, with both positive cases missing the drop. Job 78 GREEN: 332/332.
+
+Bedrock’s scripted `SELF_ON_PICKAXE` rule checks the pre-break tool’s `minecraft:is_pickaxe` item tag. Java uses its pickaxe item tag without adding a native harvest requirement or changing mining speed. This does not establish Bedrock mining-time or tool-wear parity. The referenced `loot_tables/empty.json` is absent from the archive, so Bedrock’s native fallback remains unknown; no fallback or explosion behavior was added or verified.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

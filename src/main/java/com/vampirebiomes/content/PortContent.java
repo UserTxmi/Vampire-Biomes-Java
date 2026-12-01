@@ -170,16 +170,18 @@ public final class PortContent {
                         .component(DataComponents.LORE, flyingBatLore)));
         var cursedBricks = registerBlock("cursed_bricks", Block::new, stoneProperties(),
                 new Item.Properties().useBlockDescriptionPrefix());
-        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, entity) -> {
-            // Fabric 26.3 fires AFTER on successful removal, before mineBlock wears the held tool.
-            if (state.is(cursedBricks) && level instanceof ServerLevel server && player instanceof ServerPlayer user) {
-                dropScriptedPickaxeSelf(server, user, pos, cursedBricks, user.getMainHandItem());
-            }
-        });
         registerBlock("skull_with_candle", SkullWithCandleBlock::new, BlockBehaviour.Properties.of().noOcclusion());
-        registerBlock("bone_ribs", BoneRibsBlock::new, BlockBehaviour.Properties.of()
+        var boneRibs = registerBlock("bone_ribs", BoneRibsBlock::new, BlockBehaviour.Properties.of()
                         .strength(0.1F, 0.1F).noOcclusion(),
                 new Item.Properties().stacksTo(64));
+        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, entity) -> {
+            // Fabric 26.3 fires AFTER on successful removal, before mineBlock wears the held tool.
+            // Bone Ribs uses main.js:12327's pickaxe item-tag rule, not a native harvest requirement.
+            if ((state.is(cursedBricks) || state.is(boneRibs))
+                    && level instanceof ServerLevel server && player instanceof ServerPlayer user) {
+                dropScriptedPickaxeSelf(server, user, pos, state.getBlock(), user.getMainHandItem());
+            }
+        });
         for (String name : List.of("aged_bookshelf", "old_bookshelf")) {
             var bookshelf = registerBlock(name, DecorativeBookshelfBlock::new, BlockBehaviour.Properties.of()
                             .strength(1.975F, 3F).sound(SoundType.WOOD).ignitedByLava(),

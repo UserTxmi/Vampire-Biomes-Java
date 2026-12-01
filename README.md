@@ -6,7 +6,7 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 21%](https://progress-bar.xyz/21/)
 
-**21% estimated overall completion** · **366 of 807 catalog entries ported (45.35%)**. Catalog coverage counts entries, not gameplay parity.
+**21% estimated overall completion** · **367 of 807 catalog entries ported (45.48%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
@@ -14,7 +14,7 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
 | [Structure templates](tools/world/README.md) | **240 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), 28 Profane Trees, 4 Profane Portal rotations, 28 Dead Trees, and 36 Profane Dry Lakes (9 layouts × 4 rotations). Counts are template files, including saved variants and rotations. |
-| Recipes | **50 / 132** | Includes the three active Dead Wood, Profane Wood, and Plasmatic Wood recipes, three plank recipes, four plank slab and stair recipes, four Dead and Profane fence and fence gate recipes, and five active Plasmatic Planks recipes (base planks, slab, stairs, fence, and fence gate). Also includes six registered branch recipes and the Torchiere, Pot, Profane Chest, Plasmatic Nucleus, Plasma Bottle, Ritual Fountain, Plasma Sack, the base Runic Block, and both cloth Runic Block recipes. Deprecated stripped-wood recipes are not counted. |
+| Recipes | **51 / 132** | Includes the three active Dead Wood, Profane Wood, and Plasmatic Wood recipes, three plank recipes, four plank slab and stair recipes, four Dead and Profane fence and fence gate recipes, and five active Plasmatic Planks recipes (base planks, slab, stairs, fence, and fence gate). Also includes six registered branch recipes and the Torchiere, Pot, Profane Chest, Plasmatic Nucleus, Plasma Bottle, Ritual Fountain, Plasma Sack, the base Runic Block, both cloth Runic Block recipes, and Red Dye from Messy Profane Bush. Deprecated stripped-wood recipes are not counted. |
 
 The structure dependency audit decoded all 311 source templates in the original Bedrock archive, with 0 undecodable. All 39 world tests passed. Decoding is an audit result, not a port or natural-generation check. The four Profane Portal rotations were verified for manual placement only, not for activation, teleportation, or natural generation.
 
@@ -32,7 +32,7 @@ Profane Long Grass is a separate registered block from Profane Short Grass. Its 
 
 Profane Grass is a soil block, distinct from the Short and Long Grass plants. A hoe tills it into farmland, and placing Profane Dirt or Profane Grass above it converts the covered block to Profane Dirt; ordinary Stone or Dirt cover does not. Breaking it without Silk Touch drops one Profane Dirt. The Silk Touch fallback is unconfirmed, and ambience and fog are not ported. These checks add no natural-generation credit.
 
-Profane Bush and Messy Profane Bush were verified as distinct registered blocks. Neither adds recipes, structure templates, or natural-generation credit.
+Profane Bush and Messy Profane Bush are distinct registered blocks. One Messy Profane Bush crafts one Red Dye without a byproduct; obtaining the bush unlocks the recipe. All 306 server GameTests passed, including Survival pickup and consumption, rejection of a plain Profane Bush or extra ingredient, the recipe-book unlock, and unchanged vanilla Poppy crafting. This adds one recipe only.
 
 Dark Mushroom placement, water behavior, and flower-pot interaction were verified. The potted form adds no separate item, and this batch adds no structure templates or natural-generation credit.
 
@@ -98,12 +98,12 @@ The overall estimate uses a fixed weighted rubric. The catalog scores its exact 
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **366 / 807** from the inventory above. |
+| Catalog | 25% | **367 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion and growth and potting for Profane and Dead Saplings), consumables (Garlic and Beef effects), survival acquisition (crafting, including the base and cloth Runic Blocks, and Nucleus smelting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 
-Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.34%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
+Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.37%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
 
 ## Build and launch
 
@@ -119,5 +119,7 @@ To install the mod in Minecraft 26.3, use the JAR from `build/libs/` with Fabric
 ## Verify
 
 `build` runs the headless Fabric GameTests; use `runGameTest` in place of `build` to run them separately. Server state is isolated in `.local/gametest/`; results are in `build/test-results/gameTest/results.xml`.
+
+On `feature/toolkit-assisted-port` (base `98426e2`), the verified Bedrock Port Toolkit 0.7.3 wheel compared the source add-on against an independent checkout snapshot. The comparison is static: it does not resolve Gradle’s custom resource roots or verify runtime registration. Zero apparent registrations does not mean zero implemented content. The Toolkit recognized the Messy Profane Bush recipe; the Java recipe and unlock were written manually, and no generated output was reused. The verified build is local only.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_messy_profane_bush": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "bg_vampirebiome:messy_profane_bush"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "bg_vampirebiome:red_dye_from_messy_profane_bush"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_messy_profane_bush",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "bg_vampirebiome:red_dye_from_messy_profane_bush"
+    ]
+  }
+}

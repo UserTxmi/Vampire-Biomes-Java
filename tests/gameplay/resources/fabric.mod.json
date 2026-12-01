@@ -41,6 +41,7 @@
       "com.vampirebiomes.gameplay.test.ProfaneGroundGameTests",
       "com.vampirebiomes.gameplay.test.VampirePathGameTests",
       "com.vampirebiomes.gameplay.test.PortLogGameTests",
+      "com.vampirebiomes.gameplay.test.NativeAnimatedTallPlantTests",
       "com.vampirebiomes.gameplay.test.FoliageGameTests",
       "com.vampirebiomes.gameplay.test.BlackRootsGameTests",
       "com.vampirebiomes.gameplay.test.ProfaneRocksGameTests",

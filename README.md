@@ -184,6 +184,8 @@ Batch 29 adds [three source-backed wooden-trapdoor recipes and furnace fuel](tes
 
 Batch 30 adds a [live wooden-trapdoor model check](tests/gameplay/README.md#batch-30-trapdoor-client-smoke): 48 visual poses, 288 directed block faces, and 18 GUI faces across three meshes. All 203 content tests and 379 server GameTests passed. The production JAR is byte-identical to Batch 29; no catalog credit. Fire-charge ignition remains deferred pending Bedrock observation.
 
-Next: evaluate Cursed Bricks crafting against the two locally ported `profane_flowers` members. The static plan ranks shared boat geometry first by impact; it is a separate visual task, not a new 0.7.4 export or a ready gameplay port.
+Batch 31 adds [native paired placement for Eye Tall Plant and Soul Plant and live atlas timing checks](tests/gameplay/README.md#batch-31-animated-tall-plants). Job 43 passed 381/381 server GameTests. The client verified atlas animation timing, not in-world animation or framebuffer parity. No catalog credit.
+
+Development is paused after Batch 31 at the user’s request.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

@@ -98,6 +98,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             gothicCandlestick.check(client);
             tallGrass.check(client);
             NativeTrapdoorClientSmoke.check(client, resolveSourceArchive(client));
+            TallPlantAnimationClientSmoke.check(client, resolveSourceArchive(client));
             finished = true;
             System.out.println("Runic Blocks client smoke PASS: 114 baked states (18 base/activated, 96 cloth), 684 opaque faces, source sprites and oriented UVs");
             System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");

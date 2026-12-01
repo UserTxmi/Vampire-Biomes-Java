@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "bg_vampirebiome:block/batch_tall_plant_soul_plant_lower"
+    },
+    "half=upper": {
+      "model": "bg_vampirebiome:block/batch_tall_plant_soul_plant_upper"
+    }
+  }
+}

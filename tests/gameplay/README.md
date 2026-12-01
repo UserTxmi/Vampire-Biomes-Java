@@ -420,6 +420,14 @@ The [Runic Blocks client smoke](#runic-blocks-baked-model-client-smoke) now veri
 
 Verification passed **203/203 Python content tests** and **379/379 server GameTests**. The production JAR is byte-identical to Batch 29: `build/manual/feature-toolkit-assisted-port/30-trapdoor-client/vampirebiomes-0.1.0.jar`; SHA-256: `e4b2a9eea737591ebf0d52a22f3e9e2192d892faef1baa5c8bdcc17630e5ffc7`. No production change or catalog credit. Gothic Candlestick fire-charge ignition remains deferred pending a Bedrock runtime observation.
 
+## Batch 31 animated tall plants
+
+Eye Tall Plant and Soul Plant now place as native dry pairs in Survival. A successful top-face use consumes one item for both halves. The tests cover invalid faces, blocked headroom, farmland rejection and no same-species replant; both plants accept tested Profane Grass and Rooted Dirt supports, and only Soul Plant accepts Plasmatic Grass. The fixtures check pair cleanup after breaking a half or replacing valid support with Stone. Wet placement, source drops, special interactions, and natural generation are not verified.
+
+Job 42’s Python run passed; local discovery found 203 content tests, but the original execution log was unavailable to confirm the job count. The client initially used the wrong atlas key; Job 43 corrected the lookup and passed **381/381 server GameTests** and the live atlas check. It checks four source-selected sprites: Eye lower is static, Eye upper cycles seven frames at four ticks each, and each Soul half cycles 32 frames at three ticks each. This verifies live atlas timing, not rendered plants in a world or framebuffer pixels.
+
+Compared with Batch 30, the only resource additions are `assets/bg_vampirebiome/blockstates/eye_tall_plant.json` and `assets/bg_vampirebiome/blockstates/soul_plant.json`. All 1,179 prior `assets/` and `data/` files are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/31-animated-tall-plants/vampirebiomes-0.1.0.jar`; SHA-256: `2abc1a3098397f5547e3fd1c15914625107411303c278e2b19407127d62382d0`. No catalog credit. Development is paused after this batch.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

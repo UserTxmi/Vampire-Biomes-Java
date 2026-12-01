@@ -190,6 +190,10 @@ public final class PortContent {
             registerBlock(name, NativeTrapdoorFamily::new, BlockBehaviour.Properties.of(),
                     NativeTrapdoorFamily.itemProperties());
         }
+        registerBlock("eye_tall_plant", properties -> new NativeAnimatedTallPlantFamily(properties, false),
+                BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
+        registerBlock("soul_plant", properties -> new NativeAnimatedTallPlantFamily(properties, true),
+                BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
         for (String name : List.of("dead_tall_grass", "profane_tall_grass")) {
             var description = "block.vampirebiomes_tall_grass." + name;
             registerBlock(name, TallGrassFamilyBlock::new, BlockBehaviour.Properties.of()

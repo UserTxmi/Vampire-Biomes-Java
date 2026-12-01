@@ -1,12 +1,15 @@
-"""Generate closed, unflipped, north-facing door halves for Java 26.3.
+"""Generate source-backed door half models for Java 26.3.
 
 Usage from the repository root (with local inputs):
   python -B tools/content/generate_native_door_visuals.py ARCHIVE EXPORTS OUTPUT
 
 EXPORTS is the v074 export-models directory containing both door meshes.
-OUTPUT is a Java resource root with none of the 12 target paths present.
-This static slice does not generate other facings, open/flipped hinges,
-blockstates, registration, items, mechanics, or trapdoors.
+OUTPUT is a Java resource root with none of the target paths present.
+Each half has a north-basis model for closed, closed_flipped, open and
+open_flipped; the original unsuffixed half is closed and unflipped.
+For source cardinal direction north/east/south/west, use Java model Y
+0/90/180/270 with no UV lock, independent of half and hinge pose.
+No blockstates, registration, items, mechanics, or trapdoors are generated.
 """
 
 import argparse
@@ -21,6 +24,9 @@ ASSETS = Path(f'assets/{NS}')
 FAMILIES = ('dead', 'profane', 'plasmatic')
 HALVES = {'lower': ('bottom', 'bottom_half', 2, 0.5), 'upper': ('top', 'upper_half', -2, -0.5)}
 ZERO = [0, 0, 0]
+POSES = ('closed', 'closed_flipped', 'open', 'open_flipped')
+FACING_Y = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+Y_SIDES = ('north', 'west', 'south', 'east')
 SWAP_SIDE = {'east': 'west', 'west': 'east'}
 DIRECTIONS = {'north', 'south', 'east', 'west', 'up', 'down'}
 VISUAL = {'minecraft:geometry', 'minecraft:material_instances', 'minecraft:transformation'}
@@ -46,30 +52,32 @@ def active_visual(block, family, half):
         for flipped, hinge in ((False, ''), (True, '_flipped')):
             visibility[f'door_{action}{hinge}'] = (('' if opened else '!') + state('open') + ' && '
                                                  + ('' if flipped else '!') + state('door_hinge'))
-    conditions = {
-        f"{prefix}{state('upper_block')} && query.block_state('minecraft:cardinal_direction') == '{facing}'"
-        for prefix in ('', '!') for facing in ('north', 'south', 'east', 'west')
-    }
+    def condition(prefix, facing):
+        return f"{prefix}{state('upper_block')} && query.block_state('minecraft:cardinal_direction') == '{facing}'"
+
+    conditions = {condition(prefix, facing) for prefix in ('', '!') for facing in FACING_Y}
     visual_permutations = {}
     for perm in block['permutations']:
         components = perm['components']
         if not VISUAL.intersection(components):
             continue
-        condition = perm['condition']
-        if condition not in conditions or condition in visual_permutations:
+        predicate = perm['condition']
+        if predicate not in conditions or predicate in visual_permutations:
             raise ValueError(f'Unexpected or duplicate {family} door visual permutation')
-        visual_permutations[condition] = components
+        visual_permutations[predicate] = components
     prefix = '' if half == 'upper' else '!'
-    active = visual_permutations[f"{prefix}{state('upper_block')} && query.block_state('minecraft:cardinal_direction') == 'north'"]
-    geometry_id = f'geometry.{NS}_door_{half}'
-    transform = active['minecraft:transformation']
-    if (active['minecraft:geometry'] != {'identifier': geometry_id, 'bone_visibility': visibility}
-            or transform != {'scale': [1, sy, 1], 'translation': [0, ty, 0]}):
-        raise ValueError(f'Unexpected {family} {half} door visual transform or visibility')
-    binding = active['minecraft:material_instances'][material]
-    if binding != {'texture': f'{NS}:{family}_door_{suffix}', 'render_method': 'opaque'}:
-        raise ValueError(f'Unexpected {family} {half} door material')
-    return transform, binding['texture']
+    geometry = {'identifier': f'geometry.{NS}_door_{half}', 'bone_visibility': visibility}
+    north = visual_permutations[condition(prefix, 'north')]
+    transform = {'scale': [1, sy, 1], 'translation': [0, ty, 0]}
+    binding = {'texture': f'{NS}:{family}_door_{suffix}', 'render_method': 'opaque'}
+    for facing, java_y in FACING_Y.items():
+        active = visual_permutations[condition(prefix, facing)]
+        expected = dict(transform, rotation=[0, -java_y % 360, 0]) if java_y else transform
+        if active['minecraft:geometry'] != geometry or active['minecraft:transformation'] != expected:
+            raise ValueError(f'Unexpected {family} {half} {facing} door visual transform or visibility')
+        if active['minecraft:material_instances'][material] != binding:
+            raise ValueError(f'Unexpected {family} {half} {facing} door material')
+    return north['minecraft:transformation'], north['minecraft:material_instances'][material]['texture']
 
 
 def entity_axes(point):
@@ -77,17 +85,18 @@ def entity_axes(point):
     return [-x, -y, z]
 
 
-def validated_bone(geometry, export, half):
-    """Validate the reused v074 closed bone, in pivot-relative entity space."""
+def validated_bone(geometry, export, half, pose):
+    """Validate a reused v074 pose, in pivot-relative entity space."""
     desc = geometry['description']
     material = HALVES[half][1]
-    source, = [b for b in geometry['bones'] if b['name'] == 'door_closed']
-    bone, = [b for b in export['data']['bones'] if b['name'] == 'door_closed']
+    name = f'door_{pose}'
+    source, = [b for b in geometry['bones'] if b['name'] == name]
+    bone, = [b for b in export['data']['bones'] if b['name'] == name]
     if (sorted(b['name'] for b in geometry['bones']) != [
                 'door_closed', 'door_closed_flipped', 'door_open', 'door_open_flipped', 'null']
             or desc['identifier'] != f'geometry.{NS}_door_{half}' or export['id'] != desc['identifier']
             or export['units'] != UNITS or (desc['texture_width'], desc['texture_height']) != (16, 16)
-            or set(geometry) != {'description', 'bones'} or set(source) != {'name', 'pivot', 'cubes'}
+            or set(geometry) != {'description', 'bones'} or not source.keys() <= {'name', 'pivot', 'cubes', 'rotation'}
             or any(export['data'][key] != desc[key] for key in ('texture_width', 'texture_height'))):
         raise ValueError(f'Unexpected {half} door mesh metadata')
     origin = entity_axes(source['pivot'])
@@ -112,8 +121,9 @@ def validated_bone(geometry, export, half):
             'rotation': entity_axes(cube.get('rotation', ZERO)), 'inflate': 0, 'uv_mode': 'faces',
             'faces': faces, 'source_material_instances': dict.fromkeys(faces, material),
         })
-    if bone != {'name': 'door_closed', 'parent': None, 'pivot': origin, 'rotation': ZERO, 'cubes': cubes}:
-        raise ValueError(f'{half} export does not match archive closed bone')
+    rotation = entity_axes(source.get('rotation', ZERO))
+    if bone != {'name': name, 'parent': None, 'pivot': origin, 'rotation': rotation, 'cubes': cubes}:
+        raise ValueError(f'{half} export does not match archive {pose} bone')
     return bone
 
 
@@ -127,13 +137,22 @@ def bake_elements(bone, transform):
         (0, -90, 0): (lambda x, y, z: (-z, y, x), {'north': 'west'}),
     }
     sy, ty = transform['scale'][1], transform['translation'][1]
+    _, entity_y, _ = bone['rotation']
+    angle = -entity_y
+    if bone['rotation'] not in (ZERO, [0, 90, 0], [0, -90, 0]):
+        raise ValueError('Unsupported door bone rotation')
+    rotate_bone, _ = turns[tuple(bone['rotation'])]
     elements = []
     for cube in bone['cubes']:
         rotate, posed_sides = turns[tuple(cube['rotation'])]
         pivot = [a + b for a, b in zip(bone['pivot'], cube['pivot'], strict=True)]
 
         def block_point(point):
-            x, y, z = (a + b for a, b in zip(rotate(*point), pivot, strict=True))
+            if angle:
+                local = [a + b for a, b in zip(rotate(*point), cube['pivot'], strict=True)]
+                x, y, z = (a + b for a, b in zip(rotate_bone(*local), bone['pivot'], strict=True))
+            else:
+                x, y, z = (a + b for a, b in zip(rotate(*point), pivot, strict=True))
             # Undo the entity basis and scale about the center of the block.
             # Round away float cancellation noise, not the source's .001 offsets.
             return [round(value, 9) for value in (8 - x, 8 + (-y - 8) * sy + 16 * ty, 8 + z)]
@@ -149,12 +168,19 @@ def bake_elements(bone, transform):
                 # both the side planes and the quarter-turned cap. Keep U directed.
                 side = {'up': 'down', 'down': 'up'}.get(side, side)
                 v0, v1 = v1, v0
-            faces[side] = {'texture': '#door', 'uv': [u0, v0, u1, v1]}
+            face = {'texture': '#door', 'uv': [u0, v0, u1, v1]}
+            if angle:
+                if side in Y_SIDES:
+                    side = Y_SIDES[(Y_SIDES.index(side) + angle // 90) % 4]
+                else:
+                    # The cap's UV corners rotate with the bone, not with the block facing.
+                    face['rotation'] = (angle if side == 'down' else -angle) % 360
+            faces[side] = face
         elements.append({'from': list(map(min, zip(a, b))), 'to': list(map(max, zip(a, b))), 'faces': faces})
     return elements
 
 
-def import_assets(archive, exports):
+def import_assets(archive, exports, state_models_only=False):
     roots = {name.split('/', 1)[0] for name in archive.namelist()}
     bp, = (root for root in roots if root.endswith(' BP'))
     rp, = (root for root in roots if root.endswith(' RP'))
@@ -168,7 +194,7 @@ def import_assets(archive, exports):
     for half, (suffix, _, _, _) in HALVES.items():
         geometry, = read_json(f'{rp}/models/blocks/bg/door_{half}.json')['minecraft:geometry']
         export = json.loads((exports / f'geometry.{NS}_door_{half}.json').read_bytes())
-        bone = validated_bone(geometry, export, half)
+        bones = {pose: validated_bone(geometry, export, half, pose) for pose in POSES}
         for family, block in blocks.items():
             transform, sprite_key = active_visual(block, family, half)
             sprite_path = atlas[sprite_key]['textures']
@@ -178,10 +204,15 @@ def import_assets(archive, exports):
             if not sprite.startswith(PNG_HEADER):
                 raise ValueError(f'Expected a 16-by-16 PNG for {sprite_key}')
             name = f'{family}_door_{suffix}'
-            model = {'textures': {'door': f'{NS}:block/{name}', 'particle': '#door'},
-                     'elements': bake_elements(bone, transform)}
-            outputs[ASSETS / f'models/block/{name}.json'] = (json.dumps(model, indent=2) + '\n').encode('utf-8')
-            outputs[ASSETS / f'textures/block/{name}.png'] = sprite
+            for pose, bone in bones.items():
+                if state_models_only and pose == 'closed':
+                    continue
+                model_name = name if pose == 'closed' else f'{name}_{pose}'
+                model = {'textures': {'door': f'{NS}:block/{name}', 'particle': '#door'},
+                         'elements': bake_elements(bone, transform)}
+                outputs[ASSETS / f'models/block/{model_name}.json'] = (json.dumps(model, indent=2) + '\n').encode('utf-8')
+            if not state_models_only:
+                outputs[ASSETS / f'textures/block/{name}.png'] = sprite
     return outputs
 
 
@@ -190,10 +221,12 @@ def main():
     parser.add_argument('archive', type=Path, help='local original Bedrock .mcaddon')
     parser.add_argument('exports', type=Path, help='directory containing both v074 door mesh JSON exports')
     parser.add_argument('output', type=Path, help='Java resource root; existing targets are rejected')
+    parser.add_argument('--state-models-only', action='store_true',
+                        help='add only open/flipped models, leaving default models and textures untouched')
     args = parser.parse_args()
     try:
         with ZipFile(args.archive) as archive:
-            outputs = import_assets(archive, args.exports)
+            outputs = import_assets(archive, args.exports, args.state_models_only)
         for relative in sorted(outputs):
             target = args.output / relative
             if target.exists() or target.is_symlink():

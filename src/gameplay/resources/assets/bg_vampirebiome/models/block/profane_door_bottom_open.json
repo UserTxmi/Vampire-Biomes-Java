@@ -1,0 +1,68 @@
+{
+  "textures": {
+    "door": "bg_vampirebiome:block/profane_door_bottom",
+    "particle": "#door"
+  },
+  "elements": [
+    {
+      "from": [
+        13.05,
+        0.0,
+        0
+      ],
+      "to": [
+        16,
+        16.0,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#door",
+          "uv": [
+            16,
+            13,
+            0,
+            16
+          ],
+          "rotation": 270
+        },
+        "north": {
+          "texture": "#door",
+          "uv": [
+            3,
+            0,
+            0,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#door",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#door",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#door",
+          "uv": [
+            13,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

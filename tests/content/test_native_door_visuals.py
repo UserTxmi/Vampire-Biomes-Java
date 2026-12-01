@@ -1,4 +1,4 @@
-"""Compare the bounded door CLI's six models and six sprites with the archive."""
+"""Compare all door poses and bindings with the original archive."""
 
 import json
 from pathlib import Path
@@ -25,15 +25,17 @@ def snapshot(output):
     return {p.relative_to(output): p.read_bytes() for p in output.rglob('*') if p.is_file()}
 
 
-def run_importer(output, exports=EXPORTS):
-    return subprocess.run([sys.executable, '-B', str(IMPORTER), str(ARCHIVE), str(exports), str(output)],
+def run_importer(output, exports=EXPORTS, *options):
+    return subprocess.run([sys.executable, '-B', str(IMPORTER), str(ARCHIVE), str(exports), str(output), *options],
                           cwd=ROOT, capture_output=True, text=True, check=False)
 
 
-def expected_elements(geometry, transform):
+def expected_elements(geometry, transform, pose='closed'):
     # Independent Bedrock-space oracle: absolute source points, positively
     # oriented quarter-turns, then the permutation's center-relative scale.
-    bone, = [b for b in geometry['bones'] if b['name'] == 'door_closed']
+    bone, = [b for b in geometry['bones'] if b['name'] == 'door_' + pose]
+    angle = bone.get('rotation', [0, 0, 0])[1]
+    side_cycle = ('north', 'west', 'south', 'east')
     elements = []
     for cube in bone['cubes']:
         turn = tuple(cube.get('rotation', (0, 0, 0)))
@@ -50,6 +52,9 @@ def expected_elements(geometry, transform):
                            (0, 90, 0): (z, y, -x)}[turn]
                 point = (x + px, y + py, z + pz)
             x, y, z = point
+            if angle:
+                px, _, pz = bone['pivot']
+                x, z = px + (z - pz) * (angle // 90), pz - (x - px) * (angle // 90)
             return [round(x + 8, 9), round(8 + (y - 8) * transform['scale'][1]
                     + 16 * transform['translation'][1], 9), round(z + 8, 9)]
 
@@ -62,7 +67,14 @@ def expected_elements(geometry, transform):
             # Negative Y scale reverses vertical vertex order (including the
             # upper cap after its quarter turn); do not sort either interval.
             v0, v1 = (v + h, v) if transform['scale'][1] < 0 else (v, v + h)
-            faces[side_map.get(source_side, source_side)] = {'texture': '#door', 'uv': [u, v0, u + w, v1]}
+            side = side_map.get(source_side, source_side)
+            face = {'texture': '#door', 'uv': [u, v0, u + w, v1]}
+            if angle:
+                if side in side_cycle:
+                    side = side_cycle[(side_cycle.index(side) + angle // 90) % 4]
+                else:
+                    face['rotation'] = (angle if side == 'down' else -angle) % 360
+            faces[side] = face
         elements.append({'from': list(map(min, zip(a, b))), 'to': list(map(max, zip(a, b))), 'faces': faces})
     return elements
 
@@ -71,7 +83,7 @@ def expected_elements(geometry, transform):
 class NativeDoorVisuals(unittest.TestCase):
     def assert_success(self, result):
         self.assertEqual((result.returncode, result.stdout, result.stderr),
-                         (0, 'Generated 12 static door resources.\n', ''))
+                         (0, 'Generated 30 static door resources.\n', ''))
 
     def test_default_models_and_pngs_match_source_and_regenerate_deterministically(self):
         with tempfile.TemporaryDirectory() as directory, ZipFile(ARCHIVE) as archive:
@@ -94,8 +106,19 @@ class NativeDoorVisuals(unittest.TestCase):
                         half_query = "q.block_state('bg_vampirebiome:upper_block_bit')"
                         if half == 'bottom':
                             half_query = '!' + half_query
-                        condition = half_query + " && query.block_state('minecraft:cardinal_direction') == 'north'"
-                        active, = [p['components'] for p in block['permutations'] if p['condition'] == condition]
+                        conditions = {
+                            p['condition'].rsplit("'", 2)[1]: p['components'] for p in block['permutations']
+                            if p['condition'].startswith(half_query + " && query.block_state('minecraft:cardinal_direction') == ")
+                        }
+                        active = conditions['north']
+                        self.assertEqual(set(conditions), {'north', 'east', 'south', 'west'})
+                        for facing, java_y in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
+                            visual = conditions[facing]
+                            transform = dict(visual['minecraft:transformation'])
+                            self.assertEqual(transform.pop('rotation', [0, 0, 0]), [0, -java_y % 360, 0])
+                            self.assertEqual(transform, active['minecraft:transformation'])
+                            for component in ('minecraft:geometry', 'minecraft:material_instances'):
+                                self.assertEqual(visual[component], active[component])
                         binding = active['minecraft:geometry']
                         self.assertEqual(binding['bone_visibility']['door_closed'],
                                          "!q.block_state('bg_vampirebiome:open_bit') && !q.block_state('bg_vampirebiome:door_hinge_bit')")
@@ -119,7 +142,39 @@ class NativeDoorVisuals(unittest.TestCase):
                         self.assertEqual(generated[png], source_png)
                         for path in (model, png):
                             self.assertEqual(generated[path], (RESOURCES / path).read_bytes())
+                        for pose in ('closed_flipped', 'open', 'open_flipped'):
+                            state_model = model_path(family, f'{half}_{pose}')
+                            expected_paths.add(state_model)
+                            selected = binding['bone_visibility']['door_' + pose]
+                            self.assertEqual(selected, (
+                                ('' if pose.startswith('open') else '!') + "q.block_state('bg_vampirebiome:open_bit') && "
+                                + ('' if pose.endswith('flipped') else '!') + "q.block_state('bg_vampirebiome:door_hinge_bit')"
+                            ))
+                            self.assertEqual(json.loads(generated[state_model]), {
+                                'textures': {'door': f'bg_vampirebiome:block/{name}', 'particle': '#door'},
+                                'elements': expected_elements(geometry, active['minecraft:transformation'], pose),
+                            })
+                            self.assertEqual(generated[state_model], (RESOURCES / state_model).read_bytes())
             self.assertEqual(set(generated), expected_paths)
+
+    def test_state_only_generation_preserves_existing_default_model_and_sprite(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            existing = (model_path('dead', 'top'), ASSETS / 'textures/block/dead_door_top.png')
+            for relative in existing:
+                target = output / relative
+                target.parent.mkdir(parents=True)
+                target.write_bytes((RESOURCES / relative).read_bytes())
+            result = run_importer(output, EXPORTS, '--state-models-only')
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (0, 'Generated 18 static door resources.\n', ''))
+            generated = snapshot(output)
+            self.assertEqual(set(generated), set(existing) | {
+                model_path(family, f'{half}_{pose}') for family in FAMILIES for half in ('top', 'bottom')
+                for pose in ('closed_flipped', 'open', 'open_flipped')
+            })
+            for path, payload in generated.items():
+                self.assertEqual(payload, (RESOURCES / path).read_bytes())
 
     def test_existing_late_target_rejects_entire_batch_without_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -134,20 +189,20 @@ class NativeDoorVisuals(unittest.TestCase):
             self.assertEqual(snapshot(output), {relative: b'leave this alone'})
 
     def test_changed_selected_mesh_rejected_before_any_output(self):
-        for mesh in ('lower', 'upper'):
-            with self.subTest(mesh=mesh), tempfile.TemporaryDirectory() as directory:
+        for mesh, pose in (('lower', 'closed'), ('upper', 'closed'), ('lower', 'open'), ('upper', 'open_flipped')):
+            with self.subTest(mesh=mesh, pose=pose), tempfile.TemporaryDirectory() as directory:
                 scratch = Path(directory)
                 for half in ('lower', 'upper'):
                     name = f'geometry.bg_vampirebiome_door_{half}.json'
                     export = json.loads((EXPORTS / name).read_bytes())
                     if half == mesh:
-                        selected, = [b for b in export['data']['bones'] if b['name'] == 'door_closed']
+                        selected, = [b for b in export['data']['bones'] if b['name'] == 'door_' + pose]
                         selected['cubes'][0]['faces']['north'][0] -= 1
                     (scratch / name).write_text(json.dumps(export), encoding='utf-8')
                 output = scratch / 'out'
                 result = run_importer(output, scratch)
                 self.assertEqual((result.returncode, result.stdout, result.stderr),
-                                 (1, '', f'Door visual import failed: {mesh} export does not match archive closed bone\n'))
+                                 (1, '', f'Door visual import failed: {mesh} export does not match archive {pose} bone\n'))
                 self.assertFalse(output.exists())
 
 

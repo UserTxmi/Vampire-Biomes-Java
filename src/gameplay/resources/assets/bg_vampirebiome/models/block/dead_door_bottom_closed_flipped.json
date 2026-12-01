@@ -1,0 +1,67 @@
+{
+  "textures": {
+    "door": "bg_vampirebiome:block/dead_door_bottom",
+    "particle": "#door"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0.0,
+        13.05
+      ],
+      "to": [
+        16,
+        16.0,
+        16.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#door",
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#door",
+          "uv": [
+            16,
+            0,
+            13,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#door",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#door",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#door",
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

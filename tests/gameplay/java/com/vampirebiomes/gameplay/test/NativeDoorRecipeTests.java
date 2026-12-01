@@ -61,8 +61,15 @@ public final class NativeDoorRecipeTests implements ModInitializer {
                 test.assertTrue(menu.stillValid(player), "player must reach the crafting table");
                 assertRejected(test, menu, player, recipe, List.of(plank, plank, empty, plank, plank, empty, plank, empty, empty),
                         "one plank missing");
-                assertRejected(test, menu, player, recipe, List.of(plank, plank, plank, plank, plank, plank, empty, empty, empty),
-                        "rotated rectangle");
+                // The transposed rectangle is valid for the other product, not this recipe.
+                var rotated = List.of(plank, plank, plank, plank, plank, plank, empty, empty, empty);
+                setGrid(menu, rotated);
+                var preview = menu.getResultSlot().getItem();
+                test.assertFalse(preview.is(door), "rotated rectangle must not offer the door");
+                test.assertTrue(ItemStack.matches(preview, new ItemStack(item(test, family + "_trapdoor"))),
+                        "rotated rectangle offers exactly one " + family + " trapdoor");
+                test.assertTrue(menu.getCarried().isEmpty(), "preview does not pick up the result");
+                assertGridUnchanged(test, menu, rotated, "rotated rectangle preview");
                 assertRejected(test, menu, player, recipe, List.of(empty, plank, plank, empty, plank, plank, empty, plank, foreign),
                         "plank from a different custom wood family");
                 var grid = List.of(empty, plank, plank, empty, plank, plank, empty, plank, plank);
@@ -121,10 +128,14 @@ public final class NativeDoorRecipeTests implements ModInitializer {
         test.assertTrue(menu.getResultSlot().getItem().isEmpty(), label + ": no result offered");
         pickup(menu, player);
         test.assertTrue(menu.getCarried().isEmpty() && menu.getResultSlot().getItem().isEmpty(), label + ": no pickup or result");
+        assertGridUnchanged(test, menu, grid, label);
+        test.assertFalse(player.getRecipeBook().contains(recipe), label + ": recipe remains locked");
+    }
+
+    private static void assertGridUnchanged(GameTestHelper test, CraftingMenu menu, List<ItemStack> grid, String label) {
         for (int i = 0; i < grid.size(); i++) {
             test.assertTrue(ItemStack.matches(menu.getInputGridSlots().get(i).getItem(), grid.get(i)), label + ": unchanged slot " + i);
         }
-        test.assertFalse(player.getRecipeBook().contains(recipe), label + ": recipe remains locked");
     }
 
     private static void setGrid(CraftingMenu menu, List<ItemStack> grid) {

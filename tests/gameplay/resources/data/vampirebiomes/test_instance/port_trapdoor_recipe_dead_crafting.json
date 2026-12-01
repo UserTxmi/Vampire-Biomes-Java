@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_trapdoor_recipe_dead_crafting",
+  "max_ticks": 10,
+  "setup_ticks": 1,
+  "structure": "minecraft:empty"
+}

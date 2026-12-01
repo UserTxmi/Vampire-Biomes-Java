@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.BlockHitResult;
@@ -35,6 +37,7 @@ final class GothicCandlestickBlock extends Block {
     private static final Identifier VAMPIRE_PATH = Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_path");
     private static final int MAX_AMOUNT = 3;
     private static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 0, MAX_AMOUNT);
+    private static final BooleanProperty IS_LIT = BooleanProperty.create("is_lit");
 
     // Derived, not measured in Bedrock: rotate its north box around the block
     // center, including the -0.9 px origin shift and 0.13 block translation.
@@ -45,19 +48,22 @@ final class GothicCandlestickBlock extends Block {
     private static final VoxelShape WEST = floorBox(Direction.WEST);
 
     GothicCandlestickBlock(Properties properties) {
-        super(properties);
+        super(properties.lightLevel(state -> state.getValue(IS_LIT) ? 6 + 3 * state.getValue(AMOUNT) : 0));
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
-                .setValue(AMOUNT, 0));
+                .setValue(AMOUNT, 0).setValue(IS_LIT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BlockStateProperties.HORIZONTAL_FACING, AMOUNT);
+        builder.add(BlockStateProperties.HORIZONTAL_FACING, AMOUNT, IS_LIT);
     }
 
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                          Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand == InteractionHand.MAIN_HAND && (stack.is(Items.FLINT_AND_STEEL) || stack.isEmpty())) {
+            return changeLighting(stack, state, level, pos, player, hand);
+        }
         if (!stack.is(asItem())) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }
@@ -72,6 +78,26 @@ final class GothicCandlestickBlock extends Block {
             }
             stack.consume(1, player);
             server.playSound(null, pos, SoundEvents.CANDLE_PLACE, SoundSource.BLOCKS, 1, 1);
+        }
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    private InteractionResult changeLighting(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                             Player player, InteractionHand hand) {
+        boolean ignite = !stack.isEmpty();
+        if (level instanceof ServerLevel server) {
+            if (!server.mayInteract(player, pos) || server.getBlockState(pos) != state
+                    || (state.getValue(IS_LIT) != ignite && !server.setBlockAndUpdate(pos, state.setValue(IS_LIT, ignite)))) {
+                // Do not fall through to vanilla adjacent fire placement on rejection.
+                return ignite ? InteractionResult.CONSUME : InteractionResult.FAIL;
+            }
+            if (ignite) {
+                // The source requests one durability even when already lit and has
+                // no Creative exemption. Keep native enchantment and break handling.
+                stack.hurtAndBreak(1, server, null, broken -> player.onEquippedItemBroken(broken, hand.asEquipmentSlot()));
+            }
+            server.playSound(null, pos, ignite ? SoundEvents.FLINTANDSTEEL_USE : SoundEvents.CANDLE_EXTINGUISH,
+                    SoundSource.BLOCKS, 1, 1);
         }
         return InteractionResult.SUCCESS_SERVER;
     }

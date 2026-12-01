@@ -1,0 +1,46 @@
+package com.vampirebiomes.content;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+
+/**
+ * Shared block implementation for dead_door, profane_door and plasmatic_door.
+ * Redstone remains native Java behavior; the Bedrock door script has no redstone handler.
+ */
+public final class NativeWoodDoorFamily extends DoorBlock {
+    public NativeWoodDoorFamily(Properties properties) {
+        super(BlockSetType.OAK, properties.noOcclusion().strength(1.975F, 1.975F));
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        var state = super.getStateForPlacement(context);
+        if (state == null) {
+            return null;
+        }
+
+        // Bedrock customDoors.getHingeState checks only the counterclockwise
+        // neighbor and sets hinge_bit=true for an unflipped lower door there.
+        // The verified physical mapping is false -> RIGHT, true -> LEFT.
+        var neighborPos = context.getClickedPos().relative(state.getValue(FACING).getCounterClockWise());
+        var neighbor = context.getLevel().getBlockState(neighborPos);
+        return state.setValue(HINGE, isUnflippedLowerDoor(neighbor) ? DoorHingeSide.LEFT : DoorHingeSide.RIGHT);
+    }
+
+    private static boolean isUnflippedLowerDoor(BlockState state) {
+        var block = state.getBlock();
+        if (!(block instanceof DoorBlock) || state.getValue(HALF) != DoubleBlockHalf.LOWER) {
+            return false;
+        }
+        if (block instanceof NativeWoodDoorFamily) {
+            return state.getValue(HINGE) == DoorHingeSide.RIGHT;
+        }
+        // The source accepts vanilla doors; those have no namespaced hinge bit.
+        return BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft");
+    }
+}

@@ -50,6 +50,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.WallBlock;
@@ -190,6 +191,10 @@ public final class PortContent {
             registerBlock(name, TallGrassFamilyBlock::new, BlockBehaviour.Properties.of()
                             .sound(SoundType.GRASS).noLootTable().overrideDescription(description),
                     new Item.Properties().stacksTo(64).overrideDescription(description));
+        }
+        for (String name : List.of("dead_door", "profane_door", "plasmatic_door")) {
+            registerBlock(name, NativeWoodDoorFamily::new, BlockBehaviour.Properties.ofLegacyCopy(Blocks.OAK_DOOR),
+                    new Item.Properties().useBlockDescriptionPrefix());
         }
         for (String name : List.of("aged_bookshelf", "old_bookshelf")) {
             var bookshelf = registerBlock(name, DecorativeBookshelfBlock::new, BlockBehaviour.Properties.of()

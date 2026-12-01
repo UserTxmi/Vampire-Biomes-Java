@@ -168,6 +168,8 @@ Batch 21 adds [paired Dead and Profane Tall Grass placement, unlit floor candles
 
 Batch 22 extends the [live client smoke to stacked floor candlesticks and paired tall grass](tests/gameplay/README.md#batch-22-parallel-families). Job 17 passed 188/188 content tests before the client timed out because the fixtures overlapped. Job 18 isolated the fixtures without extending the deadline; the client passed and all 339 server GameTests passed. The JAR adds only three door blockstate files, with no door registration or catalog credit.
 
+Batch 23 adds [native wooden-door placement and manual use, floor candlestick ignition, and tall-grass shears drops](tests/gameplay/README.md#batch-23-parallel-families). Job 20 passed 188/188 Python content tests, 344/344 server GameTests, and the existing client smoke checks. No packaged assets or data changed; the checks do not establish full parity or add catalog credit.
+
 Next: port the Bone Ribs recipe and its unlock using the existing block item; then evaluate Cursed Bricks crafting against the two locally ported `profane_flowers` members. The static plan ranks shared boat geometry first by impact; it is a separate visual task, not a new 0.7.4 export or a ready gameplay port.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

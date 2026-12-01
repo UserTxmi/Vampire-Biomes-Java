@@ -38,7 +38,7 @@ public final class GothicCandlestickPlacementTests implements ModInitializer {
             var item = (BlockItem) player.getMainHandItem().getItem();
             test.assertValueEqual(item.getBlock().asItem(), item, "native item binding");
             test.assertValueEqual(player.getMainHandItem().getMaxStackSize(), 64, "source stack size");
-            test.assertValueEqual(item.getBlock().getStateDefinition().getPossibleStates().size(), 16, "four floor facings for each of four amounts");
+            test.assertValueEqual(item.getBlock().getStateDefinition().getPossibleStates().size(), 32, "four floor facings and four amounts for both lit states");
             test.setBlock(POS.below(), Blocks.STONE);
             for (var face : List.of(Direction.DOWN, Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
                 var clicked = POS.relative(face.getOpposite());

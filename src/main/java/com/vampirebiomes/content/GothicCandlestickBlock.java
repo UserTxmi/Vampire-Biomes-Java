@@ -1,0 +1,117 @@
+package com.vampirebiomes.content;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+final class GothicCandlestickBlock extends Block {
+    private static final Identifier VAMPIRE_PATH = Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_path");
+
+    // Derived, not measured in Bedrock: rotate its north box around the block
+    // center, including the -0.9 px origin shift and 0.13 block translation.
+    private static final double SHIFT = 0.9 + 0.13 * 16;
+    private static final VoxelShape NORTH = floorBox(Direction.NORTH);
+    private static final VoxelShape EAST = floorBox(Direction.EAST);
+    private static final VoxelShape SOUTH = floorBox(Direction.SOUTH);
+    private static final VoxelShape WEST = floorBox(Direction.WEST);
+
+    GothicCandlestickBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(BlockStateProperties.HORIZONTAL_FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        // This slice intentionally has no non-UP placement mode.
+        if (context.getClickedFace() != Direction.UP || !canSurvive(defaultBlockState(), context.getLevel(), context.getClickedPos())) {
+            return null;
+        }
+        return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection());
+    }
+
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        var below = pos.below();
+        var support = level.getBlockState(below);
+        if (support.isAir() || support.liquid()) {
+            return false;
+        }
+        var block = support.getBlock();
+        // The original allows fence/wall tops and top/double slabs before
+        // consulting its partial-block tags and lists.
+        if (support.is(BlockTags.FENCES) || support.is(BlockTags.WALLS)
+                || block instanceof FenceBlock || block instanceof WallBlock) {
+            return true;
+        }
+        if (support.hasProperty(BlockStateProperties.SLAB_TYPE)) {
+            return support.getValue(BlockStateProperties.SLAB_TYPE) != SlabType.BOTTOM;
+        }
+        // Bedrock denies shulker boxes by ID, even when closed, but Vampire
+        // Path is neither tagged partial nor in the denylist despite its height.
+        if (block instanceof ShulkerBoxBlock) {
+            return false;
+        }
+        if (VAMPIRE_PATH.equals(BuiltInRegistries.BLOCK.getKey(block))) {
+            return true;
+        }
+        // Preserve the existing approximation for supports not mapped here.
+        return support.isCollisionShapeFullBlock(level, below);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+                                     BlockPos pos, Direction direction, BlockPos neighborPos,
+                                     BlockState neighborState, RandomSource random) {
+        if (direction == Direction.DOWN && !canSurvive(state, level, pos)) {
+            ticks.scheduleTick(pos, this, 1);
+        }
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!canSurvive(state, level, pos)) {
+            level.removeBlock(pos, false);
+        }
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return switch (state.getValue(BlockStateProperties.HORIZONTAL_FACING)) {
+            case NORTH -> NORTH;
+            case EAST -> EAST;
+            case SOUTH -> SOUTH;
+            case WEST -> WEST;
+            default -> throw new IllegalStateException("Candlestick facing must be horizontal");
+        };
+    }
+
+    private static VoxelShape floorBox(Direction facing) {
+        double x = facing.getStepX() * SHIFT;
+        double z = facing.getStepZ() * SHIFT;
+        return box(3 + x, 0, 3 + z, 13 + x, 14, 13 + z);
+    }
+}

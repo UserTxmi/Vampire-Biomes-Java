@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_single"
+    },
+    "facing=south": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
+      "y": 270
+    }
+  }
+}

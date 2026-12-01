@@ -314,6 +314,21 @@ Run `python -B tests/content/test_gothic_candlestick.py` with the local archive 
 
 Compared with Batch 17, the only additions under `assets/bg_vampirebiome/models/block/` are `gothic_candlestick_ground_1.json`, `gothic_candlestick_ground_2.json`, `gothic_candlestick_ground_3.json`, `gothic_candlestick_wall_0.json`, `gothic_candlestick_wall_1.json`, and `gothic_candlestick_wall_2.json`. Each matches the source tree byte for byte; all 1,102 previous files are unchanged, with none removed. Local JAR: `build/manual/feature-toolkit-assisted-port/18-gothic-candlestick-models/vampirebiomes-0.1.0.jar`; SHA-256: `fd31d9a33ef1334e691892360d34fd35f19dd7605ef11dbc11fed78789e48a22`. No block registration or catalog credit.
 
+## Batch 19 parallel families
+
+| Family | Integrated scope | New packaged assets |
+|---|---|---:|
+| Gothic Candlestick | Native `BlockItem`, flat source icon and four locales. Floor only: one unlit candle, `UP` placement, four player-relative facings. | 9 |
+| Dead, Profane, and Plasmatic Doors | Static lower and upper models with original sprites for the closed, unflipped, north-facing pose. No registrations, item, blockstates, opening, or placement. | 12 |
+| Tall plants | Static lower/upper visuals for Dead Tall Grass, Profane Tall Grass, Plasmatic Tall Plant, and Tear Plant, including the active Plasmatic upper texture. Eye and Soul flipbooks, registration, placement, and gameplay are out of scope. | 20 |
+| Entity goals | Read-only audit of the 0.7.3/0.7.4 profiles against the archive: Deer and Mouse look goals, Gargoyle retaliation, and the unchanged Gargoyle Statue control. No executable AI or entity registration. | 0 |
+
+The candlestick’s Survival tests cover one-item consumption, all four facings, rejection of non-`UP` clicks, stone, upper/double slabs, fences and walls (including existing mod equivalents), rejected lower slabs and partial supports, and removal after a deferred support recheck. The Java selection and collision boxes measure 10 × 14 × 10 model pixels and are derived from the source declaration and transform, not measured in Bedrock. An archive-based test compares transformed model geometry for all four facings. Wall mounting, stacking candles, ignition, drops, and live client rendering were not verified or added.
+
+Job 11 passed **335/335** server GameTests. Local Python discovery found 174 content tests (`python -B -m unittest discover -s tests/content -v` runs them); the Job 8 log was not available to confirm its reported count and outcome. Test-only fixes aligned the axe-tag expectation with the existing two bookshelf IDs and stabilized the Hunter light fixtures by refreshing midnight/skylight and waiting for pending block-light work; neither changes production behavior. The synthetic [Toolkit #9 comment](https://github.com/UserTxmi/Bedrock-Port-Toolkit/issues/9#issuecomment-7317730070) isolates a planner diagnostic: a line comment in `RP/entity/` can turn an unparseable client entity into a reported missing dependency. It does not establish Bedrock runtime acceptance.
+
+Compared with Batch 18, all **1,032 previous `assets/` and `data/` files** are byte-identical and none were removed. All 41 additions match the source tree. Local JAR: `build/manual/feature-toolkit-assisted-port/19-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `951f8f895b690300b941008eb9d1d4a7abd62a17b133de9b3d0aa412ce29e89f`. No catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

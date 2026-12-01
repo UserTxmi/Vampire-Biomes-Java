@@ -171,6 +171,9 @@ public final class PortContent {
         var cursedBricks = registerBlock("cursed_bricks", Block::new, stoneProperties(),
                 new Item.Properties().useBlockDescriptionPrefix());
         registerBlock("skull_with_candle", SkullWithCandleBlock::new, BlockBehaviour.Properties.of().noOcclusion());
+        registerBlock("gothic_candlestick", GothicCandlestickBlock::new,
+                BlockBehaviour.Properties.of().strength(0.1F, 0.1F).noOcclusion().noLootTable(),
+                new Item.Properties().stacksTo(64));
         var boneRibs = registerBlock("bone_ribs", BoneRibsBlock::new, BlockBehaviour.Properties.of()
                         .strength(0.1F, 0.1F).noOcclusion(),
                 new Item.Properties().stacksTo(64));

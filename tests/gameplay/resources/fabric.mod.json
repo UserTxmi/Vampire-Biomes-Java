@@ -9,6 +9,7 @@
       "com.vampirebiomes.gameplay.test.ContentGameTests",
       "com.vampirebiomes.gameplay.test.PlasmaticBricksGameTests",
       "com.vampirebiomes.gameplay.test.CursedBricksTests",
+      "com.vampirebiomes.gameplay.test.BoneRibsPlacementTests",
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfTests",
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfRecipeTests",
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfFuelTests",

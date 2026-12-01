@@ -177,6 +177,9 @@ public final class PortContent {
             }
         });
         registerBlock("skull_with_candle", SkullWithCandleBlock::new, BlockBehaviour.Properties.of().noOcclusion());
+        registerBlock("bone_ribs", BoneRibsBlock::new, BlockBehaviour.Properties.of()
+                        .strength(0.1F, 0.1F).noOcclusion(),
+                new Item.Properties().stacksTo(64));
         for (String name : List.of("aged_bookshelf", "old_bookshelf")) {
             var bookshelf = registerBlock(name, DecorativeBookshelfBlock::new, BlockBehaviour.Properties.of()
                             .strength(1.975F, 3F).sound(SoundType.WOOD).ignitedByLava(),

@@ -278,6 +278,14 @@ Use the [Runic Blocks client smoke command](#runic-blocks-baked-model-client-smo
 
 The live negative control deliberately expected Old’s side sprite on Aged and failed on Aged’s north face. With the correct expectations, both block and item models passed; the retained swapped-side checks matched only the two shared caps on each model. Existing Runic, Skull with Candle, Ritual Altar, and neighbor-culling checks also passed. This verifies baked quads and GUI render-state submission, not framebuffer pixels or live localization in other languages.
 
+## Bone Ribs
+
+Batch 14 passed **329/329 server GameTests**, including `vampirebiomes:port_bone_ribs_placement`, `vampirebiomes:port_bone_ribs_wrong_face`, and `vampirebiomes:port_bone_ribs_states`. In the test-only run, all three failed as expected because the block or item was missing (326/329 passed).
+
+Survival placement of `bg_vampirebiome:bone_ribs` consumes one item on the clicked UP face and stores the player’s cardinal direction in all four cases. Stone and a bottom slab were accepted. DOWN and all four side faces leave the stack, the clicked block, and the target unchanged, even with stone below the target. In every placed orientation, collision and selection occupy exactly 16 × 10.5 × 16 model pixels. Bone Ribs does not occlude adjacent faces; the stone control retains its normal occlusion setting. All four states round-trip through native NBT. The tests also check the matching BlockItem, 64-stack limit, separate block and item translation keys, Java hardness of 0.1, and blast resistance of 0.1. These properties do not establish Bedrock mining-time or pickaxe parity, actual blast outcomes, or client rendering.
+
+The **6/6 focused content tests** validate the filtered Toolkit 0.7.3 export against the original archive and check the Java models, including all 12 cuboids and 72 signed face UVs. Two independent regenerations reproduced all ten resources: the blockstate, two models, item binding, two original 16 × 16 PNGs, and four locale files. Invalid intermediates left prior resources unchanged.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

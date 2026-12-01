@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "bg_vampirebiome:block/bone_ribs",
+      "y": 270
+    },
+    "facing=north": {
+      "model": "bg_vampirebiome:block/bone_ribs",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "bg_vampirebiome:block/bone_ribs"
+    },
+    "facing=west": {
+      "model": "bg_vampirebiome:block/bone_ribs",
+      "y": 90
+    }
+  }
+}

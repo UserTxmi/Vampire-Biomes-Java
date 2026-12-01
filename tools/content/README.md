@@ -180,6 +180,15 @@ python -B tests/content/test_torchiere.py
 
 The generator converts both body cuboids and the two crossed flame planes, retaining face UVs and copying the three original sprites. Java represents the undimmed flame with unshaded, emissive model elements and animates the eight original frames at two ticks each. This matches the source settings structurally; visual parity and cutout rendering still need a client check. The native recipe yields four from two `#minecraft:coals` over four sticks, with a coal-only unlock. The block has no scripted loot override, so the native loot table uses a default-style self-drop.
 
+## Skull with Candle block assets
+
+```sh
+python -B tools/content/generate_skull_with_candle.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B tests/content/test_skull_with_candle.py
+```
+
+The importer writes only the four-facing blockstate, one shared block model, and the original 32 × 32 block PNG. The model preserves the five source elements (including two wick planes), all 16 defined faces, signed UVs, the exact −10.5° skull tilt, and the source shading settings. The `is_lit` state does not select different geometry. These checks verify static assets, not live rendering. No item assets are generated.
+
 ## Decorative Pot
 
 ```sh

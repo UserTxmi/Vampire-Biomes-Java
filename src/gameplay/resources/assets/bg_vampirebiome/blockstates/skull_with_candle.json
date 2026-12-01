@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "bg_vampirebiome:block/skull_with_candle",
+      "y": 270
+    },
+    "facing=north": {
+      "model": "bg_vampirebiome:block/skull_with_candle",
+      "y": 180
+    },
+    "facing=south": {
+      "model": "bg_vampirebiome:block/skull_with_candle"
+    },
+    "facing=west": {
+      "model": "bg_vampirebiome:block/skull_with_candle",
+      "y": 90
+    }
+  }
+}

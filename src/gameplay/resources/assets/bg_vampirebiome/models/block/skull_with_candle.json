@@ -1,0 +1,244 @@
+{
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#body",
+          "uv": [
+            7.0,
+            6.5,
+            3.5,
+            3.0
+          ]
+        },
+        "east": {
+          "texture": "#body",
+          "uv": [
+            0.0,
+            0.0,
+            3.5,
+            3.0
+          ]
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            0.0,
+            3.5,
+            3.5,
+            6.5
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            3.5,
+            0.0,
+            7.0,
+            3.0
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            3.5,
+            10.0,
+            0.0,
+            6.5
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            3.5,
+            0.0,
+            0.0,
+            3.0
+          ]
+        }
+      },
+      "from": [
+        6,
+        0.95,
+        4
+      ],
+      "rotation": {
+        "angle": -10.5,
+        "axis": "x",
+        "origin": [
+          9.5,
+          2.2,
+          6.25
+        ]
+      },
+      "to": [
+        13,
+        6.95,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#body",
+          "uv": [
+            3.5,
+            3.0,
+            2.5,
+            3.5
+          ]
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            0.0,
+            3.0,
+            2.5,
+            3.5
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            2.5,
+            3.0,
+            3.5,
+            3.5
+          ]
+        }
+      },
+      "from": [
+        7,
+        -0.05,
+        4
+      ],
+      "rotation": {
+        "angle": -10.5,
+        "axis": "x",
+        "origin": [
+          9.5,
+          2.2,
+          6.25
+        ]
+      },
+      "to": [
+        12,
+        0.95,
+        6
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#body",
+          "uv": [
+            3.5,
+            6.5,
+            4.5,
+            9.0
+          ]
+        },
+        "north": {
+          "texture": "#body",
+          "uv": [
+            3.5,
+            6.5,
+            4.5,
+            9.0
+          ]
+        },
+        "south": {
+          "texture": "#body",
+          "uv": [
+            3.5,
+            6.5,
+            4.5,
+            9.0
+          ]
+        },
+        "up": {
+          "texture": "#body",
+          "uv": [
+            4.5,
+            10.0,
+            3.5,
+            9.0
+          ]
+        },
+        "west": {
+          "texture": "#body",
+          "uv": [
+            3.5,
+            6.5,
+            4.5,
+            9.0
+          ]
+        }
+      },
+      "from": [
+        8,
+        6.15,
+        7
+      ],
+      "shade": false,
+      "to": [
+        10,
+        11.15,
+        9
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#body",
+          "uv": [
+            4.5,
+            6.5,
+            5.0,
+            7.5
+          ]
+        }
+      },
+      "from": [
+        9,
+        11.15,
+        7.5
+      ],
+      "shade": false,
+      "to": [
+        9,
+        12.15,
+        8.5
+      ]
+    },
+    {
+      "faces": {
+        "south": {
+          "texture": "#body",
+          "uv": [
+            4.5,
+            6.5,
+            5.0,
+            7.5
+          ]
+        }
+      },
+      "from": [
+        8.5,
+        11.15,
+        8
+      ],
+      "shade": false,
+      "to": [
+        9.5,
+        12.15,
+        8
+      ]
+    }
+  ],
+  "textures": {
+    "body": "bg_vampirebiome:block/skull_with_candle",
+    "particle": "#body"
+  }
+}

@@ -40,6 +40,9 @@ public final class SkullWithCandleTests implements ModInitializer {
         Registry.register(BuiltInRegistries.TEST_FUNCTION,
                 Identifier.fromNamespaceAndPath("vampirebiomes", "port_skull_with_candle_extinguish_controls"),
                 test -> interact(test, true));
+        Registry.register(BuiltInRegistries.TEST_FUNCTION,
+                Identifier.fromNamespaceAndPath("vampirebiomes", "port_skull_with_candle_ignite"),
+                SkullWithCandleTests::ignite);
     }
 
     private static void states(GameTestHelper test) {
@@ -128,6 +131,63 @@ public final class SkullWithCandleTests implements ModInitializer {
         test.assertTrue(ItemStack.matches(player.getOffhandItem(), offBefore), label + ": unchanged off hand");
         if (before != after) test.assertTrue(result.consumesAction(), label + ": extinguish must handle the interaction");
         if (!mainBefore.isEmpty()) test.assertFalse(result.consumesAction(), label + ": stick use must not be handled");
+    }
+
+    private static void ignite(GameTestHelper test) {
+        var skull = BuiltInRegistries.BLOCK.getOptional(SKULL)
+                .orElseThrow(() -> test.assertionException(SKULL + " block not registered"));
+        if (!(skull.getStateDefinition().getProperty("is_lit") instanceof BooleanProperty lit)) {
+            throw test.assertionException("Skull with Candle must expose boolean is_lit");
+        }
+        var level = test.getLevel();
+        var stand = CANDLE.north(2);
+        test.setBlock(CANDLE.below(), Blocks.STONE);
+        test.setBlock(stand.below(), Blocks.STONE);
+        for (var direction : Direction.values()) {
+            if (direction != Direction.DOWN) test.setBlock(CANDLE.relative(direction), Blocks.AIR);
+        }
+        var pos = test.absolutePos(CANDLE);
+        // Click the top with air above, so vanilla use can fall through to placing fire there.
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.UP, 0.5), Direction.UP, pos, false);
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            test.assertValueEqual(player.gameMode.getGameModeForPlayer(), GameType.SURVIVAL, "ignition mode");
+            player.snapTo(Vec3.atBottomCenterOf(test.absolutePos(stand)));
+            for (var facing : Direction.Plane.HORIZONTAL) {
+                var unlit = skull.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing)
+                        .setValue(lit, false);
+                var burning = unlit.setValue(lit, true);
+                test.setBlock(CANDLE, unlit);
+                test.assertBlockState(CANDLE, unlit);
+                var offhand = new ItemStack(Items.STICK, 2);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FLINT_AND_STEEL));
+                player.setItemInHand(InteractionHand.OFF_HAND, offhand.copy());
+                // main.js:13266–13269 has no already-lit guard; damageItem (8506–8522)
+                // defaults to one point per use on a plain tool. Keep both state and tool between clicks.
+                for (int uses = 1; uses <= 2; uses++) {
+                    String label = "flint and steel facing=" + facing + " use=" + uses;
+                    var result = player.gameMode.useItemOn(player, level, player.getMainHandItem(),
+                            InteractionHand.MAIN_HAND, hit);
+                    test.assertValueEqual(test.getBlockState(CANDLE), burning, label + ": lit state with facing preserved");
+                    test.assertValueEqual(test.getBlockState(CANDLE).getLightEmission(), 15, label + ": emitted light");
+                    test.assertTrue(result.consumesAction(), label + ": ignition must handle the interaction");
+                    for (var direction : Direction.values()) {
+                        var adjacent = test.getBlockState(CANDLE.relative(direction));
+                        test.assertTrue(adjacent.is(direction == Direction.DOWN ? Blocks.STONE : Blocks.AIR),
+                                label + ": unexpected adjacent block at " + direction + ": " + adjacent);
+                    }
+                    var expectedTool = new ItemStack(Items.FLINT_AND_STEEL);
+                    expectedTool.setDamageValue(uses);
+                    test.assertTrue(ItemStack.matches(player.getMainHandItem(), expectedTool),
+                            label + ": expected exactly " + uses + " durability spent on the main-hand tool");
+                    test.assertTrue(ItemStack.matches(player.getOffhandItem(), offhand), label + ": unchanged offhand");
+                }
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
     }
 
     private static CompoundTag serialized(String facing, boolean lit) {

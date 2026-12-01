@@ -92,6 +92,8 @@ The separate [Skull with Candle asset import](tools/content/README.md#skull-with
 
 Job-12 passed the real Fabric client baked-model smoke test for all eight Skull with Candle states. Each state had 16 baked faces, including both wick planes. The check verified the exact −10.5° tilt from the vertices, all four facing rotations, the original sprite, `CUTOUT` classification for the full sprite and `SOLID` layers for the opaque sampled quads, and identical baked quads for lit and unlit states. All 114 existing Runic states still passed. This check did not verify framebuffer appearance, item rendering, or particle emission. Catalog credit and the overall estimate are unchanged.
 
+All 304 server GameTests passed, and `SkullWithCandleBlock.class` matched its production JAR copy byte for byte. In Survival, main-hand flint and steel lit the Skull with Candle on all four facings. Using the tool again on the already-lit candle kept it lit. Each use preserved the facing and offhand, left light emission at 15, spent exactly one durability, and placed no adjacent vanilla fire. The existing empty-hand extinguish tests still passed. No catalog credit or change to the overall estimate was recorded.
+
 The overall estimate uses a fixed weighted rubric. The catalog scores its exact ported fraction. In each other row, named checks are equally weighted: **0** for unverified, **½** for verified partial coverage, **1** for verified source parity across the check.
 
 | Area | Weight | Current score and evidence |

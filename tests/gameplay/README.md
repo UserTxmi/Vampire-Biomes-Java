@@ -286,6 +286,12 @@ Survival placement of `bg_vampirebiome:bone_ribs` consumes one item on the click
 
 The **6/6 focused content tests** validate the filtered Toolkit 0.7.3 export against the original archive and check the Java models, including all 12 cuboids and 72 signed face UVs. Two independent regenerations reproduced all ten resources: the blockstate, two models, item binding, two original 16 × 16 PNGs, and four locale files. Invalid intermediates left prior resources unchanged.
 
+### Bone Ribs client smoke
+
+Use the [Runic Blocks client smoke command](#runic-blocks-baked-model-client-smoke) with JDK 25. The integrated server sets each of the four horizontal Bone Ribs states and waits for the client to receive them. The live negative control swaps east and west only in the expected rotations: it exits 1 on the east-facing block’s first DOWN quad. With the source rotations restored, the run exits 0 and prints `Bone Ribs client smoke PASS`; the existing Runic, Skull with Candle, Ritual Altar, neighbor-culling, and bookshelf checks also pass.
+
+All 288 baked block quads (72 per facing) match independently source-derived vertices, winding, and signed per-vertex UVs. Face and particle materials bind the original terrain sprite. All 62 quads submitted by the flat GUI item model use the separate source icon. Both loaded PNGs match their source hashes. The fixture sets block states directly, so it does not retest player placement. It checks baked geometry and GUI render-state submission, not framebuffer pixels, Bone Ribs neighbor culling or lighting, or a live Bedrock render.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

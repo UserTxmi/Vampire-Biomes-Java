@@ -42,6 +42,7 @@ import org.joml.Vector3f;
 public final class RunicBlocksClientSmoke implements ClientModInitializer {
     static final String ENABLED = "vampirebiomes.smoke.runicBlocks";
     private static final float EPSILON = 0.0001F;
+    private final BoneRibsClientSmoke boneRibs = new BoneRibsClientSmoke();
     private boolean worldRequested;
     private boolean finished;
 
@@ -55,7 +56,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
                 DecorativeBookshelfClientSmoke.openWorld(client);
                 return;
             }
-            if (client.level == null || client.player == null) return;
+            if (client.level == null || client.player == null || !boneRibs.observePlacement(client)) return;
             // Original Bedrock terrain atlas PNGs: runic.png and runic_activated.png.
             checkBlock(client, "runic_block", false,
                     "b08e40efc921059b2da99e12c7a83d386c5dcecc1a7b2939cecf38e2c1f27636");
@@ -65,6 +66,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             checkSkullWithCandle(client);
             checkRitualAltar(client);
             DecorativeBookshelfClientSmoke.check(client);
+            boneRibs.check(client);
             finished = true;
             System.out.println("Runic Blocks client smoke PASS: 114 baked states (18 base/activated, 96 cloth), 684 opaque faces, source sprites and oriented UVs");
             System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");
@@ -122,14 +124,18 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
     }
 
     static Identifier checkSprite(Minecraft client, String name, String digest) {
-        var texture = id("textures/block/" + name + ".png");
+        return checkSpritePath(client, "block/" + name, digest);
+    }
+
+    static Identifier checkSpritePath(Minecraft client, String path, String digest) {
+        var texture = id("textures/" + path + ".png");
         try (var png = client.getResourceManager().getResourceOrThrow(texture).open()) {
             var actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(png.readAllBytes()));
             require(digest.equals(actual), texture + ": expected source SHA-256 " + digest + ", got " + actual);
         } catch (IOException | NoSuchAlgorithmException e) {
             throw new AssertionError("Could not verify source texture " + texture, e);
         }
-        return id("block/" + name);
+        return id(path);
     }
 
     private static void checkSkullWithCandle(Minecraft client) {
@@ -418,7 +424,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
         }
     }
 
-    private static boolean matchesFace(BakedQuad quad, List<Vector3f> expected, Vector3f normal) {
+    static boolean matchesFace(BakedQuad quad, List<Vector3f> expected, Vector3f normal) {
         if (normal.dot(quad.direction().step()) < 0.98F) return false;
         int used = 0;
         for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {

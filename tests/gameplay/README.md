@@ -246,7 +246,15 @@ For a manual placement and appearance check in a fresh cheats-enabled world, run
 /give @s bg_vampirebiome:old_bookshelf 2
 ```
 
-Place one of each. One item should remain in each stack. Compare the distinct side sprites, the shared Dead Planks ends, and the inventory names in English, Spanish (Spain and Mexico), and Brazilian Portuguese. This is a manual checklist, not an observed client result. Both source recipes, furnace fuel behavior, scripted three-Book drops, and the native loot fallback are out of scope.
+Place one of each. One item should remain in each stack. Compare the distinct side sprites, the shared Dead Planks ends, and the inventory names in English, Spanish (Spain and Mexico), and Brazilian Portuguese. This is a manual checklist, not an observed client result. Furnace fuel behavior, scripted three-Book drops, and the native loot fallback are still out of scope.
+
+### Bookshelf crafting and recipe book
+
+In a crafting table, place three Books across the middle row and five Dead Planks across the first two cells of the top row and all three cells of the bottom row. Leave the upper-right cell empty for **Aged Bookshelf** or put one String there for **Old Bookshelf**. Each recipe yields one shelf.
+
+Obtaining either a Book or a Dead Plank unlocks Aged; only obtaining Dead Planks unlocks Old. The Bedrock archive lists these triggers. The OR mapping for Aged is supported by [Mojang's multi-entry Torch recipe](https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/recipes/torch.json) and the [Bedrock 26.20 Torch history](https://minecraft.wiki/w/Torch#Bedrock_Edition), which records that any one listed trigger is enough. The add-on itself was not replayed in Bedrock.
+
+Batch 09 passed all 316 server GameTests. The four `vampirebiomes:port_bookshelf_recipe_*` tests check Survival pickup, exact output and consumption, rejection of an Oak Planks substitution or a misplaced top-row ingredient without changing the grid, unchanged vanilla Bookshelf crafting, and separate inventory-trigger controls for each shelf. These are server checks, not a client recipe-book UI test.
 
 ## Vampire Hunter automated client smoke
 

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "BB ",
+    "AAA",
+    "BBB"
+  ],
+  "key": {
+    "A": "minecraft:book",
+    "B": "bg_vampirebiome:dead_planks"
+  },
+  "result": {
+    "id": "bg_vampirebiome:aged_bookshelf",
+    "count": 1
+  }
+}

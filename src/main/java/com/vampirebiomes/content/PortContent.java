@@ -59,6 +59,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -179,7 +180,8 @@ public final class PortContent {
         for (String name : List.of("aged_bookshelf", "old_bookshelf")) {
             var bookshelf = registerBlock(name, DecorativeBookshelfBlock::new, BlockBehaviour.Properties.of()
                             .strength(1.975F, 3F).sound(SoundType.WOOD).ignitedByLava(),
-                    new Item.Properties().useBlockDescriptionPrefix());
+                    new Item.Properties().useBlockDescriptionPrefix()
+                            .cookingFuel(ContextIntProviders.COOKING_TIME_WOOD_BLOCKS)); // 15 seconds in a regular furnace.
             // Bedrock only enables flammability. Use the same Java oak fire rates as Dead Planks.
             FlammableBlockRegistry.getDefaultInstance().add(bookshelf, 5, 20);
         }

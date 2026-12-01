@@ -11,6 +11,7 @@
       "com.vampirebiomes.gameplay.test.CursedBricksTests",
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfTests",
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfRecipeTests",
+      "com.vampirebiomes.gameplay.test.DecorativeBookshelfFuelTests",
       "com.vampirebiomes.gameplay.test.SkullWithCandleTests",
       "com.vampirebiomes.gameplay.test.PlasmaticBeefGameTests",
       "com.vampirebiomes.gameplay.test.PlasmaDropGameTests",

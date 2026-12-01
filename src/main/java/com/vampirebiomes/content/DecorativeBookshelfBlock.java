@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -29,6 +30,14 @@ final class DecorativeBookshelfBlock extends Block {
                 .getOrThrow(Enchantments.SILK_TOUCH);
         if (EnchantmentHelper.getItemEnchantmentLevel(silkTouch, tool) == 0) {
             // The native spawn helper respects the block-drops gamerule.
+            popResource(level, pos, new ItemStack(Items.BOOK, 3));
+        }
+    }
+
+    @Override
+    public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
+        // Bedrock rolls once per exploded shelf; popResource enforces block drops.
+        if (level.getRandom().nextDouble() < 0.2) {
             popResource(level, pos, new ItemStack(Items.BOOK, 3));
         }
     }

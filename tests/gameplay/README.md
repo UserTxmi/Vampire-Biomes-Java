@@ -264,7 +264,13 @@ Aged Bookshelf and Old Bookshelf each burn for **300 ticks** (15 seconds at 20 t
 
 With block drops enabled, breaking either decorative bookshelf in Survival with a plain axe or an empty hand drops one stack of exactly three Books and no other item. The `vampirebiomes:port_bookshelf_drop_*` tests record no drops from either custom shelf in Creative, with block drops disabled, or with a Silk Touch axe. A vanilla Bookshelf still drops three Books with a plain axe, and Oak Planks still drop one plank.
 
-The test-only run passed 321/323; both custom shelves failed because no Books dropped. After the fix, all 323 server GameTests passed. Silk Touch suppression in Java does not establish Bedrock's native loot fallback: the source points to an absent `loot_tables/empty.json`. Explosion behavior was not ported or tested.
+The test-only run passed 321/323; both custom shelves failed because no Books dropped. After the fix, all 323 server GameTests passed. Silk Touch suppression in Java does not establish Bedrock's native loot fallback: the source points to an absent `loot_tables/empty.json`.
+
+### Bookshelf explosion drops
+
+For each decorative bookshelf destroyed by an explosion, the port rolls once. A roll strictly below 0.2 drops one stack of three Books, provided block drops are enabled. A roll at or above 0.2 does not add a drop. This ports the Bedrock script only, not the unknown native loot fallback.
+
+The three `vampirebiomes:port_bookshelf_explosion_*` GameTests use seeded native explosions. They test rolls immediately below and above 0.2 for both variants, a passing roll with block drops disabled, and a two-shelf blast with one failing roll and one passing roll. Vanilla Bookshelf explosion loot and the earlier Survival drop tests still passed. Test-only RED: 323/326; GREEN: 326/326. The tests do not compare Java and Bedrock random streams.
 
 ## Vampire Hunter automated client smoke
 

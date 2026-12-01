@@ -13,6 +13,7 @@
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfRecipeTests",
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfFuelTests",
       "com.vampirebiomes.gameplay.test.DecorativeBookshelfDropTests",
+      "com.vampirebiomes.gameplay.test.DecorativeBookshelfExplosionTests",
       "com.vampirebiomes.gameplay.test.SkullWithCandleTests",
       "com.vampirebiomes.gameplay.test.PlasmaticBeefGameTests",
       "com.vampirebiomes.gameplay.test.PlasmaDropGameTests",

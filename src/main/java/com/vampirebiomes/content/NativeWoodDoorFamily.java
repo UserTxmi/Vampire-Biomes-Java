@@ -1,9 +1,15 @@
 package com.vampirebiomes.content;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
@@ -16,7 +22,7 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntPr
  */
 public final class NativeWoodDoorFamily extends DoorBlock {
     public NativeWoodDoorFamily(Properties properties) {
-        super(BlockSetType.OAK, properties.noOcclusion().strength(1.975F, 1.975F));
+        super(BlockSetType.OAK, properties.noOcclusion().strength(1.975F, 1.975F).noLootTable());
     }
 
     /** Item defaults for the three custom door IDs only: source fuel duration is 15 seconds. */
@@ -38,6 +44,18 @@ public final class NativeWoodDoorFamily extends DoorBlock {
         var neighborPos = context.getClickedPos().relative(state.getValue(FACING).getCounterClockWise());
         var neighbor = context.getLevel().getBlockState(neighborPos);
         return state.setValue(HINGE, isUnflippedLowerDoor(neighbor) ? DoorHingeSide.LEFT : DoorHingeSide.RIGHT);
+    }
+
+    @Override
+    public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state,
+                              BlockEntity blockEntity, ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
+        // The source leaves the lower half to ordinary self-drop and suppresses the upper.
+        // Native DoorBlock removes the counterpart; only the directly mined half calls here.
+        if (player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL) {
+            popResource(level, state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos,
+                    new ItemStack(asItem()));
+        }
     }
 
     private static boolean isUnflippedLowerDoor(BlockState state) {

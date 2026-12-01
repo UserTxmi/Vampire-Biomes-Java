@@ -414,6 +414,12 @@ Job 37 initially passed **373/379** GameTests. Its six reciprocal recipe control
 
 Compared with Batch 28, the only added resources are the three trapdoor recipes and their three recipe-book advancements. All **1,173 previous `assets/` and `data/` files** are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/29-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `e4b2a9eea737591ebf0d52a22f3e9e2192d892faef1baa5c8bdcc17630e5ffc7`. Only the three recipes earn catalog credit.
 
+## Batch 30 trapdoor client smoke
+
+The [Runic Blocks client smoke](#runic-blocks-baked-model-client-smoke) now verifies Dead, Profane, and Plasmatic Trapdoors in the live client: **48 visual poses** across four facings, two halves and open/closed states, with **288 directed baked block faces** matched against the original archive. The **three GUI meshes (18 directed faces)** use the original terrain sprites and match the source GUI translation. This checks geometry, sprite binding, and GUI transforms, not framebuffer pixels.
+
+Verification passed **203/203 Python content tests** and **379/379 server GameTests**. The production JAR is byte-identical to Batch 29: `build/manual/feature-toolkit-assisted-port/30-trapdoor-client/vampirebiomes-0.1.0.jar`; SHA-256: `e4b2a9eea737591ebf0d52a22f3e9e2192d892faef1baa5c8bdcc17630e5ffc7`. No production change or catalog credit. Gothic Candlestick fire-charge ignition remains deferred pending a Bedrock runtime observation.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

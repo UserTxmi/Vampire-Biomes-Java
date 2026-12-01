@@ -32,6 +32,8 @@
     "bg_vampirebiome:dead_branch",
     "bg_vampirebiome:profane_branch",
     "bg_vampirebiome:plasmatic_branch",
-    "bg_vampirebiome:plasmatic_nucleus"
+    "bg_vampirebiome:plasmatic_nucleus",
+    "bg_vampirebiome:aged_bookshelf",
+    "bg_vampirebiome:old_bookshelf"
   ]
 }

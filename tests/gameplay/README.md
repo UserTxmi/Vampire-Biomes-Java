@@ -227,6 +227,27 @@ Batch 07 turns the former diagnostics into assertions in the same Runic smoke. T
 
 The targeted Toolkit 0.7.3 `export-models` run selected two normalized geometries with no unmatched IDs. Comparing them with the source and existing Java models confirmed gaps on every horizontal side in every tested state. The export was evidence only: no generated files were reused and no Toolkit change was needed. The native fix disables render occlusion only for these two blocks while retaining light dampening of 15. The smoke also asserts unchanged emission, skylight propagation flags, and full-cube collision and outline. It does not verify framebuffer appearance or in-world light propagation.
 
+## Decorative bookshelves
+
+`vampirebiomes:port_decorative_bookshelf_aged` and `vampirebiomes:port_decorative_bookshelf_old` check matching native block and BlockItem IDs, exact block and item translation keys, and Survival placement that consumes one item. Both verify a full-cube outline and collision, render occlusion, no light emission, light dampening of 4 on all six incoming faces, explosion resistance of 3, the axe tag, wood sounds, and native flammability registration with lava ignition enabled. Neither shelf provides enchanting power; a vanilla Bookshelf in the same position does. The tests do not measure light propagation in a world, live fire spread, mining time, or explosion outcomes. The focused archive tests verify all six face textures per block, four exact labels per block, and byte-for-byte regeneration. Neither test renders the block or item in a client.
+
+Run from the repository root with JDK 25 and `JAVA_HOME` set (Windows PowerShell):
+
+```powershell
+.\gradlew.bat --gradle-user-home .local/gradle runGameTest
+python -B -m unittest discover -s tests/content -p test_bookshelf_visuals.py -v
+```
+
+For a manual placement and appearance check in a fresh cheats-enabled world, run:
+
+```mcfunction
+/gamemode survival
+/give @s bg_vampirebiome:aged_bookshelf 2
+/give @s bg_vampirebiome:old_bookshelf 2
+```
+
+Place one of each. One item should remain in each stack. Compare the distinct side sprites, the shared Dead Planks ends, and the inventory names in English, Spanish (Spain and Mexico), and Brazilian Portuguese. This is a manual checklist, not an observed client result. Both source recipes, furnace fuel behavior, scripted three-Book drops, and the native loot fallback are out of scope.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

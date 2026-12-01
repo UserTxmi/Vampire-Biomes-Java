@@ -368,7 +368,8 @@ def import_logs(archive):
             f'block.vampirebiomes_logs.{name}': names[f'tile.{NAMESPACE}:{name}.name'] for name in NAMES
         })
     emit('data/minecraft/tags/block/mineable/axe.json', {
-        'replace': False, 'values': [f'{NAMESPACE}:{name}' for name in (*AXE_NAMES, 'plasmatic_nucleus')],
+        'replace': False,
+        'values': [f'{NAMESPACE}:{name}' for name in (*AXE_NAMES, 'plasmatic_nucleus', 'aged_bookshelf', 'old_bookshelf')],
     })
     # The vanilla fences tag already includes wooden_fences, which also controls wooden-fence connections.
     for tag, kind in (('wooden_fences', 'fence'), ('fence_gates', 'fence_gate')):

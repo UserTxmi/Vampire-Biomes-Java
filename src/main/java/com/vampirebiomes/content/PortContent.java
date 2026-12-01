@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -175,6 +176,13 @@ public final class PortContent {
             }
         });
         registerBlock("skull_with_candle", SkullWithCandleBlock::new, BlockBehaviour.Properties.of().noOcclusion());
+        for (String name : List.of("aged_bookshelf", "old_bookshelf")) {
+            var bookshelf = registerBlock(name, DecorativeBookshelfBlock::new, BlockBehaviour.Properties.of()
+                            .strength(1.975F, 3F).sound(SoundType.WOOD).ignitedByLava(),
+                    new Item.Properties().useBlockDescriptionPrefix());
+            // Bedrock only enables flammability. Use the same Java oak fire rates as Dead Planks.
+            FlammableBlockRegistry.getDefaultInstance().add(bookshelf, 5, 20);
+        }
     }
 
     private static void dropScriptedPickaxeSelf(ServerLevel level, ServerPlayer player, BlockPos pos,

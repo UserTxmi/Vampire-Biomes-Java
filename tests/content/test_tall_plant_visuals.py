@@ -22,7 +22,10 @@ BLOCKS = {
     'profane_tall_grass': 'profane/tall_grass.json',
     'plasmatic_tall_plant': 'plasmatic/tall_plant.json',
     'tear_plant': 'plasmatic/tear_plant.json',
+    'eye_tall_plant': 'nature/eye_plant.json',
+    'soul_plant': 'plasmatic/soul_plant.json',
 }
+ANIMATIONS = {'eye_tall_plant_upper': (4, 7), 'soul_plant_lower': (3, 32), 'soul_plant_upper': (3, 32)}
 MESHES = {'lower': 'tall_plant.l', 'upper': 'tall_plant_u'}
 SOURCE_MESHES = {'lower': 'tall_plant.l', 'upper': 'tall_plant.u'}
 
@@ -72,17 +75,18 @@ def from_source(geometry, transform):
 
 @unittest.skipUnless(ARCHIVE.is_file() and EXPORTS.is_dir(), 'local Bedrock archive and v074 model exports required')
 class TallPlantVisuals(unittest.TestCase):
-    def test_reusable_models_and_all_static_bindings_match_archive(self):
+    def test_reusable_models_and_all_texture_bindings_match_archive(self):
         with tempfile.TemporaryDirectory() as directory, ZipFile(ARCHIVE) as archive:
             first, second = (Path(directory) / name for name in ('first', 'second'))
             for output in (first, second):
                 result = generate(output)
                 self.assertEqual((result.returncode, result.stdout, result.stderr),
-                                 (0, 'Generated 20 static tall plant resources.\n', ''))
+                                 (0, 'Generated 31 tall plant resources.\n', ''))
             generated = snapshot(first)
             self.assertEqual(generated, snapshot(second))
             expected = {model(half) for half in MESHES}
             atlas = json.loads(archive.read(f'{RP}/textures/terrain_texture.json'))['texture_data']
+            flipbooks = json.loads(archive.read(f'{RP}/textures/flipbook_textures.json'))
             for plant, path in BLOCKS.items():
                 raw = archive.read(f'{BP}/{path}').decode('utf-8-sig')
                 block = json.loads('\n'.join(line for line in raw.splitlines()
@@ -110,9 +114,24 @@ class TallPlantVisuals(unittest.TestCase):
                             'parent': f'{NS}:block/batch_tall_plant_{half}',
                             'textures': {'plant': f'{NS}:block/batch_tall_plant_{name}'},
                         })
-                        sprite = atlas[visual['minecraft:material_instances']['*']['texture']]['textures']
-                        self.assertEqual(generated[texture(name)], archive.read(f'{RP}/{sprite}.png'))
-                        expected.update((model(name), texture(name)))
+                        key = visual['minecraft:material_instances']['*']['texture']
+                        sprite = atlas[key]['textures']
+                        png = archive.read(f'{RP}/{sprite}.png')
+                        image = texture(name)
+                        self.assertEqual(generated[image], png)
+                        expected.update((model(name), image))
+                        if name in ANIMATIONS:
+                            ticks, frames = ANIMATIONS[name]
+                            self.assertEqual([f for f in flipbooks if f['atlas_tile'] == key], [{
+                                'atlas_tile': key, 'flipbook_texture': sprite, 'ticks_per_frame': ticks,
+                            }])
+                            self.assertEqual((int.from_bytes(png[16:20]), int.from_bytes(png[20:24])),
+                                             (16, 16 * frames))
+                            meta = image.with_suffix('.png.mcmeta')
+                            self.assertEqual(json.loads(generated[meta]), {'animation': {
+                                'width': 16, 'height': 16, 'frametime': ticks, 'frames': list(range(frames)),
+                            }})
+                            expected.add(meta)
             self.assertEqual(set(generated), expected)
             checked = {p.relative_to(RESOURCES): p.read_bytes() for kind in ('models', 'textures')
                        for p in (RESOURCES / ASSETS / kind / 'block').glob('batch_tall_plant_*')}
@@ -150,6 +169,26 @@ class TallPlantVisuals(unittest.TestCase):
             self.assertEqual((result.returncode, result.stdout, result.stderr),
                              (1, '', 'Tall plant import failed: expected a static 16-by-16 sprite for '
                                      'bg_vampirebiome:eye_plant_top\n'))
+            self.assertFalse(output.exists())
+
+    def test_invalid_flipbook_timing_is_rejected_without_outputs(self):
+        with tempfile.TemporaryDirectory() as directory, ZipFile(ARCHIVE) as original:
+            scratch = Path(directory)
+            archive = scratch / 'changed.mcaddon'
+            changed = f'{RP}/textures/flipbook_textures.json'
+            with ZipFile(archive, 'x') as copy:
+                for member in original.namelist():
+                    data = original.read(member)
+                    if member == changed:
+                        entries = json.loads(data)
+                        eye, = [entry for entry in entries if entry['atlas_tile'] == f'{NS}:eye_plant_top']
+                        eye['ticks_per_frame'] = 0
+                        data = json.dumps(entries).encode('utf-8')
+                    copy.writestr(member, data)
+            output = scratch / 'output'
+            result = generate(output, archive=archive)
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (1, '', 'Tall plant import failed: invalid flipbook for bg_vampirebiome:eye_plant_top\n'))
             self.assertFalse(output.exists())
 
     def test_existing_target_rejects_entire_batch_without_overwrite(self):

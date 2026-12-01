@@ -1,10 +1,10 @@
-"""Adapt the two v074 tall-plant exports to static Java 26.3 models.
+"""Adapt the two v074 tall-plant exports to Java 26.3 models and textures.
 
 Usage from the repository root (with local inputs):
   python -B tools/content/generate_tall_plant_visuals.py ARCHIVE EXPORTS OUTPUT
 
-Eye and Soul use flipbooks and are outside this static import. No blockstates,
-registration, items or gameplay are generated.
+Eye's upper half and both Soul halves use source flipbooks. Generate into a
+fresh resource root; no blockstates, registration, items or gameplay are generated.
 """
 
 import argparse
@@ -22,7 +22,10 @@ BLOCKS = {
     'profane_tall_grass': 'profane/tall_grass.json',
     'plasmatic_tall_plant': 'plasmatic/tall_plant.json',
     'tear_plant': 'plasmatic/tear_plant.json',
+    'eye_tall_plant': 'nature/eye_plant.json',
+    'soul_plant': 'plasmatic/soul_plant.json',
 }
+ANIMATED = {'eye_tall_plant_upper', 'soul_plant_lower', 'soul_plant_upper'}
 HALVES = {
     'lower': ('tall_plant.l', 'tall_plant.l', 'bottom_half', 2, 0.5),
     'upper': ('tall_plant.u', 'tall_plant_u', 'upper_half', -2, -0.5),
@@ -32,7 +35,8 @@ ENABLED_STATE = f'{NS}:enabled'
 VISUAL = {'minecraft:geometry', 'minecraft:material_instances', 'minecraft:transformation'}
 SWAP_SIDE = {'east': 'west', 'west': 'east'}
 ZERO = [0, 0, 0]
-PNG_HEADER = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', 16, 16)
+PNG_IHDR = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR'
+STATIC_PNG_HEADER = PNG_IHDR + struct.pack('>II', 16, 16)
 
 
 def entity_axes(point):
@@ -141,15 +145,32 @@ def visual_bindings(block, name):
         yield half, f'{name}_{half}{suffix}', key
 
 
+def animation_metadata(key, sprite_path, sprite, entries):
+    error = f'invalid flipbook for {key}'
+    if len(entries) != 1 or len(sprite) < 24 or not sprite.startswith(PNG_IHDR):
+        raise ValueError(error)
+    entry, = entries
+    ticks = entry.get('ticks_per_frame')
+    width, height = struct.unpack('>II', sprite[16:24])
+    if (type(ticks) is not int or not 0 < ticks <= 2**31 - 1
+            or entry != {'atlas_tile': key, 'flipbook_texture': sprite_path, 'ticks_per_frame': ticks}
+            or width != 16 or height <= 16 or height % 16):
+        raise ValueError(error)
+    # These entries have no explicit frame list or blending: use strip order.
+    return {'animation': {'width': 16, 'height': 16, 'frametime': ticks, 'frames': list(range(height // 16))}}
+
+
 def import_assets(archive, exports):
     roots = {member.split('/', 1)[0] for member in archive.namelist()}
     bp, = (root for root in roots if root.endswith(' BP'))
     rp, = (root for root in roots if root.endswith(' RP'))
     outputs = {}
 
+    def emit_json(path, value):
+        outputs[path] = (json.dumps(value, indent=2, sort_keys=True) + '\n').encode('utf-8')
+
     def emit_model(name, value):
-        outputs[ASSETS / f'models/block/{PREFIX}{name}.json'] = (
-            json.dumps(value, indent=2, sort_keys=True) + '\n').encode('utf-8')
+        emit_json(ASSETS / f'models/block/{PREFIX}{name}.json', value)
 
     for half, (source, mesh, label, scale, shift) in HALVES.items():
         identifier = f'geometry.{NS}_{mesh}'
@@ -167,14 +188,21 @@ def import_assets(archive, exports):
                                      if not line.lstrip().startswith('//')))['minecraft:block']
         for half, visual, key in visual_bindings(block, name):
             sprite_path = atlas[key]['textures']
-            if not isinstance(sprite_path, str) or any(entry.get('atlas_tile') == key
-                                                     or entry.get('flipbook_texture') == sprite_path
-                                                     for entry in flipbooks):
-                raise ValueError(f'expected a static 16-by-16 sprite for {key}')
+            animated = visual in ANIMATED
+            error = (f'invalid flipbook for {key}' if animated else f'expected a static 16-by-16 sprite for {key}')
+            if not isinstance(sprite_path, str):
+                raise ValueError(error)
+            entries = [entry for entry in flipbooks if entry.get('atlas_tile') == key
+                       or entry.get('flipbook_texture') == sprite_path]
+            if entries and not animated:
+                raise ValueError(error)
             sprite = archive.read(f'{rp}/{sprite_path}.png')
-            if not sprite.startswith(PNG_HEADER):
-                raise ValueError(f'expected a static 16-by-16 sprite for {key}')
-            outputs[ASSETS / f'textures/block/{PREFIX}{visual}.png'] = sprite
+            image = ASSETS / f'textures/block/{PREFIX}{visual}.png'
+            if animated:
+                emit_json(image.with_suffix('.png.mcmeta'), animation_metadata(key, sprite_path, sprite, entries))
+            elif not sprite.startswith(STATIC_PNG_HEADER):
+                raise ValueError(error)
+            outputs[image] = sprite
             emit_model(visual, {'parent': f'{NS}:block/{PREFIX}{half}',
                                 'textures': {'plant': f'{NS}:block/{PREFIX}{visual}'}})
     return outputs
@@ -201,7 +229,7 @@ def main():
     except (BadZipFile, KeyError, ValueError, TypeError, OSError) as error:
         print(f'Tall plant import failed: {error}', file=sys.stderr)
         return 1
-    print(f'Generated {len(outputs)} static tall plant resources.')
+    print(f'Generated {len(outputs)} tall plant resources.')
     return 0
 
 

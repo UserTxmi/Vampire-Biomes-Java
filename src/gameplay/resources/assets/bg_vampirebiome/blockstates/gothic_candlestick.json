@@ -1,18 +1,63 @@
 {
   "variants": {
-    "facing=east": {
+    "amount=0,facing=east": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
       "y": 90
     },
-    "facing=north": {
+    "amount=0,facing=north": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_single"
     },
-    "facing=south": {
+    "amount=0,facing=south": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
       "y": 180
     },
-    "facing=west": {
+    "amount=0,facing=west": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
+      "y": 270
+    },
+    "amount=1,facing=east": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_1",
+      "y": 90
+    },
+    "amount=1,facing=north": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_1"
+    },
+    "amount=1,facing=south": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_1",
+      "y": 180
+    },
+    "amount=1,facing=west": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_1",
+      "y": 270
+    },
+    "amount=2,facing=east": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_2",
+      "y": 90
+    },
+    "amount=2,facing=north": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_2"
+    },
+    "amount=2,facing=south": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_2",
+      "y": 180
+    },
+    "amount=2,facing=west": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_2",
+      "y": 270
+    },
+    "amount=3,facing=east": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_3",
+      "y": 90
+    },
+    "amount=3,facing=north": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_3"
+    },
+    "amount=3,facing=south": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_3",
+      "y": 180
+    },
+    "amount=3,facing=west": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_3",
       "y": 270
     }
   }

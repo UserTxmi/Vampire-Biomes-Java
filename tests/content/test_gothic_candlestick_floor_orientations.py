@@ -60,9 +60,10 @@ class GothicCandlestickFloorOrientations(unittest.TestCase):
 
     def load_variants(self):
         states = json.loads((ASSETS / f'bg_vampirebiome/blockstates/{NAME}.json').read_bytes())['variants']
-        self.assertEqual(set(states), {f'facing={facing}' for facing in FACINGS})
+        self.assertEqual(set(states), {f'amount={amount},facing={facing}'
+                                       for amount in range(4) for facing in FACINGS})
         for facing in FACINGS:
-            variant = states[f'facing={facing}']
+            variant = states[f'amount=0,facing={facing}']
             namespace, model_path = variant['model'].split(':', 1)
             model = json.loads((ASSETS / namespace / f'models/{model_path}.json').read_bytes())
             yield facing, variant, model

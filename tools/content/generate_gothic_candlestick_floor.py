@@ -1,7 +1,10 @@
-"""Generate Batch 19 floor and inventory assets from the archive and ground_0.
+"""Generate Gothic Candlestick floor assets from the archive and local meshes.
 
-Pass ARCHIVE GROUND_0 OUTPUT. The existing local model and terrain sprite are
-not rewritten. Only the north translation is baked; blockstates rotate it.
+Pass ARCHIVE GROUND_0 OUTPUT for the original single-floor and inventory output.
+With --stacks, read ground_1 through ground_3 beside GROUND_0 and generate only
+stack derivatives and the full floor blockstate. Run this mode after the original
+mode when populating a clean resource tree. Neither mode rewrites local meshes
+or the terrain sprite. Only the north translation is baked; blockstates rotate it.
 """
 
 import argparse
@@ -20,7 +23,15 @@ def encode(value):
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode('utf-8')
 
 
-def import_assets(archive, model):
+def translate_north(model, north_z):
+    for element in model['elements']:
+        for point in ('from', 'to'):
+            element[point][2] += north_z * 16
+        if 'rotation' in element:
+            element['rotation']['origin'][2] += north_z * 16
+
+
+def import_assets(archive, model, stacks=None):
     roots = {n.split('/', 1)[0] for n in archive.namelist()}
     bp, = (r for r in roots if r.endswith(' BP'))
     rp, = (r for r in roots if r.endswith(' RP'))
@@ -44,10 +55,26 @@ def import_assets(archive, model):
             north_z = translation[2]
     if len(model['elements']) != 6 or any('rotation' in e for e in model['elements']):
         raise ValueError('Expected the six unrotated ground_0 elements')
-    for element in model['elements']:
-        for point in ('from', 'to'):
-            element[point][2] += north_z * 16
+    if stacks is not None:
+        if block['description']['states']['bg_vampirebiome:amount'] != [0, 1, 2, 3]:
+            raise ValueError('Unexpected Gothic Candlestick floor amounts')
+        binding = block['components']['minecraft:geometry']['bone_visibility']
+        amounts = {f'amount=0,{key}': variant for key, variant in variants.items()}
+        outputs = {}
+        for amount, stack in stacks.items():
+            if binding[f'ground_{amount}'] != (
+                    f"query.block_state('bg_vampirebiome:amount') == {amount} && "
+                    "query.block_state('minecraft:block_face') == 'up'"):
+                raise ValueError('Unexpected Gothic Candlestick floor bone visibility')
+            translate_north(stack, north_z)
+            name = f'{NAME}_floor_stack_{amount}'
+            outputs[f'{ASSETS}/models/block/{name}.json'] = encode(stack)
+            amounts.update({f'amount={amount},{key}': {**variant, 'model': f'bg_vampirebiome:block/{name}'}
+                            for key, variant in variants.items()})
+        outputs[f'{ASSETS}/blockstates/{NAME}.json'] = encode({'variants': amounts})
+        return outputs
 
+    translate_north(model, north_z)
     item = read(f'{bp}/items/bg/construction/{NAME}.json')['minecraft:item']
     parts = item['components']
     if (item['description']['identifier'] != ID or parts['minecraft:max_stack_size'] != 64
@@ -84,10 +111,13 @@ def main():
     parser.add_argument('archive', type=Path, help='original local Bedrock .mcaddon')
     parser.add_argument('ground_0', type=Path, help='unchanged Batch 17 Java ground_0 model')
     parser.add_argument('output', type=Path, help='Java gameplay resource root')
+    parser.add_argument('--stacks', action='store_true', help='emit only the stack models and full floor blockstate')
     args = parser.parse_args()
     try:
+        stacks = ({amount: json.loads(args.ground_0.with_name(f'{NAME}_ground_{amount}.json').read_bytes())
+                   for amount in range(1, 4)} if args.stacks else None)
         with ZipFile(args.archive) as archive:
-            outputs = import_assets(archive, json.loads(args.ground_0.read_bytes()))
+            outputs = import_assets(archive, json.loads(args.ground_0.read_bytes()), stacks)
         for name, data in outputs.items():
             path = args.output / name
             path.parent.mkdir(parents=True, exist_ok=True)

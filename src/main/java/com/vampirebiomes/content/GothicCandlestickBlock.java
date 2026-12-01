@@ -5,10 +5,17 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
@@ -18,12 +25,16 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 final class GothicCandlestickBlock extends Block {
     private static final Identifier VAMPIRE_PATH = Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_path");
+    private static final int MAX_AMOUNT = 3;
+    private static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 0, MAX_AMOUNT);
 
     // Derived, not measured in Bedrock: rotate its north box around the block
     // center, including the -0.9 px origin shift and 0.13 block translation.
@@ -35,12 +46,34 @@ final class GothicCandlestickBlock extends Block {
 
     GothicCandlestickBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH)
+                .setValue(AMOUNT, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BlockStateProperties.HORIZONTAL_FACING);
+        builder.add(BlockStateProperties.HORIZONTAL_FACING, AMOUNT);
+    }
+
+    @Override
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                         Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(asItem())) {
+            return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        }
+        int amount = state.getValue(AMOUNT);
+        if (hand != InteractionHand.MAIN_HAND || amount >= MAX_AMOUNT || !player.getAbilities().mayBuild) {
+            return InteractionResult.FAIL;
+        }
+        if (level instanceof ServerLevel server) {
+            if (!server.mayInteract(player, pos) || server.getBlockState(pos) != state
+                    || !server.setBlockAndUpdate(pos, state.setValue(AMOUNT, amount + 1))) {
+                return InteractionResult.FAIL;
+            }
+            stack.consume(1, player);
+            server.playSound(null, pos, SoundEvents.CANDLE_PLACE, SoundSource.BLOCKS, 1, 1);
+        }
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     @Override

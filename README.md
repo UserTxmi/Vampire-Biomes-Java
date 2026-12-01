@@ -164,6 +164,8 @@ Batch 19 integrates [four Toolkit-assisted families](tests/gameplay/README.md#ba
 
 Batch 20 adds a [live client check for the floor Gothic Candlestick](tests/gameplay/README.md#batch-20-parallel-families) and 29 assets: 18 door pose models and 11 Eye/Soul plant resources. Job 13 passed 176/176 Python content tests and 335/335 server GameTests in the same job. All previous JAR entries are unchanged. The doors and plants are not registered; no catalog credit or progress increase.
 
+Batch 21 adds [paired Dead and Profane Tall Grass placement, unlit floor candlestick stacking, and door inventory assets](tests/gameplay/README.md#batch-21-parallel-families). Job 15 passed 185/185 content tests and 339/339 server GameTests. The existing single-candle client smoke passed again; it does not verify stacked rendering. Grass drops, candlestick wall mounting and lighting, and door registration are still pending. No catalog credit or progress increase.
+
 Next: port the Bone Ribs recipe and its unlock using the existing block item; then evaluate Cursed Bricks crafting against the two locally ported `profane_flowers` members. The static plan ranks shared boat geometry first by impact; it is a separate visual task, not a new 0.7.4 export or a ready gameplay port.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

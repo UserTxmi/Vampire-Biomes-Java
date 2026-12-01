@@ -42,6 +42,7 @@ import org.joml.Vector3f;
 public final class RunicBlocksClientSmoke implements ClientModInitializer {
     static final String ENABLED = "vampirebiomes.smoke.runicBlocks";
     private static final float EPSILON = 0.0001F;
+    private boolean worldRequested;
     private boolean finished;
 
     @Override
@@ -49,6 +50,12 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
         if (!Boolean.getBoolean(ENABLED) || Boolean.getBoolean(RitualFountainClientSmoke.ENABLED)) return;
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (finished || !client.isGameLoadFinished()) return;
+            if (!worldRequested) {
+                worldRequested = true;
+                DecorativeBookshelfClientSmoke.openWorld(client);
+                return;
+            }
+            if (client.level == null || client.player == null) return;
             // Original Bedrock terrain atlas PNGs: runic.png and runic_activated.png.
             checkBlock(client, "runic_block", false,
                     "b08e40efc921059b2da99e12c7a83d386c5dcecc1a7b2939cecf38e2c1f27636");
@@ -57,6 +64,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             checkCloth(client);
             checkSkullWithCandle(client);
             checkRitualAltar(client);
+            DecorativeBookshelfClientSmoke.check(client);
             finished = true;
             System.out.println("Runic Blocks client smoke PASS: 114 baked states (18 base/activated, 96 cloth), 684 opaque faces, source sprites and oriented UVs");
             System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");
@@ -113,7 +121,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
         }
     }
 
-    private static Identifier checkSprite(Minecraft client, String name, String digest) {
+    static Identifier checkSprite(Minecraft client, String name, String digest) {
         var texture = id("textures/block/" + name + ".png");
         try (var png = client.getResourceManager().getResourceOrThrow(texture).open()) {
             var actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(png.readAllBytes()));
@@ -426,7 +434,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
         return edge.cross(new Vector3f(quad.position2()).sub(quad.position0())).dot(normal) > 0;
     }
 
-    private static List<BakedQuad> bakedQuads(Minecraft client, BlockState state) {
+    static List<BakedQuad> bakedQuads(Minecraft client, BlockState state) {
         var models = client.getModelManager().getBlockStateModelSet();
         var model = models.get(state);
         require(model != models.missingModel(), state + ": missing baked model");

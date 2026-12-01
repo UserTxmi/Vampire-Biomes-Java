@@ -272,6 +272,12 @@ For each decorative bookshelf destroyed by an explosion, the port rolls once. A 
 
 The three `vampirebiomes:port_bookshelf_explosion_*` GameTests use seeded native explosions. They test rolls immediately below and above 0.2 for both variants, a passing roll with block drops disabled, and a two-shelf blast with one failing roll and one passing roll. Vanilla Bookshelf explosion loot and the earlier Survival drop tests still passed. Test-only RED: 323/326; GREEN: 326/326. The tests do not compare Java and Bedrock random streams.
 
+### Bookshelf client smoke
+
+Use the [Runic Blocks client smoke command](#runic-blocks-baked-model-client-smoke). It now opens a disposable integrated world in the isolated client run directory so Minecraft binds the item defaults. For each shelf, the smoke confirms six baked block faces and six quads submitted by its GUI item render state. Both paths use the shelf’s own source-linked sprite on all four sides and shared Dead Planks on the two caps. The loaded textures match the source hashes. The smoke also checks the block and item translation keys and their labels in the active locale; batch 13 exercised `en_us`.
+
+The live negative control deliberately expected Old’s side sprite on Aged and failed on Aged’s north face. With the correct expectations, both block and item models passed; the retained swapped-side checks matched only the two shared caps on each model. Existing Runic, Skull with Candle, Ritual Altar, and neighbor-culling checks also passed. This verifies baked quads and GUI render-state submission, not framebuffer pixels or live localization in other languages.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

@@ -306,6 +306,14 @@ Batch 17 uses the archive-validated Toolkit 0.7.4 floor intermediate to port `gr
 
 Compared with Batch 16, the JAR adds only `assets/bg_vampirebiome/models/block/gothic_candlestick_ground_0.json` and `assets/bg_vampirebiome/textures/block/gothic_candlestick.png`. Both match the source-tree resources byte for byte; all 1,100 previous files are unchanged, with none removed. Local JAR: `build/manual/feature-toolkit-assisted-port/17-gothic-candlestick-model/vampirebiomes-0.1.0.jar`; SHA-256: `43e67a9a9639522a97d4adabe033e33f9dbc76a1bec2b87037681b5dddd4e639`. No catalog credit.
 
+### Gothic Candlestick floor and wall models
+
+Batch 18 uses both validated Toolkit 0.7.4 intermediates. The `up` face selects `ground_0`–`ground_3` for amounts 0–3. Other faces select `wall_0`–`wall_2` for amounts 0–2; no `wall_3` exists in the source. Lit and unlit states use the same local geometry and sprite. The models preserve the signed UVs, per-face materials, and eight local −90° rotations with their original pivots; block-facing transforms, lighting, collision, and client rendering are not covered.
+
+Run `python -B tests/content/test_gothic_candlestick.py` with the local archive and both staged exports. Job 6 passed 8/8 focused content tests and 332/332 existing server GameTests. The focused tests checked all seven models against the archive, regenerated them byte for byte with `--wall-export`, and verified that corrupt inputs did not change or create resources. The new mode checks and reuses the Batch 17 sprite without writing it. The server tests do not exercise the unregistered candlestick.
+
+Compared with Batch 17, the only additions under `assets/bg_vampirebiome/models/block/` are `gothic_candlestick_ground_1.json`, `gothic_candlestick_ground_2.json`, `gothic_candlestick_ground_3.json`, `gothic_candlestick_wall_0.json`, `gothic_candlestick_wall_1.json`, and `gothic_candlestick_wall_2.json`. Each matches the source tree byte for byte; all 1,102 previous files are unchanged, with none removed. Local JAR: `build/manual/feature-toolkit-assisted-port/18-gothic-candlestick-models/vampirebiomes-0.1.0.jar`; SHA-256: `fd31d9a33ef1334e691892360d34fd35f19dd7605ef11dbc11fed78789e48a22`. No block registration or catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

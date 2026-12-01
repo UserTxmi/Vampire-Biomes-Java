@@ -246,7 +246,7 @@ For a manual placement and appearance check in a fresh cheats-enabled world, run
 /give @s bg_vampirebiome:old_bookshelf 2
 ```
 
-Place one of each. One item should remain in each stack. Compare the distinct side sprites, the shared Dead Planks ends, and the inventory names in English, Spanish (Spain and Mexico), and Brazilian Portuguese. This is a manual checklist, not an observed client result. Scripted three-Book drops and the native loot fallback are still out of scope.
+Place one of each. One item should remain in each stack. Compare the distinct side sprites, the shared Dead Planks ends, and the inventory names in English, Spanish (Spain and Mexico), and Brazilian Portuguese. This is a manual checklist, not an observed client result.
 
 ### Bookshelf crafting and recipe book
 
@@ -259,6 +259,12 @@ Batch 09 passed all 316 server GameTests. The four `vampirebiomes:port_bookshelf
 ### Bookshelf furnace fuel
 
 Aged Bookshelf and Old Bookshelf each burn for **300 ticks** (15 seconds at 20 ticks per second) in a regular furnace. The four `vampirebiomes:port_bookshelf_fuel_*` GameTests verify that each shelf is consumed with no fuel remainder and smelts exactly one of two Iron Ore into one Iron Ingot. A vanilla Bookshelf still does the same. Cobblestone is rejected by the fuel slot and, even when inserted directly by the test, does not ignite the furnace or change its contents. Batch 10 passed all 320 server GameTests. Smokers and blast furnaces were not tested.
+
+### Bookshelf Survival drops
+
+With block drops enabled, breaking either decorative bookshelf in Survival with a plain axe or an empty hand drops one stack of exactly three Books and no other item. The `vampirebiomes:port_bookshelf_drop_*` tests record no drops from either custom shelf in Creative, with block drops disabled, or with a Silk Touch axe. A vanilla Bookshelf still drops three Books with a plain axe, and Oak Planks still drop one plank.
+
+The test-only run passed 321/323; both custom shelves failed because no Books dropped. After the fix, all 323 server GameTests passed. Silk Touch suppression in Java does not establish Bedrock's native loot fallback: the source points to an absent `loot_tables/empty.json`. Explosion behavior was not ported or tested.
 
 ## Vampire Hunter automated client smoke
 

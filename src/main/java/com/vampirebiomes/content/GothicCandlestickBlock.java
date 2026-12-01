@@ -2,6 +2,7 @@ package com.vampirebiomes.content;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -34,14 +35,26 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.ticks.LevelChunkTicks;
 
 final class GothicCandlestickBlock extends Block {
     private static final Identifier VAMPIRE_PATH = Identifier.fromNamespaceAndPath("bg_vampirebiome", "vampire_path");
     private static final int MAX_AMOUNT = 3;
     private static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 0, MAX_AMOUNT);
     private static final BooleanProperty IS_LIT = BooleanProperty.create("is_lit");
+    private static final int PARTICLE_INTERVAL = 10;
+    // Bedrock main.js PARTICLE_LOCATIONS2.up, in source order relative to block center.
+    private static final Vec3 LEFT_WICK = new Vec3(-0.5, 0.8, -0.13);
+    private static final Vec3 RIGHT_WICK = new Vec3(0.5, 0.8, -0.13);
+    private static final Vec3[][] FLOOR_PARTICLES = {
+            {new Vec3(0, 0.7, -0.13)},
+            {LEFT_WICK, RIGHT_WICK},
+            {LEFT_WICK, RIGHT_WICK, new Vec3(0, 0.85, -0.13)},
+            {LEFT_WICK, RIGHT_WICK, new Vec3(0, 0.8, -0.63), new Vec3(0, 0.8, 0.38)},
+    };
 
     // Derived, not measured in Bedrock: rotate its north box around the block
     // center, including the -0.9 px origin shift and 0.13 block translation.
@@ -145,10 +158,23 @@ final class GothicCandlestickBlock extends Block {
     }
 
     @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState previous, boolean movedByPiston) {
+        super.onPlace(state, level, pos, previous, movedByPiston);
+        if (level instanceof ServerLevel server && !previous.is(this)) {
+            server.scheduleTick(pos, this, PARTICLE_INTERVAL);
+        }
+    }
+
+    @Override
     protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
                                      BlockPos pos, Direction direction, BlockPos neighborPos,
                                      BlockState neighborState, RandomSource random) {
         if (direction == Direction.DOWN && !canSurvive(state, level, pos)) {
+            // This block has one pending native tick per position. Keep the
+            // existing one-tick support check ahead of any later particle tick.
+            if (level instanceof ServerLevel server && server.getChunkAt(pos).getBlockTicks() instanceof LevelChunkTicks<?> pending) {
+                pending.removeIf(tick -> tick.type() == this && tick.pos().equals(pos));
+            }
             ticks.scheduleTick(pos, this, 1);
         }
         return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
@@ -158,7 +184,25 @@ final class GothicCandlestickBlock extends Block {
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!canSurvive(state, level, pos)) {
             level.removeBlock(pos, false);
+            return;
         }
+        if (state.getValue(IS_LIT)) {
+            var center = Vec3.atCenterOf(pos);
+            for (var offset : FLOOR_PARTICLES[state.getValue(AMOUNT)]) {
+                var rotated = switch (state.getValue(BlockStateProperties.HORIZONTAL_FACING)) {
+                    case NORTH -> offset;
+                    case EAST -> new Vec3(-offset.z, offset.y, offset.x);
+                    case SOUTH -> new Vec3(-offset.x, offset.y, -offset.z);
+                    case WEST -> new Vec3(offset.z, offset.y, -offset.x);
+                    default -> throw new IllegalStateException("Candlestick facing must be horizontal");
+                };
+                var origin = center.add(rotated);
+                // Closest Java built-ins for Bedrock basic_flame_particle/basic_smoke_particle.
+                level.sendParticles(ParticleTypes.FLAME, origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
+                level.sendParticles(ParticleTypes.SMOKE, origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
+            }
+        }
+        level.scheduleTick(pos, this, PARTICLE_INTERVAL);
     }
 
     @Override

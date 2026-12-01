@@ -186,6 +186,10 @@ public final class PortContent {
                 dropScriptedPickaxeSelf(server, user, pos, state.getBlock(), user.getMainHandItem());
             }
         });
+        for (String name : List.of("dead_trapdoor", "profane_trapdoor", "plasmatic_trapdoor")) {
+            registerBlock(name, NativeTrapdoorFamily::new, BlockBehaviour.Properties.of(),
+                    new Item.Properties().stacksTo(64));
+        }
         for (String name : List.of("dead_tall_grass", "profane_tall_grass")) {
             var description = "block.vampirebiomes_tall_grass." + name;
             registerBlock(name, TallGrassFamilyBlock::new, BlockBehaviour.Properties.of()

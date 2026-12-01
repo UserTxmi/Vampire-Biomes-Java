@@ -398,6 +398,13 @@ Verification passed **196/196 Python content tests**, **363/363 server GameTests
 
 Job 33 passed **197/197 Python content tests**, **366/366 server GameTests**, and the live client check. The JAR adds only the 12 trapdoor resources under `assets/` and `data/`; all 1,151 prior files in those directories are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/27-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `96f7889965536752349481d5ecbfbd04f4ca4708b016df1afc3fd2f5ed71b810`. No catalog credit.
 
+## Batch 28 parallel families
+
+- **Dead, Profane, and Plasmatic Trapdoors:** Native blocks and matching 64-stack `BlockItem`s. The Survival GameTest checks 24 dry, unpowered side placements (three families × four facings × two halves), one item consumed each, and manual opening and closing. The tested outline and collision bounds match the **vanilla Java oak trapdoor** and the source plate side and thickness. This is not a claim about powered or waterlogged states, full Bedrock parity, or trapdoor-specific client rendering.
+- **Gothic Candlestick particles:** Server tests capture outgoing packets for all 16 floor facings/counts. At ticks 10 and 20, each source-derived offset emits one flame and then one smoke, in order, with no spread or added velocity. The test checks exactly two cycles and no additional emissions after extinguishing. It does not prove client particle rendering or framebuffer parity. The existing client smoke passed separately.
+
+Job 35 passed **200/200 content tests** and **368/368 server GameTests**. The JAR adds ten inventory and locale resources (three item definitions, three item models, and four locale files). All 1,163 previous `assets/` and `data/` files are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/28-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `37c167cf138625184447c8252716f6df9376339882bdc08c5cfef268b261063b`. No catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

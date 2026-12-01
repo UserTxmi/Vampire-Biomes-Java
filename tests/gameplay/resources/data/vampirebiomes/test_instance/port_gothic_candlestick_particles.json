@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_gothic_candlestick_particles",
+  "max_ticks": 50,
+  "setup_ticks": 1,
+  "structure": "minecraft:empty"
+}

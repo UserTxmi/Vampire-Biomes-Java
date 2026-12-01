@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "XX",
+    "XX",
+    "XX"
+  ],
+  "key": {
+    "X": "bg_vampirebiome:profane_planks"
+  },
+  "result": {
+    "id": "bg_vampirebiome:profane_door",
+    "count": 1
+  }
+}

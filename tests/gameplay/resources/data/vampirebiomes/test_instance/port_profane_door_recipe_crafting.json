@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_profane_door_recipe_crafting",
+  "max_ticks": 10,
+  "setup_ticks": 1,
+  "structure": "minecraft:empty"
+}

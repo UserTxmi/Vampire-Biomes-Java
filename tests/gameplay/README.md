@@ -373,6 +373,15 @@ Job 23 exposed an unrelated candlestick air-click fixture issue: native placemen
 
 Relative to Batch 23, the only `assets/` or `data/` additions are `data/bg_vampirebiome/recipe/gothic_candlestick.json` and `data/bg_vampirebiome/advancement/recipes/building_blocks/gothic_candlestick.json`. The three `*_door_top_closed_flipped.json` models changed; the other 1,128 prior resources are byte-identical, and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/24-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `b4fe8bbc821d3baaa7f3a6699e10a156cd4ebdd265e866fac7a86c839f1d05d3`. One recipe receives catalog credit; none for blocks, items, or families.
 
+## Batch 25 parallel families
+
+- **Recipes:** Bone Ribs uses a 3-wide × 2-high rectangle of six Bones. The Dead, Profane, and Plasmatic Doors each use a 2-wide × 3-high rectangle of six matching Planks. Each recipe yields one item. Native crafting tests verify pickup, exact ingredient consumption and invalid grids; separate recipe-book tests verify the Bone or matching-Planks inventory unlock. [Toolkit #17](https://github.com/UserTxmi/Bedrock-Port-Toolkit/issues/17) already tracks shaped recipes with item-based unlocks.
+- **Gothic Candlestick:** The direct Bedrock Survival player-break callback emits `amount + 1` candlesticks, independent of the tool and block-drops gamerule, unlike the general loot handler. Java tests verify one stack of 1–4 for all floor amounts, lit and unlit, including bare hand, a last-use Silk Touch pickaxe, and disabled block drops. Creative emits none. This does not cover support-loss or explosion drops.
+
+Job 27 passed **356/358** GameTests: the mock player reported Creative independently of its breaking controller, so the two candlestick drop cases did not exercise the intended Survival path. Job 28 corrected the fixture and passed **358/358** without loosening assertions.
+
+Compared with Batch 24, the only resource additions are four recipe JSONs and their four recipe-book advancements. All **1,133 previous `assets/` and `data/` files** are byte-identical; none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/25-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `11e46ae2bdd5f8e9f62a06d2211eb6ce60a427c9b818000273be2c842e9c6544`. Only the four recipes earn catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

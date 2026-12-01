@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "XX",
+    "XX",
+    "XX"
+  ],
+  "key": {
+    "X": "bg_vampirebiome:dead_planks"
+  },
+  "result": {
+    "id": "bg_vampirebiome:dead_door",
+    "count": 1
+  }
+}

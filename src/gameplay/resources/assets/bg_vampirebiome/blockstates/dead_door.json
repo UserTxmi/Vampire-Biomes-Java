@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=east,half=lower,hinge=left,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_closed_flipped",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=left,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_open_flipped",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=right,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_bottom",
+      "y": 90
+    },
+    "facing=east,half=lower,hinge=right,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_open",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_top_closed_flipped",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=left,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_top_open_flipped",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=right,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_top",
+      "y": 90
+    },
+    "facing=east,half=upper,hinge=right,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_top_open",
+      "y": 90
+    },
+    "facing=north,half=lower,hinge=left,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_closed_flipped"
+    },
+    "facing=north,half=lower,hinge=left,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_open_flipped"
+    },
+    "facing=north,half=lower,hinge=right,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_bottom"
+    },
+    "facing=north,half=lower,hinge=right,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_open"
+    },
+    "facing=north,half=upper,hinge=left,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_top_closed_flipped"
+    },
+    "facing=north,half=upper,hinge=left,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_top_open_flipped"
+    },
+    "facing=north,half=upper,hinge=right,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_top"
+    },
+    "facing=north,half=upper,hinge=right,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_top_open"
+    },
+    "facing=south,half=lower,hinge=left,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_closed_flipped",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=left,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_open_flipped",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=right,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_bottom",
+      "y": 180
+    },
+    "facing=south,half=lower,hinge=right,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_open",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_top_closed_flipped",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=left,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_top_open_flipped",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=right,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_top",
+      "y": 180
+    },
+    "facing=south,half=upper,hinge=right,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_top_open",
+      "y": 180
+    },
+    "facing=west,half=lower,hinge=left,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_closed_flipped",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=left,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_open_flipped",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=right,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_bottom",
+      "y": 270
+    },
+    "facing=west,half=lower,hinge=right,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_bottom_open",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_top_closed_flipped",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=left,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_top_open_flipped",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=right,open=false": {
+      "model": "bg_vampirebiome:block/dead_door_top",
+      "y": 270
+    },
+    "facing=west,half=upper,hinge=right,open=true": {
+      "model": "bg_vampirebiome:block/dead_door_top_open",
+      "y": 270
+    }
+  }
+}

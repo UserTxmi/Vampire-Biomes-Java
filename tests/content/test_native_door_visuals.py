@@ -40,7 +40,7 @@ def expected_elements(geometry, transform, pose='closed'):
     for cube in bone['cubes']:
         turn = tuple(cube.get('rotation', (0, 0, 0)))
         side_map = {
-            (0, 0, 0): {}, (90, 0, 0): {'south': 'up'},
+            (0, 0, 0): {}, (90, 0, 0): {'north': 'down', 'south': 'up'},
             (0, -90, 0): {'north': 'east'}, (0, 90, 0): {'north': 'west'},
         }[turn]
 
@@ -64,11 +64,14 @@ def expected_elements(geometry, transform, pose='closed'):
         for source_side, raw in cube['uv'].items():
             u, v = raw['uv']
             w, h = raw['uv_size']
-            # Negative Y scale reverses vertical vertex order (including the
-            # upper cap after its quarter turn); do not sort either interval.
-            v0, v1 = (v + h, v) if transform['scale'][1] < 0 else (v, v + h)
             side = side_map.get(source_side, source_side)
-            face = {'texture': '#door', 'uv': [u, v0, u + w, v1]}
+            endpoints = [u, v, u + w, v + h]
+            if transform['scale'][1] < 0:
+                if side == 'down':
+                    endpoints[0], endpoints[2] = endpoints[2], endpoints[0]
+                else:
+                    endpoints[1], endpoints[3] = endpoints[3], endpoints[1]
+            face = {'texture': '#door', 'uv': endpoints}
             if angle:
                 if side in side_cycle:
                     side = side_cycle[(side_cycle.index(side) + angle // 90) % 4]
@@ -156,6 +159,24 @@ class NativeDoorVisuals(unittest.TestCase):
                             })
                             self.assertEqual(generated[state_model], (RESOURCES / state_model).read_bytes())
             self.assertEqual(set(generated), expected_paths)
+
+    def test_closed_flipped_upper_cap_preserves_both_source_windings_and_uv_corners(self):
+        # Source cap cube: Rx(+90) sends (x,y,0) to (x,0,y), then
+        # upper scale sends Y to 16-2Y. Its north/south faces become down/up.
+        # FaceInfo.DOWN starts at (minX,minY,maxZ) then (minX,minY,minZ),
+        # while UP starts at (minX,maxY,minZ) then (minX,maxY,maxZ).
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            self.assert_success(run_importer(output))
+            for family in FAMILIES:
+                with self.subTest(family=family):
+                    model = json.loads((output / model_path(family, 'top_closed_flipped')).read_bytes())
+                    cap, = [e for e in model['elements'] if e['from'][1] == e['to'][1] == 16]
+                    self.assertEqual((cap['from'], cap['to']), ([0, 16, 0], [16, 16, 2.95]))
+                    self.assertEqual(cap['faces'], {
+                        'down': {'texture': '#door', 'uv': [16, 3, 0, 0]},
+                        'up': {'texture': '#door', 'uv': [16, 0, 0, 3]},
+                    })
 
     def test_state_only_generation_preserves_existing_default_model_and_sprite(self):
         with tempfile.TemporaryDirectory() as directory:

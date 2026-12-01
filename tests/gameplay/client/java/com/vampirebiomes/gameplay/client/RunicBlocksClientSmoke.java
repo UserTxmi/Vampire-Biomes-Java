@@ -1,6 +1,8 @@
 package com.vampirebiomes.gameplay.client;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -43,9 +45,11 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
     static final String ENABLED = "vampirebiomes.smoke.runicBlocks";
     private static final float EPSILON = 0.0001F;
     private static final int READINESS_LIMIT_TICKS = 400;
+    private static final String SOURCE_ARCHIVE = "Vampire Biomes Add-On 1.0.0 (addon).mcaddon";
     private final BoneRibsClientSmoke boneRibs = new BoneRibsClientSmoke();
     private final GothicCandlestickClientSmoke gothicCandlestick = new GothicCandlestickClientSmoke();
     private final TallGrassFamilyClientSmoke tallGrass = new TallGrassFamilyClientSmoke();
+    private NativeWoodDoorClientSmoke nativeDoors;
     private boolean worldRequested;
     private boolean finished;
     private int waitingTicks;
@@ -76,6 +80,11 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
                 waitFor(client, "Tall Grass server placement and client sync");
                 return;
             }
+            if (nativeDoors == null) {
+                nativeDoors = new NativeWoodDoorClientSmoke(resolveSourceArchive(client));
+            }
+            if (!nativeDoors.tick(client)) return;
+
             // Original Bedrock terrain atlas PNGs: runic.png and runic_activated.png.
             checkBlock(client, "runic_block", false,
                     "b08e40efc921059b2da99e12c7a83d386c5dcecc1a7b2939cecf38e2c1f27636");
@@ -96,6 +105,16 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             System.out.println("Skull with Candle and Ritual Fountain neighbor culling PASS: 64 and 80 emitted oak log and stone faces respectively; full-cube collision, outline, and lighting properties preserved");
             client.stop();
         });
+    }
+
+    private static Path resolveSourceArchive(Minecraft client) {
+        // Loom starts the client under .local/hunter-client-smoke, not the worktree root.
+        var runDirectory = client.gameDirectory.toPath().toAbsolutePath().normalize();
+        for (var directory = runDirectory; directory != null; directory = directory.getParent()) {
+            var candidate = directory.resolve(SOURCE_ARCHIVE);
+            if (Files.isRegularFile(candidate)) return candidate;
+        }
+        throw new AssertionError("Runic Blocks client smoke: missing " + SOURCE_ARCHIVE + " above " + runDirectory);
     }
 
     private void waitFor(Minecraft client, String phase) {

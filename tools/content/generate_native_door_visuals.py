@@ -132,7 +132,7 @@ def bake_elements(bone, transform):
     # These are rotations in the export's (-X, -Y, +Z) ENTITY basis.
     turns = {
         (0, 0, 0): (lambda x, y, z: (x, y, z), {}),
-        (-90, 0, 0): (lambda x, y, z: (x, z, -y), {'south': 'down'}),
+        (-90, 0, 0): (lambda x, y, z: (x, z, -y), {'north': 'up', 'south': 'down'}),
         (0, 90, 0): (lambda x, y, z: (z, y, -x), {'north': 'east'}),
         (0, -90, 0): (lambda x, y, z: (-z, y, x), {'north': 'west'}),
     }
@@ -164,10 +164,14 @@ def bake_elements(bone, transform):
             side = SWAP_SIDE.get(side, side)
             side = posed_sides.get(side, side)
             if sy < 0:
-                # Reflection swaps cap normals and reverses V corner order on
-                # both the side planes and the quarter-turned cap. Keep U directed.
+                # The cap's source north face becomes DOWN: Java's DOWN
+                # begins at minX/maxZ, which is source U1/V0 after Rx(+90).
+                # Other evidenced upper faces reverse V, not U.
                 side = {'up': 'down', 'down': 'up'}.get(side, side)
-                v0, v1 = v1, v0
+                if side == 'down':
+                    u0, u1 = u1, u0
+                else:
+                    v0, v1 = v1, v0
             face = {'texture': '#door', 'uv': [u0, v0, u1, v1]}
             if angle:
                 if side in Y_SIDES:

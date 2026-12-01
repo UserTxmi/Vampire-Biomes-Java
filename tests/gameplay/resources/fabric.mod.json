@@ -18,6 +18,8 @@
       "com.vampirebiomes.gameplay.test.GothicCandlestickParticleTests",
       "com.vampirebiomes.gameplay.test.NativeWoodDoorTests",
       "com.vampirebiomes.gameplay.test.NativeTrapdoorTests",
+      "com.vampirebiomes.gameplay.test.NativeTrapdoorRecipeTests",
+      "com.vampirebiomes.gameplay.test.NativeTrapdoorFuelTests",
       "com.vampirebiomes.gameplay.test.NativeDoorRecipeTests",
       "com.vampirebiomes.gameplay.test.NativeDoorFuelTests",
       "com.vampirebiomes.gameplay.test.NativeDoorDropTests",

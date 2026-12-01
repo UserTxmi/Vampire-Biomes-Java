@@ -405,6 +405,15 @@ Job 33 passed **197/197 Python content tests**, **366/366 server GameTests**, an
 
 Job 35 passed **200/200 content tests** and **368/368 server GameTests**. The JAR adds ten inventory and locale resources (three item definitions, three item models, and four locale files). All 1,163 previous `assets/` and `data/` files are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/28-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `37c167cf138625184447c8252716f6df9376339882bdc08c5cfef268b261063b`. No catalog credit.
 
+## Batch 29 parallel families
+
+- **Recipes and unlocks:** Dead, Profane, and Plasmatic Trapdoors each use two rows of three matching Planks and yield one matching trapdoor. Native Survival tests verify pickup and consumption; the inventory unlock requires the matching plank. The 3-wide × 2-high trapdoor and 2-wide × 3-high door patterns yield different products.
+- **Furnace fuel:** Each custom trapdoor and the vanilla Oak Trapdoor burns for exactly 300 ticks, smelts one of two Iron Ore into one Iron Ingot, and leaves no fuel remainder. The Iron Trapdoor is rejected and does not ignite the furnace.
+
+Job 37 initially passed **373/379** GameTests. Its six reciprocal recipe controls incorrectly expected an empty result for a transposed grid that now matches the other recipe. The corrected controls assert the exact alternate product, no pickup, and unchanged inputs without weakening the genuine invalid-grid tests. Job 38 passed **379/379**. The saved client log confirms the existing smoke checks, not trapdoor-specific client rendering. The original Job 37 log confirms **203/203 Python content tests** (`job-37.log:206–208`, 14.102 seconds, `OK`).
+
+Compared with Batch 28, the only added resources are the three trapdoor recipes and their three recipe-book advancements. All **1,173 previous `assets/` and `data/` files** are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/29-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `e4b2a9eea737591ebf0d52a22f3e9e2192d892faef1baa5c8bdcc17630e5ffc7`. Only the three recipes earn catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

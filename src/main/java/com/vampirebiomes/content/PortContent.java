@@ -188,7 +188,7 @@ public final class PortContent {
         });
         for (String name : List.of("dead_trapdoor", "profane_trapdoor", "plasmatic_trapdoor")) {
             registerBlock(name, NativeTrapdoorFamily::new, BlockBehaviour.Properties.of(),
-                    new Item.Properties().stacksTo(64));
+                    NativeTrapdoorFamily.itemProperties());
         }
         for (String name : List.of("dead_tall_grass", "profane_tall_grass")) {
             var description = "block.vampirebiomes_tall_grass." + name;

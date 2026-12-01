@@ -1,0 +1,6 @@
+{
+  "parent": "bg_vampirebiome:block/batch_tall_plant_upper",
+  "textures": {
+    "plant": "bg_vampirebiome:block/batch_tall_plant_dead_tall_grass_upper"
+  }
+}

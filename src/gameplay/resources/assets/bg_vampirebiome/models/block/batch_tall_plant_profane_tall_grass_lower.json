@@ -1,0 +1,6 @@
+{
+  "parent": "bg_vampirebiome:block/batch_tall_plant_lower",
+  "textures": {
+    "plant": "bg_vampirebiome:block/batch_tall_plant_profane_tall_grass_lower"
+  }
+}

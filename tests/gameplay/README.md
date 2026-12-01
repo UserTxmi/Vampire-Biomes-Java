@@ -298,6 +298,14 @@ The three `vampirebiomes:port_bone_ribs_drop_*` tests use the native server play
 
 Bedrock’s scripted `SELF_ON_PICKAXE` rule checks the pre-break tool’s `minecraft:is_pickaxe` item tag. Java uses its pickaxe item tag without adding a native harvest requirement or changing mining speed. This does not establish Bedrock mining-time or tool-wear parity. The referenced `loot_tables/empty.json` is absent from the archive, so Bedrock’s native fallback remains unknown; no fallback or explosion behavior was added or verified.
 
+## Gothic Candlestick static floor model
+
+Batch 17 uses the archive-validated Toolkit 0.7.4 floor intermediate to port `ground_0`: six elements and 32 signed face UVs, including both nonzero-UV sides of the wick plane. The `pedestal` and `candle` labels bind the same exact 32 × 32 terrain PNG. This is the unlit floor geometry before cardinal rotation and translation; there is no blockstate, registration, item, lighting, cutout setup, collision, or wall/other-amount behavior. No client rendering was checked.
+
+`python -B tests/content/test_gothic_candlestick.py` passed 4/4 with the original archive and the staged 0.7.4 export available. Two clean regenerations matched the model and PNG byte for byte; corrupt geometry, UV, material, and pivot data left existing outputs untouched and created none in a fresh location. Job 2 also passed 332/332 existing server GameTests; those do not exercise the unregistered candlestick in-game.
+
+Compared with Batch 16, the JAR adds only `assets/bg_vampirebiome/models/block/gothic_candlestick_ground_0.json` and `assets/bg_vampirebiome/textures/block/gothic_candlestick.png`. Both match the source-tree resources byte for byte; all 1,100 previous files are unchanged, with none removed. Local JAR: `build/manual/feature-toolkit-assisted-port/17-gothic-candlestick-model/vampirebiomes-0.1.0.jar`; SHA-256: `43e67a9a9639522a97d4adabe033e33f9dbc76a1bec2b87037681b5dddd4e639`. No catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

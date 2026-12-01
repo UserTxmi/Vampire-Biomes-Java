@@ -26,6 +26,11 @@ final class HunterNaturalSpawnTests {
     private static final int MAX_ATTEMPTS = 512;
 
     static void nativeCategoryAttempts(GameTestHelper test) {
+        HunterLightFixture.atMidnight(test, () -> checkNativeCategoryAttempts(test));
+        test.succeed();
+    }
+
+    private static void checkNativeCategoryAttempts(GameTestHelper test) {
         var level = test.getLevel();
         var center = test.absolutePos(CENTER);
         var hunterType = BuiltInRegistries.ENTITY_TYPE.getOptional(
@@ -71,7 +76,6 @@ final class HunterNaturalSpawnTests {
                 for (var mob : spawned) {
                     if (mob.getType() == hunterType) {
                         assertFreshHunter(test, mob);
-                        test.succeed();
                         return;
                     }
                 }

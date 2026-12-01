@@ -1,7 +1,6 @@
 package com.vampirebiomes.gameplay.test;
 
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -9,15 +8,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.attribute.EnvironmentAttributeMap;
-import net.minecraft.world.attribute.EnvironmentAttributeSystem;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -30,6 +25,11 @@ final class HunterPlacementTests {
     private static final Heightmap.Types SURFACE = Heightmap.Types.WORLD_SURFACE;
 
     static void substrates(GameTestHelper test) {
+        HunterLightFixture.atMidnight(test, () -> checkSubstrates(test));
+        test.succeed();
+    }
+
+    private static void checkSubstrates(GameTestHelper test) {
         var type = hunter(test);
         for (var support : List.of(Blocks.GRASS_BLOCK, block(test, "profane_grass"),
                 block(test, "plasmatic_grass"), block(test, "dead_grass"))) {
@@ -44,10 +44,14 @@ final class HunterPlacementTests {
             assertDark(test, CENTER);
             test.assertFalse(rules(test, type, CENTER), "Hunter accepted non-source substrate " + support);
         }
-        test.succeed();
     }
 
     static void surface(GameTestHelper test) {
+        HunterLightFixture.atMidnight(test, () -> checkSurface(test));
+        test.succeed();
+    }
+
+    private static void checkSurface(GameTestHelper test) {
         var type = hunter(test);
         var covered = CENTER.east(4);
         setCandidate(test, CENTER, Blocks.GRASS_BLOCK);
@@ -59,7 +63,6 @@ final class HunterPlacementTests {
         assertDark(test, covered);
         test.assertTrue(eligible(test, type, CENTER), "Hunter rejected open surface grass");
         test.assertFalse(eligible(test, type, covered), "Hunter accepted grass below a solid roof");
-        test.succeed();
     }
 
     static void brightness(GameTestHelper test) {
@@ -73,31 +76,11 @@ final class HunterPlacementTests {
         var sixSource = six.east();
         test.setBlock(fiveSource, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 6));
         test.setBlock(sixSource, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 7));
-        var level = test.getLevel();
-        var lightEngine = level.getChunkSource().getLightEngine();
-        var fiveChunk = ChunkPos.containing(test.absolutePos(fiveSource));
-        var sixChunk = ChunkPos.containing(test.absolutePos(sixSource));
-        var lighting = CompletableFuture.allOf(lightEngine.waitForPendingTasks(fiveChunk.x(), fiveChunk.z()),
-                lightEngine.waitForPendingTasks(sixChunk.x(), sixChunk.z()));
-        // Wait for the workers without blocking the server tick; the GameTest deadline still applies.
-        test.startSequence().thenWaitUntil(() -> test.assertTrue(lighting.isDone(), "fixture lighting still pending"))
-                .thenExecute(() -> {
-                    test.assertFalse(lighting.isCompletedExceptionally(), "fixture lighting task failed");
-                    // Open Overworld columns retain skylight even at midnight. Set the public sky-light
-                    // attribute to zero briefly so the real light engine can expose the block-light boundaries.
-                    var darkness = EnvironmentAttributeMap.builder().set(EnvironmentAttributes.SKY_LIGHT_LEVEL, 0.0F).build();
-                    var previous = level.setEnvironmentAttributes(EnvironmentAttributeSystem.builder()
-                            .addDefaultLayers(level).addConstantLayer(darkness).build());
-                    try {
-                        level.updateSkyBrightness();
-                        assertBoundary(test, type, CENTER, 0, true);
-                        assertBoundary(test, type, five, 5, true);
-                        assertBoundary(test, type, six, 6, false);
-                    } finally {
-                        level.setEnvironmentAttributes(previous);
-                        level.updateSkyBrightness();
-                    }
-                }).thenSucceed();
+        HunterLightFixture.afterBlockLight(test, () -> {
+            assertBoundary(test, type, CENTER, 0, true);
+            assertBoundary(test, type, five, 5, true);
+            assertBoundary(test, type, six, 6, false);
+        }, fiveSource, sixSource);
     }
 
     static void weather(GameTestHelper test) {
@@ -130,7 +113,7 @@ final class HunterPlacementTests {
             level.clockManager().setTotalTicks(clock, time);
             level.setRainLevel(rain);
             level.setThunderLevel(thunder);
-            refreshSkylight(test);
+            HunterLightFixture.refreshSkylight(level);
         }
         test.succeed();
     }
@@ -188,13 +171,7 @@ final class HunterPlacementTests {
     private static void applyWeather(GameTestHelper test, float amount) {
         test.getLevel().setRainLevel(amount);
         test.getLevel().setThunderLevel(amount);
-        refreshSkylight(test);
-    }
-
-    private static void refreshSkylight(GameTestHelper test) {
-        var level = test.getLevel();
-        level.environmentAttributes().invalidateTickCache();
-        level.updateSkyBrightness();
+        HunterLightFixture.refreshSkylight(test.getLevel());
     }
 
     private static EntityType<?> hunter(GameTestHelper test) {

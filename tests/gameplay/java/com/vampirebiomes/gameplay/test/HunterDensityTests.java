@@ -25,6 +25,11 @@ final class HunterDensityTests {
     private static final BlockPos ORIGIN = new BlockPos(12, 6, 8);
 
     static void threshold(GameTestHelper test) {
+        HunterLightFixture.atMidnight(test, () -> checkThreshold(test));
+        test.succeed();
+    }
+
+    private static void checkThreshold(GameTestHelper test) {
         var type = setup(test);
         var mobs = new ArrayList<Mob>();
         try {
@@ -37,10 +42,14 @@ final class HunterDensityTests {
             mobs.forEach(Mob::discard);
         }
         assertAttempt(test, type, true, "after removing both Hunters");
-        test.succeed();
     }
 
     static void chunkBoundary(GameTestHelper test) {
+        HunterLightFixture.atMidnight(test, () -> checkChunkBoundary(test));
+        test.succeed();
+    }
+
+    private static void checkChunkBoundary(GameTestHelper test) {
         var level = test.getLevel();
         var attemptPos = test.absolutePos(ATTEMPT);
         var center = ChunkPos.containing(attemptPos);
@@ -74,7 +83,6 @@ final class HunterDensityTests {
         } finally {
             mobs.forEach(Mob::discard);
         }
-        test.succeed();
     }
 
     private static boolean attemptInChunk(GameTestHelper test, EntityType<?> type, ChunkPos chunk, List<Mob> owned) {
@@ -106,6 +114,11 @@ final class HunterDensityTests {
     }
 
     static void originAndReload(GameTestHelper test) {
+        HunterLightFixture.atMidnight(test, () -> checkOriginAndReload(test));
+        test.succeed();
+    }
+
+    private static void checkOriginAndReload(GameTestHelper test) {
         var type = setup(test);
         var level = test.getLevel();
         var mobs = new ArrayList<Mob>();
@@ -141,7 +154,6 @@ final class HunterDensityTests {
         } finally {
             mobs.forEach(Mob::discard);
         }
-        test.succeed();
     }
 
     private static EntityType<?> setup(GameTestHelper test) {

@@ -5,8 +5,10 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -22,6 +24,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import org.joml.Vector3f;
 
@@ -42,9 +45,11 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
                     "1c2e484052cc499e66694117a1175bff5af7c968efef9ae49772e4f812675e9c");
             checkCloth(client);
             checkSkullWithCandle(client);
+            checkRitualAltar(client);
             finished = true;
             System.out.println("Runic Blocks client smoke PASS: 114 baked states (18 base/activated, 96 cloth), 684 opaque faces, source sprites and oriented UVs");
             System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");
+            System.out.println("Ritual Altar client smoke PASS: 16 baked states, 20 faces per state, four source cuboids, source sprite and signed UVs, scroll/offer parity");
             client.stop();
         });
     }
@@ -144,6 +149,103 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
         }
     }
 
+    private static void checkRitualAltar(Minecraft client) {
+        String name = "ritual_altar";
+        var altar = BuiltInRegistries.BLOCK.getOptional(id(name))
+                .orElseThrow(() -> new AssertionError("Missing Ritual Altar block " + id(name)));
+        var definition = altar.getStateDefinition();
+        if (!(definition.getProperty("scroll_used") instanceof EnumProperty<?> scroll)
+                || !(definition.getProperty("accepts_offers") instanceof BooleanProperty offers)) {
+            throw new AssertionError("Ritual Altar requires native scroll_used and boolean accepts_offers properties");
+        }
+        var expectedScrolls = Set.of("none", "ritual_scroll_bat_troop", "ritual_scroll_flying_bat",
+                "ritual_scroll_hunter_metamorphosis", "ritual_scroll_paralisis", "ritual_scroll_speed_and_strength",
+                "ritual_scroll_sun_resistance", "ritual_scroll_vampire_troop");
+        var states = definition.getPossibleStates();
+        require(states.size() == 16, name + ": expected 16 states, got " + states.size());
+        var seen = new HashSet<String>();
+        var spriteId = checkSprite(client, name,
+                "48e4956531f2459ed8fb825e1f81e593238fe530536e4bc4181709d925e2cf76");
+        var models = client.getModelManager().getBlockStateModelSet();
+        var baseline = bakedQuads(client, altar.defaultBlockState());
+        for (var state : states) {
+            String scrollName = state.getValue(scroll).getSerializedName();
+            require(expectedScrolls.contains(scrollName) && seen.add(scrollName + ":" + state.getValue(offers)),
+                    state + ": unexpected or duplicate altar state");
+            var quads = bakedQuads(client, state);
+            require(quads.size() == 20, state + ": expected 20 baked faces, got " + quads.size());
+            var particle = models.getParticleMaterial(state).sprite().contents().name();
+            require(spriteId.equals(particle), state + ": expected particle sprite " + spriteId + ", got " + particle);
+            for (var quad : quads) {
+                var sprite = quad.materialInfo().sprite().contents().name();
+                require(spriteId.equals(sprite), state + ": wrong face sprite " + sprite);
+            }
+            require(quads.equals(baseline), state + ": scroll/offer state changed baked quads");
+        }
+        checkAltarGeometry(altar.defaultBlockState(), baseline);
+    }
+
+    private record AltarUv(int u, int v, int width, int height) {}
+
+    private static void checkAltarGeometry(BlockState state, List<BakedQuad> quads) {
+        var remaining = new ArrayList<>(quads);
+        // Original RP/models/blocks/bg/ritual_altar.json: X/Z translated by +8;
+        // UV origins and signed sizes are source atlas pixels, not generated Java JSON.
+        var baseSide = new AltarUv(2, 29, 14, 3);
+        var baseEnd = new AltarUv(16, 29, -14, -14);
+        checkAltarElement(remaining, state, 1, 0, 1, 15, 3, 15, baseSide, baseSide, baseEnd, baseEnd);
+        var narrow = new AltarUv(20, 20, 8, 7);
+        var wide = new AltarUv(18, 20, 12, 7);
+        checkAltarElement(remaining, state, 4, 3, 2, 12, 10, 14, narrow, wide, null, null);
+        checkAltarElement(remaining, state, 2, 3, 4, 14, 10, 12, wide, narrow, null, null);
+        var topSide = new AltarUv(0, 0, 16, 6);
+        checkAltarElement(remaining, state, 0, 10, 0, 16, 16, 16, topSide, topSide,
+                new AltarUv(32, 16, -16, -16), new AltarUv(32, 32, -16, -16));
+        require(remaining.isEmpty(), state + ": unexpected baked faces " + remaining.size());
+    }
+
+    private static void checkAltarElement(List<BakedQuad> remaining, BlockState state,
+                                          int x0, int y0, int z0, int x1, int y1, int z1,
+                                          AltarUv northSouth, AltarUv eastWest, AltarUv up, AltarUv down) {
+        for (var face : Direction.values()) {
+            var uv = switch (face) {
+                case NORTH, SOUTH -> northSouth;
+                case EAST, WEST -> eastWest;
+                case UP -> up;
+                case DOWN -> down;
+            };
+            if (uv == null) continue;
+            var corners = new ArrayList<Vector3f>(4);
+            for (int i = 0; i < 8; i++) {
+                int x = i & 1, y = (i >> 1) & 1, z = (i >> 2) & 1;
+                if (along(face, x, y, z) == 1) {
+                    corners.add(new Vector3f(x == 0 ? x0 : x1, y == 0 ? y0 : y1, z == 0 ? z0 : z1).div(16));
+                }
+            }
+            var normal = new Vector3f(face.step());
+            String label = state + ": " + face + " face at " + corners;
+            var quad = remaining.stream().filter(q -> matchesFace(q, corners, normal)).findFirst()
+                    .orElseThrow(() -> new AssertionError(label + " missing or incorrectly wound"));
+            remaining.remove(quad);
+            var axes = expectedAxes(Direction.Axis.Y, face); // Unrotated Java face axes.
+            var sprite = quad.materialInfo().sprite();
+            for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
+                var vertex = quad.position(i);
+                int x = vertex.x() * 16 - x0 < EPSILON ? 0 : 1;
+                int y = vertex.y() * 16 - y0 < EPSILON ? 0 : 1;
+                int z = vertex.z() * 16 - z0 < EPSILON ? 0 : 1;
+                float expectedU = (uv.u() + uv.width() * along(axes.u(), x, y, z)) / 32F;
+                float expectedV = (uv.v() + uv.height() * along(axes.v(), x, y, z)) / 32F;
+                long packed = quad.packedUV(i);
+                float u = (UVPair.unpackU(packed) - sprite.getU0()) / (sprite.getU1() - sprite.getU0());
+                float v = (UVPair.unpackV(packed) - sprite.getV0()) / (sprite.getV1() - sprite.getV0());
+                require(Math.abs(u - expectedU) < EPSILON && Math.abs(v - expectedV) < EPSILON,
+                        label + " vertex=" + vertex + ": expected sprite UV " + expectedU + "," + expectedV
+                                + ", got " + u + "," + v);
+            }
+        }
+    }
+
     private static void checkSkullGeometry(BlockState state, Direction facing, List<BakedQuad> quads) {
         require(quads.size() == 16, state + ": expected 16 baked faces, got " + quads.size());
         // BP cardinal transforms translated to Java block axes. Rotate after the local X tilt.
@@ -183,12 +285,12 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             var normal = new Vector3f(face.step());
             if (tilted) normal.rotateX(tilt);
             normal.rotateY(turn);
-            require(remaining.removeIf(quad -> matchesSkullFace(quad, expected, normal)),
+            require(remaining.removeIf(quad -> matchesFace(quad, expected, normal)),
                     state + ": missing face " + face + " with vertices " + expected);
         }
     }
 
-    private static boolean matchesSkullFace(BakedQuad quad, List<Vector3f> expected, Vector3f normal) {
+    private static boolean matchesFace(BakedQuad quad, List<Vector3f> expected, Vector3f normal) {
         if (normal.dot(quad.direction().step()) < 0.98F) return false;
         int used = 0;
         for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {

@@ -189,6 +189,17 @@ python -B tests/content/test_skull_with_candle.py
 
 The importer writes only the four-facing blockstate, one shared block model, and the original 32 × 32 block PNG. The model preserves the five source elements (including two wick planes), all 16 defined faces, signed UVs, the exact −10.5° skull tilt, and the source shading settings. The `is_lit` state does not select different geometry. These checks verify static assets, not live rendering. No item assets are generated.
 
+## Skull with Candle inventory assets
+
+Run from the repository root with the original add-on archive available locally:
+
+```sh
+python -B tools/content/generate_skull_candle_item.py "Vampire Biomes Add-On 1.0.0 (addon).mcaddon" src/gameplay/resources
+python -B -m unittest discover -s tests/content -p test_skull_candle_item.py -v
+```
+
+Bedrock Port Toolkit 0.7.3 identified the separate `skull_candles.png` inventory icon through the source item atlas. The project importer copies that PNG unchanged and generates a flat Java item model, its item definition, and four exact source item names. No Toolkit-generated files are used. The seven outputs match the verified local JAR byte for byte. This is a static prerequisite: it does not register a block item, implement placement, or verify in-game item rendering.
+
 ## Decorative Pot
 
 ```sh

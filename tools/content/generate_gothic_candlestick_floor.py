@@ -2,9 +2,11 @@
 
 Pass ARCHIVE GROUND_0 OUTPUT for the original single-floor and inventory output.
 With --stacks, read ground_1 through ground_3 beside GROUND_0 and generate only
-stack derivatives and the full floor blockstate. Run this mode after the original
-mode when populating a clean resource tree. Neither mode rewrites local meshes
-or the terrain sprite. Only the north translation is baked; blockstates rotate it.
+stack derivatives and the unlit-only floor blockstate. To regenerate the full
+resource set, run the original mode, then --stacks, in a fresh staging resource
+root. Finish with generate_gothic_candlestick_lit.py ARCHIVE FLOOR_EXPORT STAGING
+STAGING. Neither floor mode can write over an existing lit mapping. Local
+meshes and the terrain sprite are not rewritten.
 """
 
 import argparse
@@ -17,6 +19,7 @@ NAME = 'gothic_candlestick'
 ID = f'bg_vampirebiome:{NAME}'
 ASSETS = 'assets/bg_vampirebiome'
 LOCALES = ('en_US', 'es_ES', 'es_MX', 'pt_BR')
+STATE = f'{ASSETS}/blockstates/{NAME}.json'
 
 
 def encode(value):
@@ -71,7 +74,7 @@ def import_assets(archive, model, stacks=None):
             outputs[f'{ASSETS}/models/block/{name}.json'] = encode(stack)
             amounts.update({f'amount={amount},{key}': {**variant, 'model': f'bg_vampirebiome:block/{name}'}
                             for key, variant in variants.items()})
-        outputs[f'{ASSETS}/blockstates/{NAME}.json'] = encode({'variants': amounts})
+        outputs[STATE] = encode({'variants': amounts})
         return outputs
 
     translate_north(model, north_z)
@@ -88,7 +91,7 @@ def import_assets(archive, model, stacks=None):
         raise ValueError('Expected the original 16-by-16 Gothic Candlestick inventory icon')
     target = f'bg_vampirebiome:item/{NAME}'
     outputs = {
-        f'{ASSETS}/blockstates/{NAME}.json': encode({'variants': variants}),
+        STATE: encode({'variants': variants}),
         f'{ASSETS}/models/block/{NAME}_floor_single.json': encode(model),
         f'{ASSETS}/models/item/{NAME}.json': encode({'parent': 'minecraft:item/generated', 'textures': {'layer0': target}}),
         f'{ASSETS}/items/{NAME}.json': encode({'model': {'type': 'minecraft:model', 'model': target}}),
@@ -107,13 +110,18 @@ def import_assets(archive, model, stacks=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('archive', type=Path, help='original local Bedrock .mcaddon')
     parser.add_argument('ground_0', type=Path, help='unchanged Batch 17 Java ground_0 model')
     parser.add_argument('output', type=Path, help='Java gameplay resource root')
-    parser.add_argument('--stacks', action='store_true', help='emit only the stack models and full floor blockstate')
+    parser.add_argument('--stacks', action='store_true', help='emit only the stack models and unlit floor blockstate')
     args = parser.parse_args()
     try:
+        state = args.output / STATE
+        if state.exists():
+            variants = json.loads(state.read_bytes())['variants']
+            if any('is_lit=true' in key.split(',') for key in variants):
+                raise ValueError('output already has lit variants; stage floor assets in a separate resource root')
         stacks = ({amount: json.loads(args.ground_0.with_name(f'{NAME}_ground_{amount}.json').read_bytes())
                    for amount in range(1, 4)} if args.stacks else None)
         with ZipFile(args.archive) as archive:

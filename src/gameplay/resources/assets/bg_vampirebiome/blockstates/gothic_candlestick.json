@@ -1,63 +1,123 @@
 {
   "variants": {
-    "amount=0,facing=east": {
+    "amount=0,facing=east,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
       "y": 90
     },
-    "amount=0,facing=north": {
+    "amount=0,facing=east,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_0",
+      "y": 90
+    },
+    "amount=0,facing=north,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_single"
     },
-    "amount=0,facing=south": {
+    "amount=0,facing=north,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_0"
+    },
+    "amount=0,facing=south,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
       "y": 180
     },
-    "amount=0,facing=west": {
+    "amount=0,facing=south,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_0",
+      "y": 180
+    },
+    "amount=0,facing=west,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_single",
       "y": 270
     },
-    "amount=1,facing=east": {
+    "amount=0,facing=west,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_0",
+      "y": 270
+    },
+    "amount=1,facing=east,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_1",
       "y": 90
     },
-    "amount=1,facing=north": {
+    "amount=1,facing=east,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_1",
+      "y": 90
+    },
+    "amount=1,facing=north,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_1"
     },
-    "amount=1,facing=south": {
+    "amount=1,facing=north,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_1"
+    },
+    "amount=1,facing=south,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_1",
       "y": 180
     },
-    "amount=1,facing=west": {
+    "amount=1,facing=south,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_1",
+      "y": 180
+    },
+    "amount=1,facing=west,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_1",
       "y": 270
     },
-    "amount=2,facing=east": {
+    "amount=1,facing=west,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_1",
+      "y": 270
+    },
+    "amount=2,facing=east,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_2",
       "y": 90
     },
-    "amount=2,facing=north": {
+    "amount=2,facing=east,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_2",
+      "y": 90
+    },
+    "amount=2,facing=north,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_2"
     },
-    "amount=2,facing=south": {
+    "amount=2,facing=north,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_2"
+    },
+    "amount=2,facing=south,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_2",
       "y": 180
     },
-    "amount=2,facing=west": {
+    "amount=2,facing=south,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_2",
+      "y": 180
+    },
+    "amount=2,facing=west,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_2",
       "y": 270
     },
-    "amount=3,facing=east": {
+    "amount=2,facing=west,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_2",
+      "y": 270
+    },
+    "amount=3,facing=east,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_3",
       "y": 90
     },
-    "amount=3,facing=north": {
+    "amount=3,facing=east,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_3",
+      "y": 90
+    },
+    "amount=3,facing=north,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_3"
     },
-    "amount=3,facing=south": {
+    "amount=3,facing=north,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_3"
+    },
+    "amount=3,facing=south,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_3",
       "y": 180
     },
-    "amount=3,facing=west": {
+    "amount=3,facing=south,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_3",
+      "y": 180
+    },
+    "amount=3,facing=west,is_lit=false": {
       "model": "bg_vampirebiome:block/gothic_candlestick_floor_stack_3",
+      "y": 270
+    },
+    "amount=3,facing=west,is_lit=true": {
+      "model": "bg_vampirebiome:block/gothic_candlestick_lit_3",
       "y": 270
     }
   }

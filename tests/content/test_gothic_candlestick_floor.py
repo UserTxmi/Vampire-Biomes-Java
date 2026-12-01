@@ -23,6 +23,12 @@ SINGLE_VARIANTS = {
 }
 
 
+def unlit_variants():
+    state = json.loads((RESOURCES / STATE).read_bytes())['variants']
+    return {key.removesuffix(',is_lit=false'): variant for key, variant in state.items()
+            if key.endswith(',is_lit=false')}
+
+
 def invoke(output, *args):
     result = subprocess.run([sys.executable, '-B', str(ROOT / 'tools/content/generate_gothic_candlestick_floor.py'),
                              str(ARCHIVE), str(RESOURCES / LOCAL), str(output), *args], capture_output=True, text=True)
@@ -36,12 +42,11 @@ LANG = {locale: Path(f'assets/vampirebiomes_{NAME}/lang/{locale.lower()}.json') 
 
 class GothicCandlestickFloor(unittest.TestCase):
     def test_facing_and_translated_geometry(self):
-        state = json.loads((RESOURCES / STATE).read_bytes())
-        self.assertEqual(state, {'variants': {
+        self.assertEqual(unlit_variants(), {
             f'amount={amount},facing={face}': {**variant, 'model': variant['model'] if amount == 0
                                               else f'bg_vampirebiome:block/{STACKS[amount].stem}'}
             for amount in range(4) for face, _ in FACINGS for variant in [SINGLE_VARIANTS[f'facing={face}']]
-        }})
+        })
         expected = json.loads((RESOURCES / LOCAL).read_bytes())
         for element in expected['elements']:
             for point in ('from', 'to'):
@@ -93,8 +98,25 @@ class GothicCandlestickFloor(unittest.TestCase):
             self.assertEqual(invoke(output, '--stacks'), (0, 'Imported 4 Gothic Candlestick floor resources.\n', ''))
             expected = {STATE, *STACKS.values()}
             self.assertEqual({p.relative_to(output) for p in output.rglob('*') if p.is_file()}, expected)
-            for path in expected:
+            self.assertEqual(json.loads((output / STATE).read_bytes()), {'variants': unlit_variants()})
+            for path in STACKS.values():
                 self.assertEqual((output / path).read_bytes(), (RESOURCES / path).read_bytes(), path)
+
+    @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive unavailable')
+    def test_floor_modes_refuse_to_overwrite_lit_mapping(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            state = output / STATE
+            state.parent.mkdir(parents=True)
+            original = (RESOURCES / STATE).read_bytes()
+            state.write_bytes(original)
+            for args in ((), ('--stacks',)):
+                with self.subTest(args=args):
+                    self.assertEqual(invoke(output, *args), (
+                        1, '', 'Gothic Candlestick floor import failed: output already has lit variants; '
+                        'stage floor assets in a separate resource root\n'))
+                    self.assertEqual({p.relative_to(output): p.read_bytes()
+                                      for p in output.rglob('*') if p.is_file()}, {STATE: original})
 
 
 if __name__ == '__main__':

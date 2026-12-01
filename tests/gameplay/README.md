@@ -382,6 +382,14 @@ Job 27 passed **356/358** GameTests: the mock player reported Creative independe
 
 Compared with Batch 24, the only resource additions are four recipe JSONs and their four recipe-book advancements. All **1,133 previous `assets/` and `data/` files** are byte-identical; none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/25-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `11e46ae2bdd5f8e9f62a06d2211eb6ce60a427c9b818000273be2c842e9c6544`. Only the four recipes earn catalog credit.
 
+## Batch 26 parallel families
+
+- **Wooden doors as fuel:** A real furnace burns each Dead, Profane, or Plasmatic Door for exactly 300 ticks, smelts one of two Iron Ore into one Iron Ingot, and leaves no fuel remainder. Vanilla Oak Door still burns for 200 ticks, and Iron Door is rejected as fuel.
+- **Lit Gothic Candlestick:** Four floor models retain the same source-backed geometry, signed UVs, and sprites as their unlit counterparts. Only candle elements use Java 26.3’s `shade_direction_override: up`; the pedestal is unchanged. This equalizes directional shading without making the model emissive. The blockstate binds all four amounts and facings for lit and unlit. Existing client smoke passed but does not establish lit visual parity.
+- **Trapdoors:** Three north-facing, closed-bottom models and three original sprites for Dead, Profane, and Plasmatic Trapdoors. No registrations, blockstates, items, open or top poses, or gameplay. The block cuboid was read directly from the archive: v0.7.4 rejects the geometry’s GUI-only `item_display_transforms` field. A synthetic resource-pack control exported the cube; adding only that field yielded `no_artifacts` despite exit 0. The reproduction is recorded in [Toolkit #19](https://github.com/UserTxmi/Bedrock-Port-Toolkit/issues/19).
+
+Verification passed **196/196 Python content tests**, **363/363 server GameTests**, and the existing client smoke. Compared with Batch 25, the JAR adds ten assets (four lit models and six trapdoor resources). The candlestick blockstate is the only changed prior resource; the other 1,140 `assets/` and `data/` files are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/26-parallel-families/vampirebiomes-0.1.0.jar`; SHA-256: `2736922a5b6b112849bfa102f5d6e8c4a7c4cd57deb317cda23c4e23dc0593e0`. No catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

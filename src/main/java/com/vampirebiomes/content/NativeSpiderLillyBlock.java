@@ -5,16 +5,23 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Dry placement and support for the source Red Spider Lilly. */
-public final class NativeSpiderLillyBlock extends VegetationBlock {
+/** Source placement, support and water-contact behavior for Red Spider Lilly. */
+public final class NativeSpiderLillyBlock extends VegetationBlock implements LiquidBlockContainer {
     private static final VoxelShape SELECTION = box(2, 0, 2, 14, 12, 14);
     private static final Set<Identifier> CUSTOM_SOILS = Set.of(
             soil("profane_grass"), soil("profane_dirt"), soil("profane_dirt_bones"),
@@ -41,6 +48,17 @@ public final class NativeSpiderLillyBlock extends VegetationBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SELECTION;
+    }
+
+    @Override
+    public boolean canPlaceLiquid(LivingEntity placer, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+        return fluid.is(FluidTags.WATER);
+    }
+
+    @Override
+    public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) {
+        // The source pops on water contact: replace the plant, do not waterlog it or synthesize loot.
+        return fluid.is(FluidTags.WATER) && level.setBlock(pos, fluid.createLegacyBlock(), Block.UPDATE_ALL);
     }
 
     private static Identifier soil(String path) {

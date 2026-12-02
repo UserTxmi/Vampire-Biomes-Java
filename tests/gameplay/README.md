@@ -452,6 +452,12 @@ One Red Spider Lilly crafts one Red Dye in Survival. The native crafting and unl
 
 The first integration and `server-red.xml` reproduction failed only the existing Gothic Candlestick particle fixture: the tested position was Obsidian rather than the candlestick. After giving that test a dedicated structure, the final run passed **233/233 Python checks, 385/385 server GameTests, and all 14 existing client smoke markers**. All 383 previous server cases were retained. The JAR adds exactly the recipe and its unlock advancement; all 1,199 prior resources and all other JAR entries are byte-identical. Local JAR: `build/manual/feature-toolkit-assisted-port/35-spider-lilly-dye/vampirebiomes-0.1.0.jar`; SHA-256: `a04f6431016f3ccf8e87a24592771a76faa2de61a47a668fd9ae5136390a8757`. One recipe earns catalog credit. No publication.
 
+## Batch 36 Spider Lilly water contact
+
+`vampirebiomes:port_spider_lilly_water` verifies that horizontal flowing, non-source water replaces Red Spider Lilly on Dirt and Profane Grass. The two supports and adjacent water sources remain, and an isolated dry control stays intact. The original block declares `on_liquid_touches: popped` for water; that is static source evidence, not a Bedrock runtime observation. Buckets, underwater placement, lava, drops, potting, and natural generation were not verified.
+
+The supplied run passed **235/235 Python checks, 386/386 server GameTests, and all 14 existing client smoke markers**. All 385 prior server cases were retained; the client checks are preservation, not Lilly water coverage. The JAR changes only `NativeSpiderLillyBlock.class`; all 1,201 asset and data entries are byte-identical. Local JAR: `build/manual/feature-toolkit-assisted-port/36-spider-lilly-water/vampirebiomes-0.1.0.jar`; SHA-256: `88cc1c331e2c1ac472972d46600b7c93b99a25ed41fc1b9ba47b6fdf84505610`. No additional catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

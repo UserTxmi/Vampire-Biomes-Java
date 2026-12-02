@@ -194,4 +194,6 @@ Batch 34 adds [Red Spider Lilly](tests/gameplay/README.md#batch-34-red-spider-li
 
 Batch 35 adds [Red Dye from Red Spider Lilly](tests/gameplay/README.md#batch-35-spider-lilly-dye): one flower yields one dye and unlocks the recipe when obtained. The final run passed 233 Python checks, 385 server GameTests, and 14 existing client smoke checks. One recipe earns catalog credit; no publication.
 
+Batch 36 adds [flowing-water contact for Red Spider Lilly](tests/gameplay/README.md#batch-36-spider-lilly-water-contact). All 235 Python checks, 386 server GameTests, and 14 existing client smoke markers passed. Only one class changed in the production JAR; no assets, data, or catalog credit changed.
+
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

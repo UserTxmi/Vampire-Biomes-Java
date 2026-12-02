@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -31,6 +32,55 @@ public final class NativeSpiderLillyTests implements ModInitializer {
         Registry.register(BuiltInRegistries.TEST_FUNCTION,
                 Identifier.fromNamespaceAndPath("vampirebiomes", "port_spider_lilly_placement"),
                 NativeSpiderLillyTests::placement);
+        Registry.register(BuiltInRegistries.TEST_FUNCTION,
+                Identifier.fromNamespaceAndPath("vampirebiomes", "port_spider_lilly_water"),
+                NativeSpiderLillyTests::water);
+    }
+
+    private record Channel(BlockPos target, Block initial, Block soil, boolean flooded, Block expected) {}
+
+    private static void water(GameTestHelper test) {
+        var flower = block(test, NAME);
+        var channels = List.of(
+                new Channel(POS.north(3), flower, Blocks.DIRT, true, Blocks.WATER),
+                new Channel(POS, flower, block(test, "profane_grass"), true, Blocks.WATER),
+                new Channel(POS.south(3), flower, Blocks.DIRT, false, flower));
+        for (var channel : channels) {
+            var target = channel.target();
+            var source = target.east();
+            test.setBlock(target.below(), channel.soil());
+            test.setBlock(source.below(), Blocks.STONE);
+            for (var cell : List.of(target, source)) {
+                test.setBlock(cell.north(), Blocks.STONE);
+                test.setBlock(cell.south(), Blocks.STONE);
+            }
+            test.setBlock(target.west(), Blocks.STONE);
+            test.setBlock(source.east(), Blocks.STONE);
+            test.setBlock(source, Blocks.AIR);
+            test.setBlock(target, channel.initial());
+        }
+        test.runAtTickTime(6, () -> {
+            for (var channel : channels) {
+                test.assertBlockPresent(channel.initial(), channel.target());
+                if (channel.flooded()) test.setBlock(channel.target().east(), Blocks.WATER);
+            }
+        });
+        test.runAtTickTime(18, () -> {
+            for (var channel : channels) {
+                var target = channel.target();
+                test.assertBlockPresent(channel.expected(), target);
+                test.assertBlockPresent(channel.soil(), target.below());
+                var fluid = test.getLevel().getFluidState(test.absolutePos(target));
+                var source = test.getLevel().getFluidState(test.absolutePos(target.east()));
+                if (channel.flooded()) {
+                    test.assertTrue(fluid.is(FluidTags.WATER) && !fluid.isSource(), "expected flowing water at " + target);
+                    test.assertTrue(source.is(FluidTags.WATER) && source.isSource(), "adjacent source must remain at " + target.east());
+                } else {
+                    test.assertTrue(fluid.isEmpty() && source.isEmpty(), "dry control must stay dry at " + target);
+                }
+            }
+            test.succeed();
+        });
     }
 
     private static void placement(GameTestHelper test) {

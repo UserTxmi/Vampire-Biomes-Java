@@ -63,7 +63,7 @@ agreed check scope, not from the resulting log alone.
 }
 ```
 
-Each check needs a chronological `attempts` list; the last attempt must exit
+Each applicable check needs a chronological `attempts` list; the last attempt must exit
 zero and meet the check's evidence requirements. Earlier failed/partial
 attempts stay in the manifest. Every attempt needs at least one of `stdout`,
 `stderr`, or `results`; keep all available evidence. The Python log must have
@@ -75,6 +75,14 @@ provide captured stdout and record the observed result for the bounded family;
 only `complete` qualifies, and a top-level JSON status of `partial`, `failed`,
 or `error` in stdout vetoes closeout. Record unsupported findings in
 `limitations`; don't label an incomplete required run `complete`.
+
+If a block has only Bedrock's built-in `minecraft:geometry.cross` and no
+permutations, there is no custom geometry to export. For this case only, set
+`"export-family": {"not_applicable": {"source_member": "<archive block JSON path>"}}`.
+The member must be in `source_members`; the CLI reads that block definition
+from the original archive and records the verified geometry. Do not supply
+`attempts` together with `not_applicable` or use the exception for a partial
+export. The family report and all native checks are still required.
 
 Use `[]` for no limitations or for an unused output category; at least one
 output record is required. For emitted results, say whether the output was

@@ -202,6 +202,21 @@ def check_record(root, name, spec):
     return {'attempts': attempts, **observed}
 
 
+def builtin_cross_export(root, source, members, spec):
+    require('attempts' not in spec, 'export-family: non-applicability cannot replace recorded attempts')
+    member = label(field(field(spec, 'not_applicable'), 'source_member'), 'export-family.source_member')
+    require(member in members, 'export-family: non-applicability requires a recorded source member')
+    geometry = 'minecraft:geometry.cross'
+    error = 'export-family: source must declare only built-in cross geometry'
+    with ZipFile(root / source) as archive:
+        try:
+            block = json.loads(archive.read(member))['minecraft:block']
+            require(block['components']['minecraft:geometry'] == geometry and not block.get('permutations'), error)
+        except (KeyError, TypeError, AttributeError, ValueError) as exc:
+            raise ValueError(error) from exc
+    return {'not_applicable': {'source_member': member, 'geometry': geometry}}
+
+
 def assemble(inputs):
     spec = json.loads(inputs.read_text(encoding='utf-8-sig'))
     root = inputs.resolve().parent
@@ -214,7 +229,14 @@ def assemble(inputs):
     manifest['resource_delta'] = resource_delta(before, after)
     manifest['outputs'] = output_records(root, field(spec, 'outputs'))
     checks = field(spec, 'checks')
-    manifest['checks'] = {name: check_record(root, name, field(checks, name)) for name in CHECKS}
+    manifest['checks'] = {}
+    for name in CHECKS:
+        check = field(checks, name)
+        if name == 'export-family' and isinstance(check, dict) and 'not_applicable' in check:
+            record = builtin_cross_export(root, manifest['source']['path'], members, check)
+        else:
+            record = check_record(root, name, check)
+        manifest['checks'][name] = record
     return {'status': 'closed', **manifest}
 
 

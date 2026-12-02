@@ -211,6 +211,42 @@ class BatchEvidenceTests(unittest.TestCase):
         self.write('report.json', '{}')
         self.reject('checks.export-family.attempts must be a nonempty list')
 
+    def builtin_cross(self):
+        member = 'Example BP/blocks/example.json'
+        self.source_block = {'minecraft:block': {'description': {'identifier': 'vampirebiomes:example'},
+                                                 'components': {'minecraft:geometry': 'minecraft:geometry.cross'}}}
+        self.write_zip('source.mcaddon', {member: json.dumps(self.source_block)})
+        self.spec['source_members'] = [member]
+        self.spec['checks']['export-family'] = {'not_applicable': {'source_member': member}}
+        return member
+
+    def test_allows_non_exportable_builtin_cross_from_archive(self):
+        member = self.builtin_cross()
+        result = self.run_cli()
+        self.assertEqual((result.returncode, result.stderr), (0, ''))
+        data = json.loads(result.stdout)
+        self.assertEqual(data['status'], 'closed')
+        self.assertEqual(data['checks']['export-family'], {'not_applicable': {
+            'source_member': member, 'geometry': 'minecraft:geometry.cross',
+        }})
+        self.assertEqual(result.stdout, json.dumps(data, indent=2, sort_keys=True) + '\n')
+
+    def test_refuses_export_exception_without_builtin_source_or_with_attempts(self):
+        member = self.builtin_cross()
+        self.spec['checks']['export-family']['not_applicable']['source_member'] = 'unrecorded.json'
+        self.reject('export-family: non-applicability requires a recorded source member')
+        self.spec['checks']['export-family']['not_applicable']['source_member'] = member
+        block = self.source_block['minecraft:block']
+        block['components']['minecraft:geometry'] = 'geometry.custom'
+        self.write_zip('source.mcaddon', {member: json.dumps(self.source_block)})
+        self.reject('export-family: source must declare only built-in cross geometry')
+        block['components']['minecraft:geometry'] = 'minecraft:geometry.cross'
+        block['permutations'] = [{'components': {'minecraft:geometry': {'identifier': 'geometry.custom'}}}]
+        self.write_zip('source.mcaddon', {member: json.dumps(self.source_block)})
+        self.reject('export-family: source must declare only built-in cross geometry')
+        self.spec['checks']['export-family']['attempts'] = [{'result': 'partial'}]
+        self.reject('export-family: non-applicability cannot replace recorded attempts')
+
     def test_refuses_invalid_candidate(self):
         self.write('candidate.jar', 'not a zip')
         self.reject('invalid ZIP: candidate.jar')

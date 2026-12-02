@@ -202,18 +202,44 @@ def check_record(root, name, spec):
     return {'attempts': attempts, **observed}
 
 
-def builtin_cross_export(root, source, members, spec):
+def recipe_export_exception(document, member, delta):
+    error = 'export-family: source must declare a shapeless crafting recipe'
+    try:
+        recipe = document['minecraft:recipe_shapeless']
+        identifier = recipe['description']['identifier']
+        require(isinstance(identifier, str) and re.fullmatch(r'[a-z0-9_.-]+:[a-z0-9_./-]+', identifier)
+                and isinstance(recipe['tags'], list) and 'crafting_table' in recipe['tags']
+                and isinstance(recipe['ingredients'], list) and recipe['ingredients']
+                and isinstance(recipe['result'], dict) and recipe['result'], error)
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(error) from exc
+    namespace, path = identifier.split(':')
+    prefix = f'data/{namespace}'
+    allowed = {f'{prefix}/recipe/{path}.json', f'{prefix}/advancement/recipes/misc/{path}.json'}
+    require(f'{prefix}/recipe/{path}.json' in delta['added'] and delta['added'].keys() <= allowed
+            and not delta['changed'] and not delta['removed'],
+            'export-family: recipe exception requires a matching recipe-only resource delta')
+    return {'source_member': member, 'kind': 'recipe', 'recipe_id': identifier}
+
+
+def export_exception(root, source, members, spec, delta):
     require('attempts' not in spec, 'export-family: non-applicability cannot replace recorded attempts')
-    member = label(field(field(spec, 'not_applicable'), 'source_member'), 'export-family.source_member')
+    exception = field(spec, 'not_applicable')
+    member = label(field(exception, 'source_member'), 'export-family.source_member')
     require(member in members, 'export-family: non-applicability requires a recorded source member')
+    kind = exception.get('kind', 'built_in_cross')
+    require(kind in ('built_in_cross', 'recipe'), 'export-family: unknown non-applicability kind')
+    with ZipFile(root / source) as archive:
+        document = json.loads(archive.read(member))
+    if kind == 'recipe':
+        return {'not_applicable': recipe_export_exception(document, member, delta)}
     geometry = 'minecraft:geometry.cross'
     error = 'export-family: source must declare only built-in cross geometry'
-    with ZipFile(root / source) as archive:
-        try:
-            block = json.loads(archive.read(member))['minecraft:block']
-            require(block['components']['minecraft:geometry'] == geometry and not block.get('permutations'), error)
-        except (KeyError, TypeError, AttributeError, ValueError) as exc:
-            raise ValueError(error) from exc
+    try:
+        block = document['minecraft:block']
+        require(block['components']['minecraft:geometry'] == geometry and not block.get('permutations'), error)
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(error) from exc
     return {'not_applicable': {'source_member': member, 'geometry': geometry}}
 
 
@@ -233,7 +259,7 @@ def assemble(inputs):
     for name in CHECKS:
         check = field(checks, name)
         if name == 'export-family' and isinstance(check, dict) and 'not_applicable' in check:
-            record = builtin_cross_export(root, manifest['source']['path'], members, check)
+            record = export_exception(root, manifest['source']['path'], members, check, manifest['resource_delta'])
         else:
             record = check_record(root, name, check)
         manifest['checks'][name] = record

@@ -82,7 +82,12 @@ permutations, there is no custom geometry to export. For this case only, set
 The member must be in `source_members`; the CLI reads that block definition
 from the original archive and records the verified geometry. Do not supply
 `attempts` together with `not_applicable` or use the exception for a partial
-export. The family report and all native checks are still required.
+export. For a new shapeless crafting recipe with no other resource changes, use
+`"export-family": {"not_applicable": {"kind": "recipe", "source_member": "<archive recipe JSON path>"}}`.
+The CLI reads the recipe ID from that recorded Bedrock member and requires a
+matching added Java recipe, optionally with its `misc` unlock advancement.
+Unrelated resource additions, changes, and removals disqualify this exception.
+The family report and all native checks are still required.
 
 Use `[]` for no limitations or for an unused output category; at least one
 output record is required. For emitted results, say whether the output was

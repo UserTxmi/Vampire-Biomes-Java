@@ -247,6 +247,39 @@ class BatchEvidenceTests(unittest.TestCase):
         self.spec['checks']['export-family']['attempts'] = [{'result': 'partial'}]
         self.reject('export-family: non-applicability cannot replace recorded attempts')
 
+    def recipe_only_export(self):
+        member = 'Example BP/recipes/example.json'
+        recipe = {'description': {'identifier': 'vampirebiomes:example'}, 'tags': ['crafting_table'],
+                  'ingredients': [{'item': 'minecraft:poppy'}], 'result': {'item': 'minecraft:red_dye'}}
+        self.write_zip('source.mcaddon', {member: json.dumps({'minecraft:recipe_shapeless': recipe})})
+        self.spec['source_members'] = [member]
+        self.spec['checks']['export-family'] = {'not_applicable': {'source_member': member, 'kind': 'recipe'}}
+        self.write_zip('baseline.jar', {'example.class': 'old'})
+        self.write_zip('candidate.jar', {'example.class': 'old', RECIPE: '{}',
+                                         'data/vampirebiomes/advancement/recipes/misc/example.json': '{}'})
+        return member
+
+    def test_allows_source_backed_recipe_only_export_exception(self):
+        member = self.recipe_only_export()
+        result = self.run_cli()
+        self.assertEqual((result.returncode, result.stderr), (0, ''))
+        data = json.loads(result.stdout)
+        self.assertEqual(data['status'], 'closed')
+        self.assertEqual(data['checks']['export-family'], {'not_applicable': {
+            'source_member': member, 'kind': 'recipe', 'recipe_id': 'vampirebiomes:example',
+        }})
+        self.assertEqual(result.stdout, json.dumps(data, indent=2, sort_keys=True) + '\n')
+
+    def test_refuses_recipe_exception_for_unrelated_delta_or_invalid_source(self):
+        member = self.recipe_only_export()
+        self.write_zip('candidate.jar', {'example.class': 'old', RECIPE: '{}', 'assets/model.json': '{}'})
+        self.reject('export-family: recipe exception requires a matching recipe-only resource delta')
+        self.write_zip('candidate.jar', {'example.class': 'old', RECIPE: '{}'})
+        self.write_zip('source.mcaddon', {member: '{"minecraft:recipe_shapeless": {}}'})
+        self.reject('export-family: source must declare a shapeless crafting recipe')
+        self.spec['checks']['export-family']['attempts'] = [{'result': 'partial'}]
+        self.reject('export-family: non-applicability cannot replace recorded attempts')
+
     def test_refuses_invalid_candidate(self):
         self.write('candidate.jar', 'not a zip')
         self.reject('invalid ZIP: candidate.jar')

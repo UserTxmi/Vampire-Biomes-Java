@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "vampirebiomes:port_animated_plant_break_water",
+  "max_ticks": 25,
+  "setup_ticks": 1,
+  "structure": "vampirebiomes:profane_ground_fixture"
+}

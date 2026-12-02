@@ -188,4 +188,6 @@ Batch 31 adds [native paired placement for Eye Tall Plant and Soul Plant and liv
 
 Batch 32 adds [Eye Tall Plant and Soul Plant inventory presentation](tests/gameplay/README.md#batch-32-animated-plant-inventory): two source-backed GUI icons and item/block names in four locales. All 226 Python checks and 381 server GameTests passed, as did the live inventory and atlas smoke checks. The local JAR adds nine resources and changes or removes none. No catalog credit or publication.
 
+Batch 33 adds [flowing-water cleanup for Eye Tall Plant and Soul Plant](tests/gameplay/README.md#batch-33-animated-plant-water-contact). All 226 Python checks, 382 server GameTests, and 14 client smoke checks passed. The production JAR changes one class and no assets or data. No catalog credit or publication.
+
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

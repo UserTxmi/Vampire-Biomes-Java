@@ -434,6 +434,12 @@ The native items now use flat GUI models: Eye Tall Plant shares its source-backe
 
 The integrated run passed **226/226 Python checks** and **381/381 server GameTests**, including both existing native plant cases. Compared with Batch 31, the JAR adds exactly nine resources (two item definitions, two item models, one Soul PNG, and four locale files); all 1,181 prior resource entries are unchanged and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/32-plant-inventory/vampirebiomes-0.1.0.jar`; SHA-256: `afcb42a868199068a81783dcc1dc4b63d0b76decc5c356f402f1776539d5c3a7`. No catalog credit or publication.
 
+## Batch 33 animated plant water contact
+
+`vampirebiomes:port_animated_plant_break_water` verifies both pairs stay intact while dry. When horizontal flowing, non-source water reaches the lower half, water replaces it and the upper half clears; the Dirt support and adjacent water remain. The original Bedrock block definitions statically declare `on_liquid_touches: popped` for water. This is not a Bedrock runtime observation and does not verify upper-half first contact, bucket interaction, underwater placement, lava, or drops.
+
+**226/226 Python checks, 382/382 server GameTests, and all 14 client smoke markers** passed. All 381 previous server cases and 14 previous client markers were retained; the client checks preserve inventory presentation and atlas timing, not water behavior. All 1,190 `assets/` and `data/` entries are byte-identical to Batch 32. The only changed JAR entry is `NativeAnimatedTallPlantFamily.class`. Local JAR: `build/manual/feature-toolkit-assisted-port/33-plant-water/vampirebiomes-0.1.0.jar`; SHA-256: `13138b11a91e2c765d12aea66b0feef02ddc58c6bd263a7c1e864928439c25f5`. No catalog credit or publication.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

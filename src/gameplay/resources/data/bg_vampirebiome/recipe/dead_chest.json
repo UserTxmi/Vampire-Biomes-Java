@@ -1,0 +1,17 @@
+{
+  "category": "misc",
+  "key": {
+    "A": "bg_vampirebiome:dead_planks",
+    "C": "minecraft:chest"
+  },
+  "pattern": [
+    "AAA",
+    "ACA",
+    "AAA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bg_vampirebiome:dead_chest"
+  },
+  "type": "minecraft:crafting_shaped"
+}

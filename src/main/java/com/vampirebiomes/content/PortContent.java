@@ -154,12 +154,14 @@ public final class PortContent {
                         .strength(0.5F).noOcclusion().mapColor(MapColor.TERRACOTTA_BROWN)
                         .overrideDescription(potDescription),
                 new Item.Properties().overrideDescription(potDescription));
-        var chestDescription = "block.vampirebiomes.profane_chest";
-        var chest = registerBlock("profane_chest", ProfaneChestBlock::new, BlockBehaviour.Properties.of()
-                        .strength(2.5F).sound(SoundType.WOOD).noOcclusion().mapColor(MapColor.TERRACOTTA_RED)
-                        .overrideDescription(chestDescription),
-                new Item.Properties().overrideDescription(chestDescription));
-        ProfaneChestBlock.registerEntityType(chest);
+        for (var name : new String[] {"profane_chest", "dead_chest", "plasmatic_chest"}) {
+            var chestDescription = "block.vampirebiomes." + name;
+            var chest = registerBlock(name, ProfaneChestBlock::new, BlockBehaviour.Properties.of()
+                            .strength(2.5F).sound(SoundType.WOOD).noOcclusion().mapColor(MapColor.TERRACOTTA_RED)
+                            .overrideDescription(chestDescription),
+                    new Item.Properties().overrideDescription(chestDescription));
+            ProfaneChestBlock.registerEntityType(chest);
+        }
         registerBlock("ritual_altar", RitualAltarBlock::new, BlockBehaviour.Properties.of().noOcclusion());
         var flyingBatScroll = ResourceKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath(NAMESPACE, "ritual_scroll_flying_bat"));

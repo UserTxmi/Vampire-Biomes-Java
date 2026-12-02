@@ -15,7 +15,7 @@ GAMEPLAY_TOOL_TAGS = {
     'pickaxe': ('mossy_rocks_slab', 'rocks_slab', 'rocks_stair', 'mossy_rocks_stair', 'rocks_wall', 'mossy_rocks_wall',
                 'plasmatic_bricks_slab', 'plasmatic_bricks_stair', 'plasmatic_bricks_wall'),
     'shovel': ('profane_dirt', 'profane_dirt_bones', 'vampire_path', 'profane_grass', 'dead_dirt', 'dead_grass',
-               'plasmatic_grass'),
+               'plasmatic_grass', 'dead_dirt_bones'),
 }
 VANILLA_INGREDIENTS = {'minecraft:bone', 'minecraft:cobblestone', 'minecraft:moss_block'}
 # Bedrock netherbrick is the individual brick; nether_brick there is the block.

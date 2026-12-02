@@ -472,6 +472,14 @@ The grouped port adds Dead Flower, Despair Flower, and Midnight Flower; Lost Pla
 
 Job 24 passed **241/241 Python checks (63.498 s), 395/395 server GameTests, and all 15 existing client smoke markers**. All 386 prior server cases remained, with nine added. The integration receipt spans 119 s; Gradle reported 51 s. Those durations are not additive. The production JAR adds 47 resources (33 assets and 14 recipe/advancement files) and four classes, changes three class entries, and removes nothing. All 1,201 prior resources are byte-identical. Local JAR: `build/manual/feature-toolkit-assisted-port/38-flora-and-dyes/vampirebiomes-0.1.0.jar`; SHA-256: `c3260a0059bc40c8eccfd9d5b4aadcb5ab1f192a4fdc6aacdb0cc8b4ec45ad74`. Credit: five blocks and seven recipes, with no separate BlockItem or natural-generation credit.
 
+## Batch 39 chests and bone soils
+
+Dead and Plasmatic Chests each have a same-ID BlockItem and an independent 27-slot menu. The native cases cover Survival placement and facing in four directions, one-item consumption, adjacent chests staying separate, and exact inventory transfer. A native structure serialization round trip preserves facing, block-entity identity and inventory; this is not a server restart. Seeded loot, lid animation, and new live chest rendering were not verified. The two shaped recipes and their unlock advancements were checked against the archive **statically only**; crafting, consumption, and unlock were not exercised at runtime.
+
+The bone-soil case compares new Dead Dirt with Bones with the existing Profane variant: Survival placement and item consumption, full-cube outline and collision, light dampening 4, explosion resistance 0.65, shovel tagging, hand and six shovel break-progress checks, and support for Red Spider Lilly. It does not verify loot or natural generation.
+
+Job 26 passed **243/243 Python checks (26.122 s), 398/398 server GameTests, and all 15 existing client markers**. The three new cases retain all 395 prior server cases. Integration elapsed 83 s; Gradle reported 52 s. Compared with Batch 38, the JAR adds 28 resources and one class, changes the shared shovel tag and nine classes, and removes nothing. Local JAR: `build/manual/feature-toolkit-assisted-port/39-chests-and-bone-soils/vampirebiomes-0.1.0.jar`; SHA-256: `a791efe4497ef5ac6ed6915f90b2009ae9dd5b0dfa4732b7c0295277bb282d9f`. Credit: three blocks, no separate BlockItems or recipes.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

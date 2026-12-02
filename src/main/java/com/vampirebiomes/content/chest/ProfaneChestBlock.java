@@ -1,5 +1,7 @@
 package com.vampirebiomes.content.chest;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,7 +36,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public final class ProfaneChestBlock extends BaseEntityBlock {
     private static final int SLOT_COUNT = 27;
-    private static BlockEntityType<ChestInventory> entityType;
+    private static final Map<Block, BlockEntityType<ChestInventory>> ENTITY_TYPES = new HashMap<>();
 
     public ProfaneChestBlock(Properties properties) {
         super(properties);
@@ -42,9 +44,9 @@ public final class ProfaneChestBlock extends BaseEntityBlock {
     }
 
     public static void registerEntityType(Block block) {
-        entityType = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath("bg_vampirebiome", "profane_chest"),
-                new BlockEntityType<>(ChestInventory::new, Set.of(block)));
+        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+        ENTITY_TYPES.put(block, Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id,
+                new BlockEntityType<>(ChestInventory::new, Set.of(block))));
     }
 
     @Override
@@ -88,7 +90,7 @@ public final class ProfaneChestBlock extends BaseEntityBlock {
         private NonNullList<ItemStack> items = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY);
 
         private ChestInventory(BlockPos pos, BlockState state) {
-            super(entityType, pos, state);
+            super(ENTITY_TYPES.get(state.getBlock()), pos, state);
         }
 
         @Override
@@ -108,7 +110,7 @@ public final class ProfaneChestBlock extends BaseEntityBlock {
 
         @Override
         protected Component getDefaultName() {
-            return Component.translatable("block.vampirebiomes.profane_chest");
+            return getBlockState().getBlock().getName();
         }
 
         @Override

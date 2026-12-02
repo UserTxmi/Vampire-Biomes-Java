@@ -1,0 +1,17 @@
+{
+  "category": "misc",
+  "key": {
+    "A": "bg_vampirebiome:plasmatic_planks",
+    "C": "minecraft:gold_ingot"
+  },
+  "pattern": [
+    "AAA",
+    "ACA",
+    "AAA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bg_vampirebiome:plasmatic_chest"
+  },
+  "type": "minecraft:crafting_shaped"
+}

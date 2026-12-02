@@ -1,5 +1,6 @@
 package com.vampirebiomes.content.ground;
 
+import com.vampirebiomes.content.NativeBoneSoils;
 import java.util.Set;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -49,6 +50,7 @@ public final class ProfaneGround {
             Identifier.fromNamespaceAndPath(NAMESPACE, "profane_dirt_bones"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "profane_grass"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "dead_dirt"),
+            Identifier.fromNamespaceAndPath(NAMESPACE, "dead_dirt_bones"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "dead_grass"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "plasmatic_grass"),
             Identifier.fromNamespaceAndPath(NAMESPACE, "vampire_path"),
@@ -64,6 +66,7 @@ public final class ProfaneGround {
         ((GroundBlock) dirt.getBlock()).setShovelTarget(path.getBlock());
         var deadDirt = register("dead_dirt", properties -> new GroundBlock(properties.mapColor(MapColor.TERRACOTTA_BROWN)));
         ((GroundBlock) deadDirt.getBlock()).setShovelTarget(path.getBlock());
+        var deadBones = register("dead_dirt_bones", NativeBoneSoils::new);
         var grass = register("profane_grass", properties -> new GrassSoilBlock(
                 properties.mapColor(MapColor.TERRACOTTA_BROWN).sound(SoundType.GRASS), dirt.getBlock()));
         var deadGrass = register("dead_grass", properties -> new GrassSoilBlock(
@@ -78,6 +81,7 @@ public final class ProfaneGround {
             output.accept(path);
             output.accept(grass);
             output.accept(deadDirt);
+            output.accept(deadBones);
             output.accept(deadGrass);
             output.accept(plasmaticGrass);
         });

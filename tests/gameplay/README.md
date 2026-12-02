@@ -426,7 +426,13 @@ Eye Tall Plant and Soul Plant now place as native dry pairs in Survival. A succe
 
 Job 42’s Python run passed; local discovery found 203 content tests, but the original execution log was unavailable to confirm the job count. The client initially used the wrong atlas key; Job 43 corrected the lookup and passed **381/381 server GameTests** and the live atlas check. It checks four source-selected sprites: Eye lower is static, Eye upper cycles seven frames at four ticks each, and each Soul half cycles 32 frames at three ticks each. This verifies live atlas timing, not rendered plants in a world or framebuffer pixels.
 
-Compared with Batch 30, the only resource additions are `assets/bg_vampirebiome/blockstates/eye_tall_plant.json` and `assets/bg_vampirebiome/blockstates/soul_plant.json`. All 1,179 prior `assets/` and `data/` files are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/31-animated-tall-plants/vampirebiomes-0.1.0.jar`; SHA-256: `2abc1a3098397f5547e3fd1c15914625107411303c278e2b19407127d62382d0`. No catalog credit. Development is paused after this batch.
+Compared with Batch 30, the only resource additions are `assets/bg_vampirebiome/blockstates/eye_tall_plant.json` and `assets/bg_vampirebiome/blockstates/soul_plant.json`. All 1,179 prior `assets/` and `data/` files are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/31-animated-tall-plants/vampirebiomes-0.1.0.jar`; SHA-256: `2abc1a3098397f5547e3fd1c15914625107411303c278e2b19407127d62382d0`. No catalog credit.
+
+## Batch 32 animated plant inventory
+
+The native items now use flat GUI models: Eye Tall Plant shares its source-backed seven-frame upper-block atlas sprite; Soul Plant uses its separate static source inventory sprite. The Runic Blocks client smoke verified two submitted GUI models (162 quads), both sprite bindings, distinct `en_us` item and block translation keys, and the existing live atlas cycles. Python checked the original asset bindings and four locales. This does not verify framebuffer pixels, in-world animation, wet placement, drops, special interactions, or natural generation.
+
+The integrated run passed **226/226 Python checks** and **381/381 server GameTests**, including both existing native plant cases. Compared with Batch 31, the JAR adds exactly nine resources (two item definitions, two item models, one Soul PNG, and four locale files); all 1,181 prior resource entries are unchanged and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/32-plant-inventory/vampirebiomes-0.1.0.jar`; SHA-256: `afcb42a868199068a81783dcc1dc4b63d0b76decc5c356f402f1776539d5c3a7`. No catalog credit or publication.
 
 ## Vampire Hunter automated client smoke
 

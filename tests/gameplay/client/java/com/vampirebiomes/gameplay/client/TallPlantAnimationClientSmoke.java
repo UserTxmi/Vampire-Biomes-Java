@@ -3,6 +3,7 @@ package com.vampirebiomes.gameplay.client;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -14,16 +15,31 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.zip.ZipFile;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.AtlasIds;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
-/** Checks the live blocks atlas even when no plant block is registered. */
+/** Checks archive-backed atlas animation and registered plant inventory rendering. */
 final class TallPlantAnimationClientSmoke {
     private static final String NS = "bg_vampirebiome";
     private record Binding(String name, String definition, boolean upper, boolean animated) {}
     private record Cycle(Identifier sprite, Object state, int frames, int ticks, int start) {}
+    private record Inventory(String name, String nativeTexture, Identifier atlas, boolean animated) {}
+    private static final List<Inventory> INVENTORY = List.of(
+            new Inventory("eye_tall_plant", "block/batch_tall_plant_eye_tall_plant_upper", AtlasIds.BLOCKS, true),
+            new Inventory("soul_plant", "item/soul_plant", AtlasIds.ITEMS, false));
     private static final List<Binding> BINDINGS = List.of(
             new Binding("eye_tall_plant", "nature/eye_plant.json", false, false),
             new Binding("eye_tall_plant", "nature/eye_plant.json", true, true),
@@ -101,11 +117,92 @@ final class TallPlantAnimationClientSmoke {
                             cycle.sprite() + ": incorrect live frame at atlas tick " + tick);
                 }
             }
+            checkInventory(client, zip, bp, rp);
             System.out.println("Tall plant animation client smoke PASS: 4 archive-selected atlas sprites; "
                     + "Eye lower static, Eye upper 7 frames at 4 ticks, Soul lower/upper 32 frames at 3 ticks; live atlas cycles checked");
         } catch (IOException | NoSuchAlgorithmException | ReflectiveOperationException e) {
             throw new AssertionError("Tall plant animation client smoke could not inspect the archive or 26.3 atlas", e);
         }
+    }
+
+    private static void checkInventory(Minecraft client, ZipFile zip, String bp, String rp)
+            throws IOException, NoSuchAlgorithmException {
+        require("en_us".equals(client.getLanguageManager().getSelected()), "inventory label smoke requires en_us");
+        var itemAtlas = json(zip, rp + "/textures/item_texture.json").getAsJsonObject().getAsJsonObject("texture_data");
+        var english = new String(bytes(zip, rp + "/texts/en_US.lang"), StandardCharsets.UTF_8);
+        int count = 0;
+        for (var fixture : INVENTORY) {
+            var id = Identifier.fromNamespaceAndPath(NS, fixture.name());
+            var source = json(zip, bp + "/items/bg/nature/" + fixture.name() + ".json").getAsJsonObject()
+                    .getAsJsonObject("minecraft:item");
+            require(id.toString().equals(source.getAsJsonObject("description").get("identifier").getAsString()),
+                    id + ": wrong source item");
+            var icon = source.getAsJsonObject("components").getAsJsonObject("minecraft:icon")
+                    .getAsJsonObject("textures").get("default").getAsString();
+            var path = itemAtlas.getAsJsonObject(icon).get("textures").getAsString();
+            var png = bytes(zip, rp + "/" + path + ".png");
+            var spriteId = RunicBlocksClientSmoke.checkSpritePath(client, fixture.nativeTexture(),
+                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(png)));
+            var atlas = client.getAtlasManager().getAtlasOrThrow(fixture.atlas());
+            var sprite = atlas.getSprite(spriteId);
+            require(sprite != atlas.missingSprite() && sprite.contents().name().equals(spriteId)
+                            && sprite.isAnimated() == fixture.animated(), id + ": wrong live GUI sprite or animation");
+
+            var item = BuiltInRegistries.ITEM.getOptional(id).orElseThrow(() -> new AssertionError("Missing item " + id));
+            var block = BuiltInRegistries.BLOCK.getOptional(id).orElseThrow(() -> new AssertionError("Missing block " + id));
+            require(item instanceof BlockItem placer && placer.getBlock() == block && block.asItem() == item,
+                    id + ": GUI smoke requires the registered BlockItem");
+            var stack = new ItemStack(item);
+            // Registration gives these BlockItems their own item prefix, not the block prefix.
+            var suffix = NS + "." + fixture.name();
+            checkName(block.getName(), "block." + suffix, sourceName(english, "tile." + id + ".name"));
+            checkName(stack.getItemName(), "item." + suffix, sourceName(english, "item." + id));
+            count += checkGui(client, stack, sprite, id);
+        }
+        System.out.println("Tall plant inventory client smoke PASS: 2 submitted flat GUI models (" + count
+                + " quads), animated Eye upper atlas sprite, static Soul item sprite, source PNGs and distinct en_us keys");
+    }
+
+    private static String sourceName(String english, String key) {
+        var prefix = key + "=";
+        var matches = english.lines().filter(line -> line.startsWith(prefix)).toList();
+        require(matches.size() == 1, "expected one archive en_US label for " + key);
+        return matches.getFirst().substring(prefix.length());
+    }
+
+    private static void checkName(net.minecraft.network.chat.Component name, String key, String label) {
+        require(name.getContents() instanceof TranslatableContents contents && key.equals(contents.getKey()),
+                key + ": wrong registered translation key: " + name);
+        require(Language.getInstance().has(key) && label.equals(name.getString()),
+                key + ": expected en_us label " + label + ", got " + name.getString());
+    }
+
+    private static int checkGui(Minecraft client, ItemStack stack, TextureAtlasSprite sprite, Identifier id) {
+        var state = new ItemStackRenderState();
+        client.getItemModelResolver().updateForTopItem(state, stack, ItemDisplayContext.GUI, client.level, null, 0);
+        require(!state.isEmpty(), id + ": empty GUI item render state");
+        var quads = new ArrayList<BakedQuad>();
+        state.submit(new PoseStack(), new SubmitNodeStorage() {
+            @Override
+            public void submitItem(PoseStack pose, ItemDisplayContext context, int light, int overlay, int outline,
+                                   int[] tints, ItemQuads submitted, ItemStackRenderState.FoilType foil) {
+                require(context == ItemDisplayContext.GUI, id + ": wrong submitted display context");
+                quads.addAll(submitted.all());
+            }
+        }, 0, 0, 0);
+        boolean front = false, back = false;
+        for (var quad : quads) {
+            require(quad.materialInfo().sprite() == sprite, id + ": GUI quad used "
+                    + quad.materialInfo().sprite().contents().name() + " rather than the expected live atlas sprite");
+            front |= quad.direction() == Direction.SOUTH;
+            back |= quad.direction() == Direction.NORTH;
+            for (int i = 0; i < BakedQuad.VERTEX_COUNT; i++) {
+                require(Math.abs(quad.position(i).z() - 0.5F) <= 0.5F / 16F + 0.0001F,
+                        id + ": GUI model is not a flat generated icon");
+            }
+        }
+        require(front && back, id + ": GUI icon lacks a front or back face");
+        return quads.size();
     }
 
     private static Cycle cycle(SpriteContents sprite, List<?> liveStates, int frames, int ticks) throws ReflectiveOperationException {

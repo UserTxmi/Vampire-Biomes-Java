@@ -186,6 +186,6 @@ Batch 30 adds a [live wooden-trapdoor model check](tests/gameplay/README.md#batc
 
 Batch 31 adds [native paired placement for Eye Tall Plant and Soul Plant and live atlas timing checks](tests/gameplay/README.md#batch-31-animated-tall-plants). Job 43 passed 381/381 server GameTests. The client verified atlas animation timing, not in-world animation or framebuffer parity. No catalog credit.
 
-Development is paused after Batch 31 at the user’s request.
+Batch 32 adds [Eye Tall Plant and Soul Plant inventory presentation](tests/gameplay/README.md#batch-32-animated-plant-inventory): two source-backed GUI icons and item/block names in four locales. All 226 Python checks and 381 server GameTests passed, as did the live inventory and atlas smoke checks. The local JAR adds nine resources and changes or removes none. No catalog credit or publication.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

@@ -43,6 +43,7 @@
       "com.vampirebiomes.gameplay.test.PortLogGameTests",
       "com.vampirebiomes.gameplay.test.NativeAnimatedTallPlantTests",
       "com.vampirebiomes.gameplay.test.NativeSpiderLillyTests",
+      "com.vampirebiomes.gameplay.test.SpiderLillyDyeTests",
       "com.vampirebiomes.gameplay.test.NativeAnimatedPlantBreakTests",
       "com.vampirebiomes.gameplay.test.FoliageGameTests",
       "com.vampirebiomes.gameplay.test.BlackRootsGameTests",

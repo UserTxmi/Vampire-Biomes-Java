@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_spider_lilly": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "bg_vampirebiome:red_spider_lilly"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "bg_vampirebiome:red_dye_from_spider_lilly"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_spider_lilly",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "bg_vampirebiome:red_dye_from_spider_lilly"
+    ]
+  }
+}

@@ -446,6 +446,12 @@ The same-ID BlockItem places Red Spider Lilly on tested Rooted Dirt, Profane Gra
 
 **228/228 Python checks, 383/383 server GameTests, and 14/14 existing client smoke markers** passed. All 382 Batch 33 server cases and all 14 client markers remained. The JAR adds nine assets; all 1,190 prior asset/data entries are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/34-spider-lilly/vampirebiomes-0.1.0.jar`; SHA-256: `388573d13f1115e777d2a87f3aff9d0818bc2d9cc36f9218c014428eeda24d2c`. Credit: one block, no separate item or other catalog entry.
 
+## Batch 35 Spider Lilly dye
+
+One Red Spider Lilly crafts one Red Dye in Survival. The native crafting and unlock cases verify ingredient consumption, the flower-only recipe-book unlock, rejection of wrong inputs, and preservation of existing red-dye recipes. Toolkit's scoped recipe report identified the source, but conversion emitted nothing: the unlock item was unresolved, and including the original same-ID block and replacement item also triggered duplicate-ID diagnostics ([Toolkit #20](https://github.com/UserTxmi/Bedrock-Port-Toolkit/issues/20)). The Java recipe and advancement were written manually; model export does not apply.
+
+The first integration and `server-red.xml` reproduction failed only the existing Gothic Candlestick particle fixture: the tested position was Obsidian rather than the candlestick. After giving that test a dedicated structure, the final run passed **233/233 Python checks, 385/385 server GameTests, and all 14 existing client smoke markers**. All 383 previous server cases were retained. The JAR adds exactly the recipe and its unlock advancement; all 1,199 prior resources and all other JAR entries are byte-identical. Local JAR: `build/manual/feature-toolkit-assisted-port/35-spider-lilly-dye/vampirebiomes-0.1.0.jar`; SHA-256: `a04f6431016f3ccf8e87a24592771a76faa2de61a47a668fd9ae5136390a8757`. One recipe earns catalog credit. No publication.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

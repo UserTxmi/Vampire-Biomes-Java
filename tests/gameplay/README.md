@@ -466,6 +466,12 @@ The live client check observes synchronized player placement and verifies the fo
 
 **235/235 Python checks, 386/386 server GameTests, and 15/15 client smoke markers** passed. All Batch 36 server cases and 14 prior client markers were retained. The production JAR is byte-identical to Batch 36, with all 1,201 asset/data entries unchanged. Local JAR: `build/manual/feature-toolkit-assisted-port/37-spider-lilly-client/vampirebiomes-0.1.0.jar`; SHA-256: `88cc1c331e2c1ac472972d46600b7c93b99a25ed41fc1b9ba47b6fdf84505610`. No additional catalog credit.
 
+## Batch 38 flora and dyes
+
+The grouped port adds Dead Flower, Despair Flower, and Midnight Flower; Lost Plant and paired Tear Plant; and seven shapeless dye recipes with source-backed inventory unlocks. The native cases cover placement and support controls, understory water contact, Despair proximity, and Survival dye crafting and unlocks. The client run preserves existing smoke assertions; it adds no flora rendering or framebuffer claim. Tear reuses the existing static half assets. The scoped block report missed Tear's commented JSON ([Toolkit #9](https://github.com/UserTxmi/Bedrock-Port-Toolkit/issues/9)); the dye recipes were built from the archive, not Toolkit conversion output ([known issue #20](https://github.com/UserTxmi/Bedrock-Port-Toolkit/issues/20)). No fresh geometry export.
+
+Job 24 passed **241/241 Python checks (63.498 s), 395/395 server GameTests, and all 15 existing client smoke markers**. All 386 prior server cases remained, with nine added. The integration receipt spans 119 s; Gradle reported 51 s. Those durations are not additive. The production JAR adds 47 resources (33 assets and 14 recipe/advancement files) and four classes, changes three class entries, and removes nothing. All 1,201 prior resources are byte-identical. Local JAR: `build/manual/feature-toolkit-assisted-port/38-flora-and-dyes/vampirebiomes-0.1.0.jar`; SHA-256: `c3260a0059bc40c8eccfd9d5b4aadcb5ab1f192a4fdc6aacdb0cc8b4ec45ad74`. Credit: five blocks and seven recipes, with no separate BlockItem or natural-generation credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

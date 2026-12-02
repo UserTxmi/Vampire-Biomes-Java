@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "ambientocclusion": false,
+  "textures": {
+    "cross": "bg_vampirebiome:block/lost_plant"
+  }
+}

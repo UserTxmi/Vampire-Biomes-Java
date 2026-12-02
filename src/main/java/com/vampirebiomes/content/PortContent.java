@@ -190,6 +190,16 @@ public final class PortContent {
             registerBlock(name, NativeTrapdoorFamily::new, BlockBehaviour.Properties.of(),
                     NativeTrapdoorFamily.itemProperties());
         }
+        for (String flower : List.of("dead_flower", "midnight_flower")) {
+            registerBlock(flower, NativeUnderstoryFlowers::new,
+                    BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
+        }
+        registerBlock("despair_flower", DespairFlowerBlock::new,
+                BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
+        registerBlock("lost_plant", NativePlasmaticFlora::lost,
+                BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
+        registerBlock("tear_plant", NativePlasmaticFlora::tear,
+                BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
         registerBlock("red_spider_lilly", NativeSpiderLillyBlock::new,
                 BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
         registerBlock("eye_tall_plant", properties -> new NativeAnimatedTallPlantFamily(properties, false),

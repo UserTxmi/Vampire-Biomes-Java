@@ -66,21 +66,31 @@ public final class GothicCandlestickParticleTests implements ModInitializer {
         var channel = new EmbeddedChannel(connection);
         var players = level.getServer().getPlayerList();
         Runnable cleanup = () -> {
-            for (var pose : poses) test.setBlock(pose.pos(), Blocks.AIR);
+            for (var pose : poses) {
+                if (test.getBlockState(pose.pos()).is(block)) test.setBlock(pose.pos(), Blocks.AIR);
+            }
             if (players.getPlayers().contains(player)) players.remove(player);
             channel.finishAndReleaseAll();
         };
         try {
             players.placeNewPlayer(connection, player, CommonListenerCookie.createInitial(player.getGameProfile(), false));
             var stand = new BlockPos(8, 3, 14);
+            requireCell(test, stand.below());
+            requireCell(test, stand);
+            requireCell(test, stand.above());
             test.setBlock(stand.below(), Blocks.STONE);
             player.setPos(Vec3.atBottomCenterOf(test.absolutePos(stand)));
             for (int turn = 0; turn < FACINGS.size(); turn++) {
                 for (int amount = 0; amount < OFFSETS.size(); amount++) {
                     var pos = new BlockPos(2 + 3 * amount, 3, 2 + 3 * turn);
+                    requireCell(test, pos.below());
+                    requireCell(test, pos);
+                    requireCell(test, pos.above());
                     test.setBlock(pos.below(), Blocks.STONE);
-                    test.setBlock(pos, block.defaultBlockState().setValue(amountProperty, amount)
-                            .setValue(BlockStateProperties.HORIZONTAL_FACING, FACINGS.get(turn)).setValue(litProperty, true));
+                    var state = block.defaultBlockState().setValue(amountProperty, amount)
+                            .setValue(BlockStateProperties.HORIZONTAL_FACING, FACINGS.get(turn)).setValue(litProperty, true);
+                    test.setBlock(pos, state);
+                    test.assertBlockState(pos, state);
                     poses.add(new Pose(pos, amount, turn));
                 }
             }
@@ -89,7 +99,10 @@ public final class GothicCandlestickParticleTests implements ModInitializer {
                 try {
                     long elapsed = level.getGameTime() - start;
                     if (elapsed == 21) {
-                        for (var pose : poses) test.setBlock(pose.pos(), test.getBlockState(pose.pos()).setValue(litProperty, false));
+                        for (var pose : poses) {
+                            test.assertBlockPresent(block, pose.pos());
+                            test.setBlock(pose.pos(), test.getBlockState(pose.pos()).setValue(litProperty, false));
+                        }
                     }
                     if (elapsed >= 32) {
                         for (var pose : poses) checkPose(test, pose, start, emissions);
@@ -105,6 +118,11 @@ public final class GothicCandlestickParticleTests implements ModInitializer {
             cleanup.run();
             throw failure;
         }
+    }
+
+    private static void requireCell(GameTestHelper test, BlockPos relative) {
+        var center = Vec3.atCenterOf(test.absolutePos(relative));
+        test.assertTrue(test.getBounds().contains(center), "particle fixture cell outside its structure: " + relative);
     }
 
     private static void checkPose(GameTestHelper test, Pose pose, long start, List<Emission> emissions) {

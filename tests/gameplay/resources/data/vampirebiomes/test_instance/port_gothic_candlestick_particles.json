@@ -4,5 +4,5 @@
   "function": "vampirebiomes:port_gothic_candlestick_particles",
   "max_ticks": 50,
   "setup_ticks": 1,
-  "structure": "minecraft:empty"
+  "structure": "vampirebiomes:candlestick_particle_fixture"
 }

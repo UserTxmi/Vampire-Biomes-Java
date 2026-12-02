@@ -6,11 +6,11 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 21%](https://progress-bar.xyz/21/)
 
-**21% estimated overall completion** · **378 of 807 catalog entries ported (46.84%)**. Catalog coverage counts entries, not gameplay parity.
+**21% estimated overall completion** · **379 of 807 catalog entries ported (46.96%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
-| Blocks | **68 / 145** | Includes Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, Profane Vine, Profane Sapling (partial gameplay), Dead Leaves, Dead Side Flower, Dead Sapling, Profane Short Grass, Profane Long Grass, Profane Grass soil, Profane Bush, Messy Profane Bush, Dark Mushroom, Torchiere, the decorative Pot, Profane Chest, Dead Dirt, Dead Grass, Plasmatic Grass, and Plasmatic Nucleus. Block-item forms are counted here only. |
+| Blocks | **69 / 145** | Includes Red Spider Lilly, Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, Profane Vine, Profane Sapling (partial gameplay), Dead Leaves, Dead Side Flower, Dead Sapling, Profane Short Grass, Profane Long Grass, Profane Grass soil, Profane Bush, Messy Profane Bush, Dark Mushroom, Torchiere, the decorative Pot, Profane Chest, Dead Dirt, Dead Grass, Plasmatic Grass, and Plasmatic Nucleus. Block-item forms are counted here only. |
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
 | [Structure templates](tools/world/README.md) | **241 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), 28 Profane Trees, 4 Profane Portal rotations, 28 Dead Trees, 36 Profane Dry Lakes (9 layouts × 4 rotations), and 1 [inactive ritual](tools/world/README.md#inactive-ritual). Counts are template files, including saved variants and rotations. |
@@ -98,12 +98,12 @@ The overall estimate uses a fixed weighted rubric. The catalog scores its exact 
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **378 / 807** from the inventory above. |
+| Catalog | 25% | **379 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion and growth and potting for Profane and Dead Saplings), consumables (Garlic and Beef effects), survival acquisition (crafting, including the base and cloth Runic Blocks, and Nucleus smelting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 
-Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.71%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
+Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **21.74%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
 
 ## Build and launch
 
@@ -189,5 +189,7 @@ Batch 31 adds [native paired placement for Eye Tall Plant and Soul Plant and liv
 Batch 32 adds [Eye Tall Plant and Soul Plant inventory presentation](tests/gameplay/README.md#batch-32-animated-plant-inventory): two source-backed GUI icons and item/block names in four locales. All 226 Python checks and 381 server GameTests passed, as did the live inventory and atlas smoke checks. The local JAR adds nine resources and changes or removes none. No catalog credit or publication.
 
 Batch 33 adds [flowing-water cleanup for Eye Tall Plant and Soul Plant](tests/gameplay/README.md#batch-33-animated-plant-water-contact). All 226 Python checks, 382 server GameTests, and 14 client smoke checks passed. The production JAR changes one class and no assets or data. No catalog credit or publication.
+
+Batch 34 adds [Red Spider Lilly](tests/gameplay/README.md#batch-34-red-spider-lilly), with source-backed art and Survival placement. All 228 Python checks, 383 server GameTests, and 14 existing client smoke checks passed. The same-ID BlockItem counts with the block, not as a standalone item. No publication.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

@@ -190,6 +190,8 @@ public final class PortContent {
             registerBlock(name, NativeTrapdoorFamily::new, BlockBehaviour.Properties.of(),
                     NativeTrapdoorFamily.itemProperties());
         }
+        registerBlock("red_spider_lilly", NativeSpiderLillyBlock::new,
+                BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
         registerBlock("eye_tall_plant", properties -> new NativeAnimatedTallPlantFamily(properties, false),
                 BlockBehaviour.Properties.of().sound(SoundType.GRASS), new Item.Properties().stacksTo(64));
         registerBlock("soul_plant", properties -> new NativeAnimatedTallPlantFamily(properties, true),

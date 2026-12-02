@@ -440,6 +440,12 @@ The integrated run passed **226/226 Python checks** and **381/381 server GameTes
 
 **226/226 Python checks, 382/382 server GameTests, and all 14 client smoke markers** passed. All 381 previous server cases and 14 previous client markers were retained; the client checks preserve inventory presentation and atlas timing, not water behavior. All 1,190 `assets/` and `data/` entries are byte-identical to Batch 32. The only changed JAR entry is `NativeAnimatedTallPlantFamily.class`. Local JAR: `build/manual/feature-toolkit-assisted-port/33-plant-water/vampirebiomes-0.1.0.jar`; SHA-256: `13138b11a91e2c765d12aea66b0feef02ddc58c6bd263a7c1e864928439c25f5`. No catalog credit or publication.
 
+## Batch 34 Red Spider Lilly
+
+The same-ID BlockItem places Red Spider Lilly on tested Rooted Dirt, Profane Grass, and Dead Dirt in Survival, consuming one item. `vampirebiomes:port_spider_lilly_placement` verifies the 64-stack limit, distinct translation keys, empty collision, 12×12×12 selection, support-loss cleanup, and rejection without consumption on invalid support, side use, or blocked space. Vanilla Poppy placement remains unchanged. The original PNG is shared by the native crossed block and flat item models. Python checks the archive bindings and four locales. No potting, water reaction, drops, natural generation, or new live visual check was verified.
+
+**228/228 Python checks, 383/383 server GameTests, and 14/14 existing client smoke markers** passed. All 382 Batch 33 server cases and all 14 client markers remained. The JAR adds nine assets; all 1,190 prior asset/data entries are byte-identical and none were removed. Local JAR: `build/manual/feature-toolkit-assisted-port/34-spider-lilly/vampirebiomes-0.1.0.jar`; SHA-256: `388573d13f1115e777d2a87f3aff9d0818bc2d9cc36f9218c014428eeda24d2c`. Credit: one block, no separate item or other catalog entry.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

@@ -49,6 +49,7 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
     private final BoneRibsClientSmoke boneRibs = new BoneRibsClientSmoke();
     private final GothicCandlestickClientSmoke gothicCandlestick = new GothicCandlestickClientSmoke();
     private final TallGrassFamilyClientSmoke tallGrass = new TallGrassFamilyClientSmoke();
+    private final SpiderLillyClientSmoke spiderLilly = new SpiderLillyClientSmoke();
     private NativeWoodDoorClientSmoke nativeDoors;
     private boolean worldRequested;
     private boolean finished;
@@ -80,6 +81,10 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
                 waitFor(client, "Tall Grass server placement and client sync");
                 return;
             }
+            if (!spiderLilly.observePlacement(client)) {
+                waitFor(client, "Red Spider Lilly server placement and client sync");
+                return;
+            }
             if (nativeDoors == null) {
                 nativeDoors = new NativeWoodDoorClientSmoke(resolveSourceArchive(client));
             }
@@ -97,8 +102,10 @@ public final class RunicBlocksClientSmoke implements ClientModInitializer {
             boneRibs.check(client);
             gothicCandlestick.check(client);
             tallGrass.check(client);
-            NativeTrapdoorClientSmoke.check(client, resolveSourceArchive(client));
-            TallPlantAnimationClientSmoke.check(client, resolveSourceArchive(client));
+            var archive = resolveSourceArchive(client);
+            NativeTrapdoorClientSmoke.check(client, archive);
+            TallPlantAnimationClientSmoke.check(client, archive);
+            spiderLilly.check(client, archive);
             finished = true;
             System.out.println("Runic Blocks client smoke PASS: 114 baked states (18 base/activated, 96 cloth), 684 opaque faces, source sprites and oriented UVs");
             System.out.println("Skull with Candle client smoke PASS: 8 baked states, 16 faces per state including 2 wick planes, source sprite and layer checks, exact tilt and facing, lit/unlit parity");

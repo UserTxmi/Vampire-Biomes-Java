@@ -458,6 +458,14 @@ The first integration and `server-red.xml` reproduction failed only the existing
 
 The supplied run passed **235/235 Python checks, 386/386 server GameTests, and all 14 existing client smoke markers**. All 385 prior server cases were retained; the client checks are preservation, not Lilly water coverage. The JAR changes only `NativeSpiderLillyBlock.class`; all 1,201 asset and data entries are byte-identical. Local JAR: `build/manual/feature-toolkit-assisted-port/36-spider-lilly-water/vampirebiomes-0.1.0.jar`; SHA-256: `88cc1c331e2c1ac472972d46600b7c93b99a25ed41fc1b9ba47b6fdf84505610`. No additional catalog credit.
 
+## Batch 37 Spider Lilly client
+
+The live client check observes synchronized player placement and verifies the four directed cross faces, 98 GUI quads with directed front/back UVs, the shared original PNG, and distinct `en_us` item and block translation keys. It checks submitted geometry and bindings, not framebuffer pixels.
+
+> Red Spider Lilly client smoke PASS: synchronized player placement, 4 directed cross faces, 98 GUI quads with directed front/back UVs, shared source PNG and distinct en_us keys
+
+**235/235 Python checks, 386/386 server GameTests, and 15/15 client smoke markers** passed. All Batch 36 server cases and 14 prior client markers were retained. The production JAR is byte-identical to Batch 36, with all 1,201 asset/data entries unchanged. Local JAR: `build/manual/feature-toolkit-assisted-port/37-spider-lilly-client/vampirebiomes-0.1.0.jar`; SHA-256: `88cc1c331e2c1ac472972d46600b7c93b99a25ed41fc1b9ba47b6fdf84505610`. No additional catalog credit.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

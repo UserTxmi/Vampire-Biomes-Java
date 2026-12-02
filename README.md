@@ -196,4 +196,6 @@ Batch 35 adds [Red Dye from Red Spider Lilly](tests/gameplay/README.md#batch-35-
 
 Batch 36 adds [flowing-water contact for Red Spider Lilly](tests/gameplay/README.md#batch-36-spider-lilly-water-contact). All 235 Python checks, 386 server GameTests, and 14 existing client smoke markers passed. Only one class changed in the production JAR; no assets, data, or catalog credit changed.
 
+Batch 37 adds a [live Red Spider Lilly client check](tests/gameplay/README.md#batch-37-spider-lilly-client): synchronized placement, four directed block faces, 98 GUI quads, and source sprite and name bindings. All 235 Python checks, 386 server GameTests, and 15 client smoke markers passed. The production JAR is byte-identical to Batch 36. No framebuffer comparison or catalog credit.
+
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

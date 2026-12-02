@@ -13,7 +13,7 @@ from batch_metrics import MetricsParser, TIMING, integer, object_with, require, 
 
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 TOKEN = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
-TASK_NAME = re.compile(r'([a-z0-9]{8,9})-[0-9]+-[a-z0-9]+\.json')
+TASK_NAME = re.compile(r'([a-z0-9]{8,9})-[a-z0-9]+-[a-z0-9]+\.json')
 TERMINAL_JOBS = ('exited', 'failed', 'cancelled', 'timed_out')
 
 
@@ -171,7 +171,7 @@ def collect(marker_path):
             and min(w['start_ms'] for r, w in windows if r.get('batch') == 32) == first_gameplay
             and all(w['end_ms'] <= first_gameplay if r['kind'] != 'gameplay' else w['start_ms'] >= first_gameplay
                     for r, w in windows))
-    # Assign any shared record once, to the earliest containing window.
+    # In overlapping windows the earlier start owns the shared portion.
     windows.sort(key=lambda item: item[1]['start_ms'])
     tool_spans = {'parent': [], 'worker': []}
 
@@ -191,7 +191,15 @@ def collect(marker_path):
         if started is None:
             continue
         if ended is not None:
-            emit('workers', (started, ended), 'worker')
+            # Split worker elapsed time, not command/job records. Advance only
+            # through owned portions so gaps do not count and overlap stays unique.
+            cursor = started
+            for _, window in windows:
+                left = max(cursor, window['start_ms'])
+                right = min(ended, window['end_ms'])
+                if left < right:
+                    window.setdefault('workers', []).append((left, right))
+                    cursor = right
         if child is not None:
             child_ranges[child].append((started, ended if ended is not None else upper))
     for child, ranges in child_ranges.items():

@@ -43,11 +43,14 @@ worker's recorded completion; it is not batch acceptance or proof that the
 batch is closed. Add rows for Batches 33–37 using observed starts and ends; omit
 unverified counts and complexity fields. Keep the initial start markers and
 setup windows unchanged unless the original evidence warrants a correction.
-Only spans wholly contained in an explicit window are counted. If a span fits
-more than one window, it is assigned to the earliest starting window. This
-preserves concurrency without duplicating timing records or bridging excluded
-gaps. Worker effort uses started/ended task metadata; open tasks do not get an
-invented end. If collection fails, do not use the redirected file as a report.
+Tool, command and job records must fit wholly inside an explicit window and go
+to the earliest starting window that contains them. Completed worker spans use
+started/ended task metadata and are clipped at observed window boundaries. For
+each worker span the earliest starting window gets any shared portion (ties
+follow marker order); gaps are excluded. Separate concurrent workers still count
+separately. Worker `records` counts emitted segments, not distinct tasks. An
+open task does not get an invented end. If collection fails, do not use the
+redirected file as a report.
 
 Tool intervals use recorded completion time minus recorded duration. `command`
 only covers direct foreground `bash` results: nested tools with durations but

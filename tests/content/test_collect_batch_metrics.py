@@ -41,13 +41,13 @@ class Collector(unittest.TestCase):
         return {'type': 'message', 'message': {'role': 'toolResult', 'timestamp': BASE + end,
                 'durationMs': duration, 'toolName': name, 'content': PRIVATE, 'details': details}}
 
-    def task(self, start, end, *, parent='parent', path=None):
+    def task(self, start, end, *, parent='parent', path=None, ordinal='1'):
         ticks = BASE + start
         prefix = ''
         while ticks:
             ticks, remainder = divmod(ticks, 36)
             prefix = '0123456789abcdefghijklmnopqrstuvwxyz'[remainder] + prefix
-        task_id = prefix + '-1-worker'
+        task_id = f'{prefix}-{ordinal}-worker'
         (self.tasks / (task_id + '.json')).write_text(json.dumps({'task': {
             'id': task_id, 'parentSessionId': parent, 'cwd': str(self.cwd),
             'sessionPath': str(path or self.worker), 'createdAt': BASE + start,
@@ -113,6 +113,34 @@ class Collector(unittest.TestCase):
             'worker': [[BASE+a, BASE+b] for a, b in ((600, 620), (620, 630))],
         })
         self.assertEqual(self.markers.read_bytes(), before[self.markers])
+
+    def test_clips_completed_worker_spans_without_counting_shared_wall_twice(self):
+        self.trace(self.parent, 'parent', [
+            {'type': 'message', 'id': 'request', 'timestamp': '2027-01-15T08:00:00.100Z',
+             'message': {'role': 'user', 'content': PRIVATE}},
+        ])
+        self.trace(self.worker, 'worker', [])
+        launch = self.task(500, 1200)
+        self.task(750, 950, ordinal='a')
+        self.task(1100, None)
+        self.task(520, 1190, parent='unrelated')
+        self.markers.write_text(json.dumps({'parent_session': 'parent', 'request_entry': 'request',
+                                            'first_gameplay_task': launch, 'batches': [
+            {'kind': 'release_setup', 'windows': [{'start_ms': BASE+100, 'end_ms': BASE+200}]},
+            {'kind': 'gameplay', 'batch': 32, 'windows': [{'start_ms': BASE+500, 'end_ms': BASE+850}]},
+            {'kind': 'gameplay', 'batch': 33, 'windows': [{'start_ms': BASE+800, 'end_ms': BASE+1000},
+                                                        {'start_ms': BASE+1100, 'end_ms': BASE+1150}]},
+        ]}), encoding='utf-8')
+        before = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        result = self.invoke()
+        self.assertEqual((result.returncode, result.stderr), (0, ''))
+        rows = json.loads(result.stdout)['batches']
+        self.assertNotIn('workers', rows[0]['windows'][0])
+        self.assertEqual(rows[1]['windows'][0]['workers'], [[BASE+510, BASE+850], [BASE+760, BASE+850]])
+        self.assertEqual(rows[2]['windows'][0]['workers'], [[BASE+850, BASE+1000], [BASE+850, BASE+950]])
+        self.assertEqual(rows[2]['windows'][1]['workers'], [[BASE+1100, BASE+1150]])
+        self.assertNotIn(PRIVATE, result.stdout)
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}, before)
 
     def test_rejects_unverified_markers_without_echo_or_changes(self):
         self.trace(self.parent, 'parent', [])

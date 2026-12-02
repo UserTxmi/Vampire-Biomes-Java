@@ -1,11 +1,11 @@
 import hashlib
 import json
 from pathlib import Path
-import subprocess
-import sys
 from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
+
+from profiled_cli_runner import run_cli
 
 
 CLI = Path(__file__).resolve().parents[2] / 'tools/content/batch_evidence.py'
@@ -78,16 +78,15 @@ class BatchEvidenceTests(unittest.TestCase):
             for name, data in entries.items():
                 archive.writestr(name, data)
 
-    def run_cli(self):
+    def run_cli(self, *, real=False):
         self.write('inputs.json', json.dumps(self.spec))
         before = {p.name: p.read_bytes() for p in self.root.iterdir()}
-        result = subprocess.run([sys.executable, '-B', str(CLI), 'inputs.json'], cwd=self.root,
-                                capture_output=True, text=True)
+        result = run_cli(CLI, 'inputs.json', cwd=self.root, real=real)
         self.assertEqual({p.name: p.read_bytes() for p in self.root.iterdir()}, before)
         return result
 
-    def reject(self, message):
-        result = self.run_cli()
+    def reject(self, message, *, real=False):
+        result = self.run_cli(real=real)
         self.assertEqual((result.returncode, result.stdout, result.stderr),
                          (1, '', f'batch evidence: {message}\n'))
 
@@ -95,7 +94,7 @@ class BatchEvidenceTests(unittest.TestCase):
         return {'path': name, 'sha256': sha((self.root / name).read_bytes())}
 
     def test_complete_closeout_is_reproducible_and_retains_evidence(self):
-        result = self.run_cli()
+        result = self.run_cli(real=True)
         self.assertEqual((result.returncode, result.stderr), (0, ''))
         data = json.loads(result.stdout)
         self.assertEqual(data, {
@@ -282,7 +281,7 @@ class BatchEvidenceTests(unittest.TestCase):
 
     def test_refuses_invalid_candidate(self):
         self.write('candidate.jar', 'not a zip')
-        self.reject('invalid ZIP: candidate.jar')
+        self.reject('invalid ZIP: candidate.jar', real=True)
 
     def test_refuses_missing_scope_limitations_or_credit(self):
         for key in ('scope', 'limitations', 'progress_credit'):

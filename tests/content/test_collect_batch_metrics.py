@@ -1,10 +1,10 @@
 import json
 import os
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
 import unittest
+
+from profiled_cli_runner import run_cli
 
 
 TOOLS = Path(__file__).resolve().parents[2] / 'tools/content'
@@ -56,9 +56,8 @@ class Collector(unittest.TestCase):
         }}), encoding='utf-8')
         return prefix
 
-    def invoke(self, *options):
-        return subprocess.run([sys.executable, '-B', str(COLLECT), str(self.markers), *options],
-                              cwd=self.cwd, env=self.env, capture_output=True, text=True, check=False)
+    def invoke(self, *options, real=False):
+        return run_cli(COLLECT, str(self.markers), *options, cwd=self.cwd, env=self.env, real=real)
 
     def test_projects_parent_and_workers_through_explicit_windows(self):
         self.trace(self.parent, 'parent', [
@@ -87,15 +86,14 @@ class Collector(unittest.TestCase):
             {'kind': 'gameplay', 'batch': 33, 'windows': [{'start_ms': BASE+1100, 'end_ms': BASE+1200}]},
         ]}), encoding='utf-8')
         before = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
-        result = self.invoke()
+        result = self.invoke(real=True)
         self.assertEqual((result.returncode, result.stderr), (0, ''))
         self.assertNotIn(PRIVATE, result.stdout)
         self.assertNotIn('parent', result.stdout)
         self.assertEqual({p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}, before)
         snapshot = self.root / 'snapshot.json'
         snapshot.write_text(result.stdout, encoding='utf-8')
-        report = subprocess.run([sys.executable, '-B', str(AGGREGATE), str(snapshot)],
-                                capture_output=True, text=True, check=False)
+        report = run_cli(AGGREGATE, str(snapshot), real=True)
         self.assertEqual((report.returncode, report.stderr), (0, ''))
         data = json.loads(report.stdout)
         self.assertEqual(data['inclusive']['wall_seconds'], 0.73)
@@ -147,7 +145,7 @@ class Collector(unittest.TestCase):
         self.markers.write_text(json.dumps({'request_entry': PRIVATE, 'first_gameplay_task': PRIVATE, 'batches': []}),
                                 encoding='utf-8')
         before = self.markers.read_bytes()
-        result = self.invoke()
+        result = self.invoke(real=True)
         self.assertEqual((result.returncode, result.stdout, result.stderr),
                          (2, '', 'collect_batch_metrics: invalid or unavailable scoped timing evidence\n'))
         self.assertEqual(self.markers.read_bytes(), before)

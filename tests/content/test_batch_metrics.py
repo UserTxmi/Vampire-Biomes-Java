@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
 import unittest
+
+from profiled_cli_runner import run_cli
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / 'tools/content/batch_metrics.py'
@@ -19,19 +19,18 @@ def gameplay(batch, windows, **evidence):
 
 
 class BatchMetrics(unittest.TestCase):
-    def invoke(self, payload):
+    def invoke(self, payload, *, real=False):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'scoped-metadata.json'
             original = json.dumps(payload).encode()
             path.write_bytes(original)
-            result = subprocess.run([sys.executable, '-B', str(SCRIPT), str(path)],
-                                    capture_output=True, text=True, check=False)
+            result = run_cli(SCRIPT, str(path), real=real)
             self.assertEqual(list(path.parent.iterdir()), [path])
             self.assertEqual(path.read_bytes(), original)
         return result
 
-    def report(self, *batches):
-        result = self.invoke({'batches': batches})
+    def report(self, *batches, real=False):
+        result = self.invoke({'batches': batches}, real=real)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, '')
         return json.loads(result.stdout)
@@ -43,7 +42,7 @@ class BatchMetrics(unittest.TestCase):
             start, start + 9_730_000,
             workers=[[start, start + n] for n in (8_180_569, 4_000_000, 1_844_709)],
             events=[[start + 8_180_569, 'integration'], [start + 8_643_569, None]],
-        )], counts={'accepted': 30}))
+        )], counts={'accepted': 30}), real=True)
         self.assertEqual(report['gameplay_era'], '17-31')
         self.assertEqual(report['gameplay_batches'], [26])
         group = report['gameplay_only']
@@ -119,8 +118,9 @@ class BatchMetrics(unittest.TestCase):
 
     def test_rejects_unscoped_or_invalid_metadata_without_echoing_it(self):
         secret = 'raw prompt with secret example'
+        unscoped = {'batches': [gameplay(32, [window(0, 1)])], secret: secret}
         for payload in (
-            {'batches': [gameplay(32, [window(0, 1)])], secret: secret},
+            unscoped,
             {'batches': [gameplay(32, [window(0, 1, events=[[0, secret], [1, None]])])]},
             {'batches': [gameplay(32, [window(0, 1)], complexity={'family': secret})]},
             {'batches': [gameplay(32, [window(0, 1, command=[[0, 2]])])]},
@@ -132,7 +132,7 @@ class BatchMetrics(unittest.TestCase):
             {'batches': [gameplay(31, [window(0, 1)]), gameplay(32, [window(1, 2)])]},
         ):
             with self.subTest(payload=payload):
-                result = self.invoke(payload)
+                result = self.invoke(payload, real=payload is unscoped)
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, '')
                 self.assertEqual(result.stderr, 'batch_metrics: invalid scoped timing metadata\n')

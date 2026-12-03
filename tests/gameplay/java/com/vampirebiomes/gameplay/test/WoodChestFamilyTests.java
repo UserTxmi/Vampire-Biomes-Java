@@ -2,7 +2,9 @@ package com.vampirebiomes.gameplay.test;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -17,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
@@ -27,11 +30,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,6 +60,9 @@ public final class WoodChestFamilyTests implements ModInitializer {
             Registry.register(BuiltInRegistries.TEST_FUNCTION,
                     Identifier.fromNamespaceAndPath("vampirebiomes", prefix + "_unlock"),
                     test -> unlock(test, wood));
+            Registry.register(BuiltInRegistries.TEST_FUNCTION,
+                    Identifier.fromNamespaceAndPath("vampirebiomes", "port_wood_chest_break_" + wood),
+                    test -> recover(test, wood));
         }
     }
 
@@ -271,6 +279,51 @@ public final class WoodChestFamilyTests implements ModInitializer {
                     "withdraw exactly the restored stack with no duplication");
             player.closeContainer();
             assertInventory(test, open(test, player, right), 26, carrots);
+        } finally {
+            player.closeContainer();
+            level.getServer().getPlayerList().remove(player);
+        }
+        test.succeed();
+    }
+
+    private static void recover(GameTestHelper test, String wood) {
+        var chest = item(test, wood + "_chest");
+        var block = ((BlockItem) chest).getBlock();
+        var level = test.getLevel();
+        var absolute = test.absolutePos(POS);
+        var area = new AABB(absolute).inflate(1);
+        test.assertValueEqual(test.getBounds().intersect(area), area, "drop query is inside the fixture");
+        test.assertTrue(level.areEntitiesActuallyLoadedAndTicking(ChunkPos.containing(absolute)),
+                "chest mining chunk is ready");
+        var player = test.makeMockServerPlayerInLevel();
+        try {
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            player.snapTo(Vec3.atBottomCenterOf(absolute.west(2)));
+            test.setBlock(POS.below(), Blocks.STONE);
+            test.assertTrue(use(test, player, new ItemStack(chest), POS.below()), "place chest for recovery");
+            test.assertBlockPresent(block, POS);
+            var menu = open(test, player, POS);
+            deposit(test, player, menu, 26, new ItemStack(Items.CARROT, 25));
+            player.getInventory().setItem(0, new ItemStack(Items.APPLE, 2));
+            menu.clicked(0, 0, ContainerInput.SWAP, player);
+            player.closeContainer();
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+            test.assertTrue(player.gameMode.destroyBlock(absolute), "native Survival break");
+            test.assertBlockPresent(Blocks.AIR, POS);
+            var drops = level.getEntitiesOfClass(ItemEntity.class, area);
+            var counts = new HashMap<Item, Integer>();
+            for (var drop : drops) {
+                var stack = drop.getItem();
+                counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+            test.assertValueEqual(counts, Map.of(chest, 1, Items.CARROT, 25, Items.APPLE, 2),
+                    "one empty chest item and all inventory contents exactly once");
+            var recovered = drops.stream().map(ItemEntity::getItem).filter(stack -> stack.is(chest))
+                    .findFirst().orElseThrow().copy();
+            test.assertTrue(use(test, player, recovered, POS.below()), "replace the recovered chest item");
+            assertInventory(test, open(test, player, POS), 0, ItemStack.EMPTY);
+            drops.forEach(ItemEntity::discard);
         } finally {
             player.closeContainer();
             level.getServer().getPlayerList().remove(player);

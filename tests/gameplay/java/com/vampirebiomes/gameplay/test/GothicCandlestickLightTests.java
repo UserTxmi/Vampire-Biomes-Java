@@ -36,9 +36,14 @@ public final class GothicCandlestickLightTests implements ModInitializer {
 
     private static void checkLighting(GameTestHelper test, GameType mode) {
         var block = BuiltInRegistries.BLOCK.getOptional(ID).orElseThrow();
+        var stand = POS.north(2);
+        for (var cell : new BlockPos[] {POS.below(), POS, POS.above(), stand, stand.above()}) {
+            test.assertTrue(test.getBounds().contains(Vec3.atCenterOf(test.absolutePos(cell))),
+                    "lighting fixture cell outside its structure: " + cell);
+        }
         var player = test.makeMockServerPlayerInLevel();
         player.gameMode.changeGameModeForPlayer(mode);
-        player.snapTo(Vec3.atBottomCenterOf(test.absolutePos(POS.north(2))));
+        player.snapTo(Vec3.atBottomCenterOf(test.absolutePos(stand)));
         test.setBlock(POS.below(), Blocks.STONE);
         try {
             for (var facing : Direction.Plane.HORIZONTAL) {

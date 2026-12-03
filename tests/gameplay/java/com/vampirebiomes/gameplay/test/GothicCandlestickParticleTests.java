@@ -82,10 +82,14 @@ public final class GothicCandlestickParticleTests implements ModInitializer {
             player.setPos(Vec3.atBottomCenterOf(test.absolutePos(stand)));
             for (int turn = 0; turn < FACINGS.size(); turn++) {
                 for (int amount = 0; amount < OFFSETS.size(); amount++) {
-                    var pos = new BlockPos(2 + 3 * amount, 3, 2 + 3 * turn);
+                    // The 1x1 lighting fixture writes at relative y=3 outside its
+                    // bounds. Job28 shared a pose with it, inheriting its pending tick.
+                    var pos = new BlockPos(2 + 3 * amount, 6, 2 + 3 * turn);
                     requireCell(test, pos.below());
                     requireCell(test, pos);
                     requireCell(test, pos.above());
+                    test.assertFalse(level.getBlockTicks().hasScheduledTick(test.absolutePos(pos), block),
+                            "candlestick tick already queued at particle fixture cell: " + test.absolutePos(pos));
                     test.setBlock(pos.below(), Blocks.STONE);
                     var state = block.defaultBlockState().setValue(amountProperty, amount)
                             .setValue(BlockStateProperties.HORIZONTAL_FACING, FACINGS.get(turn)).setValue(litProperty, true);

@@ -70,8 +70,13 @@ class ProfaneShortGrass(unittest.TestCase):
         for path, data in generated.items():
             self.assertEqual((RESOURCES / path).read_bytes(), data, path)
 
-    def test_loot_has_independent_seed_and_shears_pools(self):
-        self.assert_loot('profane_short_grass')
+    @unittest.skipUnless(ARCHIVE.is_file(), 'local Bedrock archive unavailable')
+    def test_loot_matches_short_grass_family_generator(self):
+        from generate_short_grass_family import resources
+
+        path = 'data/bg_vampirebiome/loot_table/blocks/profane_short_grass.json'
+        with ZipFile(ARCHIVE) as archive:
+            self.assertEqual((RESOURCES / path).read_bytes(), resources(archive)[path])
 
     def test_long_grass_loot_has_independent_seed_and_shears_pools(self):
         self.assert_loot('profane_long_grass')

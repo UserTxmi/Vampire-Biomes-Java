@@ -43,6 +43,8 @@
       "com.vampirebiomes.gameplay.test.WoodChestFamilyTests",
       "com.vampirebiomes.gameplay.test.VampirePathGameTests",
       "com.vampirebiomes.gameplay.test.PortLogGameTests",
+      "com.vampirebiomes.gameplay.test.ChiseledPlanksTests",
+      "com.vampirebiomes.gameplay.test.ShortGrassFamilyTests",
       "com.vampirebiomes.gameplay.test.NativeAnimatedTallPlantTests",
       "com.vampirebiomes.gameplay.test.UnderstoryFlowersTests",
       "com.vampirebiomes.gameplay.test.PlasmaticFloraTests",

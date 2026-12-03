@@ -480,6 +480,16 @@ The bone-soil case compares new Dead Dirt with Bones with the existing Profane v
 
 Job 26 passed **243/243 Python checks (26.122 s), 398/398 server GameTests, and all 15 existing client markers**. The three new cases retain all 395 prior server cases. Integration elapsed 83 s; Gradle reported 52 s. Compared with Batch 38, the JAR adds 28 resources and one class, changes the shared shovel tag and nine classes, and removes nothing. Local JAR: `build/manual/feature-toolkit-assisted-port/39-chests-and-bone-soils/vampirebiomes-0.1.0.jar`; SHA-256: `a791efe4497ef5ac6ed6915f90b2009ae9dd5b0dfa4732b7c0295277bb282d9f`. Credit: three blocks, no separate BlockItems or recipes.
 
+## Batch 40 short grass and chests
+
+The Dead and Plasmatic Chest recipes and their inventory unlocks now have native Survival GameTests. Each uses a ring of matching planks around its existing center ingredient (vanilla chest for Dead, gold ingot for Plasmatic); the tests also preserve the Profane recipe and unlock. All three packaged recipes and advancements are unchanged. This adds runtime recipe evidence, not a restart, seeded-loot, or lid-animation check.
+
+Dead Short Grass is new; Profane Short Grass keeps its registry ID. The shared server cases cover placement, unsupported soil cleanup, flowing water and loot controls. The Profane loot update gates the Survival drops and uses a source-derived 2.25% seed chance; the test checks allowed quantities, not the observed long-run rate. Chiseled Dead Planks keep their ID and recipe; the lighting test checks zero emission, light dampening 4 and full collision, with plain plank behavior preserved. No new client or framebuffer assertion.
+
+Job 28 passed **412/413 GameTests**; only the existing Gothic Candlestick particle test failed (7 ticks where 10 were expected). The lighting fixture had written outside its structure and could leave a pending block tick in the particle grid. Job 29 bounded the lighting fixture, moved the particle grid to a separate height, and checks for queued ticks before placement; the cadence expectation remains 10. Job 29 passed **413/413 GameTests, 244/244 Python checks (55.967 s), and all 15 existing client markers**. All 398 prior server cases remained.
+
+Against Batch 39 the JAR adds 10 resources and two classes, changes the Profane Short Grass loot table and four classes, and removes nothing. Local JAR: `build/manual/feature-toolkit-assisted-port/40-short-grass-and-chests/vampirebiomes-0.1.0.jar`; SHA-256: `3a1262df8cbda051c389e77078f686f2e49c0d717da9326d0c57d91d96b1a844`. Credit: one block and two recipes; existing Profane Short Grass, Chiseled Dead Planks, and Profane Chest recipe are not counted again.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

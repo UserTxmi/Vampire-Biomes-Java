@@ -1,5 +1,7 @@
 package com.vampirebiomes.content.logs;
 
+import com.vampirebiomes.content.NativeChiseledPlanks;
+import com.vampirebiomes.content.NativeShortGrassFamily;
 import java.util.function.Function;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -62,7 +64,7 @@ public final class LogContent implements ModInitializer {
         FlammableBlockRegistry.getDefaultInstance().add(nucleus, 5, 5);
         var deadPlanks = registerPlanks("dead_planks");
         var profanePlanks = registerPlanks("profane_planks");
-        registerPlanks("chiseled_dead_planks");
+        registerPlanks("chiseled_dead_planks", NativeChiseledPlanks::new);
         registerPlankShapes("dead_planks", deadPlanks);
         registerPlankShapes("profane_planks", profanePlanks);
         registerFencePair("dead_planks");
@@ -81,7 +83,9 @@ public final class LogContent implements ModInitializer {
                 properties.mapColor(MapColor.TERRACOTTA_RED).noCollision().noOcclusion().replaceable().strength(0.5F)));
         registerSapling("profane_sapling", ProfaneTreeGrowth.Family.PROFANE);
         registerSapling("dead_sapling", ProfaneTreeGrowth.Family.DEAD);
-        registerSoilPlant("profane_short_grass", MapColor.TERRACOTTA_BROWN);
+        register("profane_short_grass", Blocks.SHORT_GRASS, NativeShortGrassFamily::profane);
+        register("dead_short_grass", Blocks.SHORT_GRASS, NativeShortGrassFamily::dead, "natural_blocks",
+                new Item.Properties(), "block.vampirebiomes_logs.dead_short_grass", "item.bg_vampirebiome.dead_short_grass");
         registerSoilPlant("profane_long_grass", MapColor.TERRACOTTA_BROWN);
         registerSoilPlant("profane_bush", MapColor.TERRACOTTA_RED);
         registerSoilPlant("messy_profane_bush", MapColor.TERRACOTTA_RED);
@@ -119,7 +123,11 @@ public final class LogContent implements ModInitializer {
     }
 
     private static Block registerPlanks(String name) {
-        var planks = register(name, Blocks.OAK_PLANKS, properties -> new Block(properties.strength(1.975F, 3F)),
+        return registerPlanks(name, Block::new);
+    }
+
+    private static Block registerPlanks(String name, Function<Block.Properties, Block> createBlock) {
+        var planks = register(name, Blocks.OAK_PLANKS, properties -> createBlock.apply(properties.strength(1.975F, 3F)),
                 "building_blocks");
         // The source gives no fire rates; use Java oak planks' rates.
         FlammableBlockRegistry.getDefaultInstance().add(planks, 5, 20);
@@ -179,11 +187,17 @@ public final class LogContent implements ModInitializer {
 
     private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock,
                                   String tabName, Item.Properties itemProperties, String description) {
+        return register(name, template, createBlock, tabName, itemProperties, description, description);
+    }
+
+    private static Block register(String name, Block template, Function<Block.Properties, Block> createBlock,
+                                  String tabName, Item.Properties itemProperties, String blockDescription,
+                                  String itemDescription) {
         var id = Identifier.fromNamespaceAndPath("bg_vampirebiome", name);
-        var block = registerBlock(id, description, template, createBlock);
+        var block = registerBlock(id, blockDescription, template, createBlock);
         var itemKey = ResourceKey.create(Registries.ITEM, id);
         var item = Registry.register(BuiltInRegistries.ITEM, itemKey,
-                new BlockItem(block, itemProperties.setId(itemKey).overrideDescription(description)));
+                new BlockItem(block, itemProperties.setId(itemKey).overrideDescription(itemDescription)));
         var tab = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace(tabName));
         CreativeModeTabEvents.modifyOutputEvent(tab).register(output -> output.accept(item));
         return block;

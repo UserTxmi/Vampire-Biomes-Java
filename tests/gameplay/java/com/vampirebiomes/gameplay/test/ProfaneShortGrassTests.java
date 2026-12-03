@@ -130,7 +130,9 @@ final class ProfaneShortGrassTests {
     static void loot(GameTestHelper test, Identifier id) {
         var grass = grass(test, id);
         var level = test.getLevel();
-        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        // Only short grass uses a loot predicate that requires an actual ServerPlayer.
+        var player = id.equals(ID) || id.equals(id("dead_short_grass"))
+                ? test.makeMockServerPlayer(GameType.SURVIVAL) : test.makeMockPlayer(GameType.SURVIVAL);
         test.setBlock(POS.below(), Blocks.DIRT);
         test.setBlock(POS, grass);
         var state = test.getBlockState(POS);

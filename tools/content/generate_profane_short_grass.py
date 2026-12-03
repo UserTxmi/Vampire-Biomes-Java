@@ -1,4 +1,4 @@
-"""Import Profane Short Grass visuals and names from the local Bedrock archive."""
+"""Stage the Short Grass family, or import Profane Long Grass with --long."""
 
 import argparse
 import json
@@ -74,13 +74,17 @@ def _import_grass(archive, variant):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path, help='local Bedrock .mcaddon archive')
-    parser.add_argument('output', type=Path, help='Java gameplay resource root')
+    parser.add_argument('output', type=Path, help='empty staging root for Short Grass; gameplay resource root with --long')
     parser.add_argument('--long', action='store_true', help='import Profane Long Grass instead')
     args = parser.parse_args()
-    label = 'Profane Long Grass' if args.long else 'Profane Short Grass'
+    if not args.long:
+        from generate_short_grass_family import stage
+
+        return stage(args.archive, args.output)
+    label = 'Profane Long Grass'
     try:
         with ZipFile(args.archive) as archive:
-            outputs = (import_long_grass if args.long else import_short_grass)(archive)
+            outputs = import_long_grass(archive)
         for name, data in sorted(outputs.items()):
             path = args.output / name
             path.parent.mkdir(parents=True, exist_ok=True)

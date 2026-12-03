@@ -24,10 +24,18 @@ public final class ShortGrassFamilyTests implements ModInitializer {
     @Override
     public void onInitialize() {
         for (var wood : List.of("dead", "profane")) {
-            var grass = id(wood + "_short_grass");
-            var prefix = "port_short_grass_" + wood;
-            register(prefix + "_placement", test -> ProfaneShortGrassTests.placement(test, grass, ADDITIONAL_SOILS));
-            register(prefix + "_support", test -> support(test, grass));
+            registerFamily("short", wood);
+            registerFamily("long", wood);
+        }
+    }
+
+    private static void registerFamily(String size, String wood) {
+        var grass = id(wood + "_" + size + "_grass");
+        var prefix = "port_" + size + "_grass_" + wood;
+        register(prefix + "_placement", test -> ProfaneShortGrassTests.placement(test, grass, ADDITIONAL_SOILS));
+        register(prefix + "_support", test -> support(test, grass));
+        // The original Profane Long Grass fixtures already cover water and loot under their existing IDs.
+        if (!size.equals("long") || !wood.equals("profane")) {
             register(prefix + "_water", test -> ProfaneShortGrassTests.water(test, grass));
             register(prefix + "_loot", test -> ProfaneShortGrassTests.loot(test, grass));
         }
@@ -43,7 +51,7 @@ public final class ShortGrassFamilyTests implements ModInitializer {
                 && title.getKey().equals(blockKey), "source block label binding");
         test.assertTrue(stack.getHoverName().getContents() instanceof TranslatableContents title
                 && title.getKey().equals(itemKey), "source item label binding");
-        test.assertTrue(block.defaultBlockState().getProperties().isEmpty(), "source short grass has no state variants");
+        test.assertTrue(block.defaultBlockState().getProperties().isEmpty(), "source grass has no state variants");
 
         test.setBlock(POS.below(), Blocks.DIRT);
         test.setBlock(POS, Blocks.FERN);

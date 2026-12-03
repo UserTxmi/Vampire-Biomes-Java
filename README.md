@@ -6,11 +6,11 @@ A partial native Fabric port of the Vampire Biomes Bedrock add-on for **Minecraf
 
 ![Estimated overall port completion: 22%](https://progress-bar.xyz/22/)
 
-**22% estimated overall completion** · **398 of 807 catalog entries ported (49.32%)**. Catalog coverage counts entries, not gameplay parity.
+**22% estimated overall completion** · **399 of 807 catalog entries ported (49.44%)**. Catalog coverage counts entries, not gameplay parity.
 
 | Source inventory | Ported / total | What's included |
 |---|---:|---|
-| Blocks | **78 / 145** | Includes Dead Short Grass, Dead Chest, Plasmatic Chest, Dead Dirt with Bones, Dead Flower, Despair Flower, Midnight Flower, Lost Plant, Tear Plant, Red Spider Lilly, Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, Profane Vine, Profane Sapling (partial gameplay), Dead Leaves, Dead Side Flower, Dead Sapling, Profane Short Grass, Profane Long Grass, Profane Grass soil, Profane Bush, Messy Profane Bush, Dark Mushroom, Torchiere, the decorative Pot, Profane Chest, Dead Dirt, Dead Grass, Plasmatic Grass, and Plasmatic Nucleus. Block-item forms are counted here only. |
+| Blocks | **79 / 145** | Includes Dead Short Grass, Dead Long Grass, Dead Chest, Plasmatic Chest, Dead Dirt with Bones, Dead Flower, Despair Flower, Midnight Flower, Lost Plant, Tear Plant, Red Spider Lilly, Vampire Path, Rocks Stairs, both Rocks Wall variants, Plasmatic Bricks with slab, stair, and wall variants, Dead, Profane, and Plasmatic Logs and Wood in regular and stripped forms, Chiseled Dead Planks, Dead and Profane Planks with slab and stair variants, Dead and Profane Fences and Fence Gates, Plasmatic Planks with slab, stair, fence, and fence gate variants, Dead, Profane, and Plasmatic Branches, Profane Vine, Profane Sapling (partial gameplay), Dead Leaves, Dead Side Flower, Dead Sapling, Profane Short Grass, Profane Long Grass, Profane Grass soil, Profane Bush, Messy Profane Bush, Dark Mushroom, Torchiere, the decorative Pot, Profane Chest, Dead Dirt, Dead Grass, Plasmatic Grass, and Plasmatic Nucleus. Block-item forms are counted here only. |
 | Standalone items | **8 / 173** | Five materials and three consumables. |
 | Entity types | **0 / 46** | 0/20 identifiable mobs, 0/23 auxiliary types (such as vehicles, props, and projectiles), and 0/3 unclassified (`flying_entity`, `guide`, `vampire_summon`). These are parts of the same total. |
 | [Structure templates](tools/world/README.md) | **241 / 311** | Manual placement only: 48 Dead, 16 Black Roots, 16 Profane Rocks, 4 Profane Ruins, 12 Profane Bush, all 48 Profane Fallen Logs templates (8 plain, 24 vined, 16 leafy), 28 Profane Trees, 4 Profane Portal rotations, 28 Dead Trees, 36 Profane Dry Lakes (9 layouts × 4 rotations), and 1 [inactive ritual](tools/world/README.md#inactive-ritual). Counts are template files, including saved variants and rotations. |
@@ -98,12 +98,12 @@ The overall estimate uses a fixed weighted rubric. The catalog scores its exact 
 
 | Area | Weight | Current score and evidence |
 |---|---:|---|
-| Catalog | 25% | **398 / 807** from the inventory above. |
+| Catalog | 25% | **399 / 807** from the inventory above. |
 | Gameplay | 35% | **2 / 7**: block interactions (shovel conversion and growth and potting for Profane and Dead Saplings), consumables (Garlic and Beef effects), survival acquisition (crafting, including the base and cloth Runic Blocks, and Nucleus smelting tests), and vampire progression (plasma intake and cap) each score ½. Other item interactions, mob behavior, and auxiliary entity behavior score 0. |
 | World generation | 20% | **0 / 3**: biomes and terrain, natural feature and structure placement, and natural mob spawning are unverified. Manual placement does not score here. |
 | End-to-end parity | 20% | **0 / 3**: a fresh survival playthrough, save/reload continuity, and in-game visual/audio/UI comparison are unverified. |
 
-Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **22.33%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
+Multiply each score fraction by its weight, add the results, and round down to a whole percent for the bar. The current weighted score is **22.36%** before flooring. After each newly verified implementation, update the relevant counts and evidence, recalculate the estimate, and publish the update together. A docs-only change does not earn port progress. **100%** requires the full catalog and verified parity across all checks.
 
 ## Build and launch
 
@@ -203,5 +203,9 @@ Batch 38 adds [five flora blocks and seven dye recipes](tests/gameplay/README.md
 Batch 39 adds [Dead and Plasmatic Chests and Dead Dirt with Bones](tests/gameplay/README.md#batch-39-chests-and-bone-soils), with checks for the existing Profane bone soil. Job 26 passed 243 Python checks, 398 server GameTests, and all 15 existing client smoke markers. Chest crafting and unlocks were checked statically only; three blocks and no recipes earn credit.
 
 Batch 40 verifies [Dead Short Grass, updates to existing grass and planks, and chest crafting](tests/gameplay/README.md#batch-40-short-grass-and-chests). Job 29 passed 244 Python checks, 413 GameTests, and all 15 existing client markers after fixing a candlestick fixture overlap. Only Dead Short Grass and the Dead and Plasmatic Chest recipes earn new credit.
+
+Batch 41 adds [Dead Long Grass and wood chest recovery](tests/gameplay/README.md#batch-41-long-grass-and-chest-recovery). Job 31 passed 246 Python checks, 422 server GameTests, and all 15 existing client smoke markers. Only Dead Long Grass earns new catalog credit.
+
+Development is paused after Batch 41. No further batch has been started.
 
 See the [gameplay checks](tests/gameplay/README.md), including [Vampire Path](tests/gameplay/README.md#vampire-path), [Rocks Stairs](tests/gameplay/README.md#rocks-stairs), and [Rocks Wall](tests/gameplay/README.md#rocks-wall), or try [manual structure placement](tools/world/README.md). Run `python -B -m unittest discover -s tests/content -v` for resource checks; archive reproduction is skipped if the original add-on archive is absent. Resource checks do not verify in-game rendering.

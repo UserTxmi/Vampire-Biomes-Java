@@ -490,6 +490,14 @@ Job 28 passed **412/413 GameTests**; only the existing Gothic Candlestick partic
 
 Against Batch 39 the JAR adds 10 resources and two classes, changes the Profane Short Grass loot table and four classes, and removes nothing. Local JAR: `build/manual/feature-toolkit-assisted-port/40-short-grass-and-chests/vampirebiomes-0.1.0.jar`; SHA-256: `3a1262df8cbda051c389e77078f686f2e49c0d717da9326d0c57d91d96b1a844`. Credit: one block and two recipes; existing Profane Short Grass, Chiseled Dead Planks, and Profane Chest recipe are not counted again.
 
+## Batch 41 long grass and chest recovery
+
+Dead Long Grass is a new single-cell block with a matching BlockItem; Profane Long Grass retains its existing ID. The six new grass cases check placement and support for both forms, plus flowing-water contact and loot for Dead. The Profane loot-table update is packaged, and prior Profane loot coverage is retained. No long-run seed rate or new live grass visual comparison is claimed.
+
+The three chest recovery cases break a filled Dead, Plasmatic, or Profane Chest with an iron axe in Survival. Each break yields exactly one chest, 25 carrots, and two apples. The recovered chest is empty when placed again. Dead and Plasmatic gain self-drop tables; Profane retains its table. This is not seeded loot, server-restart persistence, lid animation, or general break-tool parity.
+
+Job 31 passed **422/422 server GameTests, 246/246 Python checks (27.181 s), and all 15 existing client markers**. All 413 prior server cases remained; nine cases were added. The recorded integration window was 91 s; Gradle reported one minute. The JAR adds 12 resources (nine assets and three loot tables), changes the Profane Long Grass loot table and four classes, and removes nothing. Local JAR: `build/manual/feature-toolkit-assisted-port/41-long-grass-and-chest-recovery/vampirebiomes-0.1.0.jar`; SHA-256: `d9cfbd85b7a6c6236c10a5985f5838f46aaad5bcb90da12dd71e40e397d063a4`. Only Dead Long Grass earns credit; no existing block, BlockItem, or recipe is counted again. Development is paused after this batch.
+
 ## Vampire Hunter automated client smoke
 
 From the repository root, run `./gradlew.bat --gradle-user-home .local/gradle runHunterClientSmoke` on a machine with a graphical desktop. This opt-in client-only test mod uses `.local/hunter-client-smoke/`, not the usual client or server GameTest directories. Gradle bounds the run to three minutes.

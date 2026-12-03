@@ -79,17 +79,23 @@ class ProfaneShortGrass(unittest.TestCase):
             self.assertEqual((RESOURCES / path).read_bytes(), resources(archive)[path])
 
     def test_long_grass_loot_has_independent_seed_and_shears_pools(self):
-        self.assert_loot('profane_long_grass')
-
-    def assert_loot(self, name):
+        name = 'profane_long_grass'
         block_id = f'bg_vampirebiome:{name}'
         path = RESOURCES / f'data/bg_vampirebiome/loot_table/blocks/{name}.json'
+
+        def gated(term):
+            return {'type': 'minecraft:all_of', 'terms': [
+                {'type': 'minecraft:entity_properties', 'entity': 'this',
+                 'predicate': {'minecraft:type_specific/player': {'gamemode': ['survival']}}},
+                {'type': 'minecraft:inverted', 'term': 'minecraft:tool/can_silk_touch'},
+                term,
+            ]}
         self.assertEqual(json.loads(path.read_text(encoding='utf-8')), {
             'type': 'minecraft:block', 'random_sequence': f'bg_vampirebiome:blocks/{name}',
             'pools': [
-                {'rolls': 1, 'condition': {'type': 'minecraft:random_chance', 'chance': 0.15},
+                {'rolls': 1, 'condition': gated({'type': 'minecraft:random_chance', 'chance': 0.0225}),
                  'entries': [{'type': 'minecraft:item', 'name': 'minecraft:wheat_seeds'}]},
-                {'rolls': 1, 'condition': {'type': 'minecraft:match_tool', 'predicate': {'items': 'minecraft:shears'}},
+                {'rolls': 1, 'condition': gated({'type': 'minecraft:match_tool', 'predicate': {'items': 'minecraft:shears'}}),
                  'entries': [{'type': 'minecraft:item', 'name': block_id}]},
             ],
         })

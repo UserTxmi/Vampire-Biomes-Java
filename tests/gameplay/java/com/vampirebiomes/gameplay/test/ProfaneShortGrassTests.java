@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -130,8 +132,9 @@ final class ProfaneShortGrassTests {
     static void loot(GameTestHelper test, Identifier id) {
         var grass = grass(test, id);
         var level = test.getLevel();
-        // Only short grass uses a loot predicate that requires an actual ServerPlayer.
-        var player = id.equals(ID) || id.equals(id("dead_short_grass"))
+        // The short- and long-grass loot predicates require a ServerPlayer.
+        boolean longGrass = id.equals(id("profane_long_grass")) || id.equals(id("dead_long_grass"));
+        var player = longGrass || id.equals(ID) || id.equals(id("dead_short_grass"))
                 ? test.makeMockServerPlayer(GameType.SURVIVAL) : test.makeMockPlayer(GameType.SURVIVAL);
         test.setBlock(POS.below(), Blocks.DIRT);
         test.setBlock(POS, grass);
@@ -152,6 +155,19 @@ final class ProfaneShortGrassTests {
             test.assertValueEqual(grassCount, tool.is(Items.SHEARS) ? 1 : 0, id + " drop count for " + tool);
             // WHEAT_LOOT is a separate chance pool, so both seed outcomes are valid with either tool.
             test.assertTrue(seedCount == 0 || seedCount == 1, "wheat seed count for " + tool + ": " + seedCount);
+        }
+        if (longGrass) {
+            var absolute = test.absolutePos(POS);
+            var silkShears = new ItemStack(Items.SHEARS);
+            silkShears.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                    .getOrThrow(Enchantments.SILK_TOUCH), 1);
+            test.assertTrue(Block.getDrops(state, level, absolute, null, player, silkShears).isEmpty(),
+                    "Silk Touch suppresses the scripted loot pools");
+            var creative = test.makeMockServerPlayer(GameType.CREATIVE);
+            test.assertTrue(Block.getDrops(state, level, absolute, null, creative, new ItemStack(Items.SHEARS)).isEmpty(),
+                    "Creative does not produce scripted drops");
+            test.assertTrue(Block.getDrops(state, level, absolute, null, null, new ItemStack(Items.SHEARS)).isEmpty(),
+                    "No player context does not produce scripted player-break drops");
         }
         test.succeed();
     }

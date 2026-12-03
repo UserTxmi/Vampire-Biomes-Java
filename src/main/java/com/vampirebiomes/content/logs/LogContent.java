@@ -86,7 +86,9 @@ public final class LogContent implements ModInitializer {
         register("profane_short_grass", Blocks.SHORT_GRASS, NativeShortGrassFamily::profane);
         register("dead_short_grass", Blocks.SHORT_GRASS, NativeShortGrassFamily::dead, "natural_blocks",
                 new Item.Properties(), "block.vampirebiomes_logs.dead_short_grass", "item.bg_vampirebiome.dead_short_grass");
-        registerSoilPlant("profane_long_grass", MapColor.TERRACOTTA_BROWN);
+        // The archive gives both Long Grass blocks the same one-cell rules as Short Grass.
+        register("profane_long_grass", Blocks.SHORT_GRASS, NativeShortGrassFamily::profane);
+        register("dead_long_grass", Blocks.SHORT_GRASS, NativeShortGrassFamily::dead);
         registerSoilPlant("profane_bush", MapColor.TERRACOTTA_RED);
         registerSoilPlant("messy_profane_bush", MapColor.TERRACOTTA_RED);
         var darkMushroom = registerSoilPlant("dark_mushroom", MapColor.TERRACOTTA_BLACK);

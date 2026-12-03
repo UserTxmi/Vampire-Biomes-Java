@@ -1,10 +1,9 @@
-"""Stage the Short Grass family, or import Profane Long Grass with --long."""
+"""Stage the Short Grass family, or the Long Grass family with --long."""
 
 import argparse
 import json
 from pathlib import Path
 import sys
-from zipfile import BadZipFile, ZipFile
 
 
 NS = 'bg_vampirebiome'
@@ -20,8 +19,9 @@ def import_long_grass(archive):
     return _import_grass(archive, 'long')
 
 
-def _import_grass(archive, variant):
-    name = f'profane_{variant}_grass'
+def _import_grass(archive, variant, wood='profane'):
+    name = f'{wood}_{variant}_grass'
+    lang_namespace = f'vampirebiomes_{variant}_grass' if wood == 'profane' else f'vampirebiomes_{wood}_{variant}_grass'
     block_id = f'{NS}:{name}'
     roots = {member.split('/', 1)[0] for member in archive.namelist()}
     bp, = sorted(root for root in roots if root.endswith(' BP'))
@@ -34,8 +34,8 @@ def _import_grass(archive, variant):
     def emit(path, payload):
         outputs[path] = (json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + '\n').encode('utf-8')
 
-    block = read_json(f'{bp}/blocks/vb/profane/{variant}_grass.json')['minecraft:block']
-    item = read_json(f'{bp}/items/bg/profane/{variant}_grass.json')['minecraft:item']
+    block = read_json(f'{bp}/blocks/vb/{wood}/{variant}_grass.json')['minecraft:block']
+    item = read_json(f'{bp}/items/bg/{wood}/{variant}_grass.json')['minecraft:item']
     material = block['components']['minecraft:material_instances']['*']
     icon = item['components']['minecraft:icon']['textures']['default']
     if (block['description']['identifier'] != block_id or item['description']['identifier'] != block_id
@@ -65,7 +65,7 @@ def _import_grass(archive, variant):
         label = names[f'tile.{block_id}.name']
         if names[f'item.{block_id}'] != label:
             raise ValueError(f'{locale} gives {block_id} different block and item names')
-        emit(f'assets/vampirebiomes_{variant}_grass/lang/{locale.lower()}.json', {
+        emit(f'assets/{lang_namespace}/lang/{locale.lower()}.json', {
             f'block.vampirebiomes_logs.{name}': label,
         })
     return outputs
@@ -74,26 +74,14 @@ def _import_grass(archive, variant):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', type=Path, help='local Bedrock .mcaddon archive')
-    parser.add_argument('output', type=Path, help='empty staging root for Short Grass; gameplay resource root with --long')
-    parser.add_argument('--long', action='store_true', help='import Profane Long Grass instead')
+    parser.add_argument('output', type=Path, help='staging root; existing targets are not overwritten')
+    parser.add_argument('--long', action='store_true', help='stage the Long Grass family instead')
     args = parser.parse_args()
-    if not args.long:
+    if args.long:
+        from generate_long_grass_family import stage
+    else:
         from generate_short_grass_family import stage
-
-        return stage(args.archive, args.output)
-    label = 'Profane Long Grass'
-    try:
-        with ZipFile(args.archive) as archive:
-            outputs = import_long_grass(archive)
-        for name, data in sorted(outputs.items()):
-            path = args.output / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-    except (BadZipFile, KeyError, ValueError, OSError) as error:
-        print(f'{label} import failed: {error}', file=sys.stderr)
-        return 1
-    print(f'Imported {len(outputs)} visual and language resources for {label}.')
-    return 0
+    return stage(args.archive, args.output)
 
 
 if __name__ == '__main__':

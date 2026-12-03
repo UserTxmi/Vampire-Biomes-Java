@@ -1,0 +1,74 @@
+{
+  "pools": [
+    {
+      "condition": {
+        "terms": [
+          {
+            "entity": "this",
+            "predicate": {
+              "minecraft:type_specific/player": {
+                "gamemode": [
+                  "survival"
+                ]
+              }
+            },
+            "type": "minecraft:entity_properties"
+          },
+          {
+            "term": "minecraft:tool/can_silk_touch",
+            "type": "minecraft:inverted"
+          },
+          {
+            "chance": 0.0225,
+            "type": "minecraft:random_chance"
+          }
+        ],
+        "type": "minecraft:all_of"
+      },
+      "entries": [
+        {
+          "name": "minecraft:wheat_seeds",
+          "type": "minecraft:item"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "condition": {
+        "terms": [
+          {
+            "entity": "this",
+            "predicate": {
+              "minecraft:type_specific/player": {
+                "gamemode": [
+                  "survival"
+                ]
+              }
+            },
+            "type": "minecraft:entity_properties"
+          },
+          {
+            "term": "minecraft:tool/can_silk_touch",
+            "type": "minecraft:inverted"
+          },
+          {
+            "predicate": {
+              "items": "minecraft:shears"
+            },
+            "type": "minecraft:match_tool"
+          }
+        ],
+        "type": "minecraft:all_of"
+      },
+      "entries": [
+        {
+          "name": "bg_vampirebiome:dead_long_grass",
+          "type": "minecraft:item"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bg_vampirebiome:blocks/dead_long_grass",
+  "type": "minecraft:block"
+}
